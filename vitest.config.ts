@@ -7,6 +7,11 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Tests always use in-memory PGlite, never a real database.
+    env: { DATABASE_URL: "", AUTH_SECRET: "" },
+    // PGlite boots per test file (WASM); give cold starts room.
+    testTimeout: 20_000,
+    hookTimeout: 30_000,
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
   },
 });

@@ -57,12 +57,17 @@ export const envSchema = z
 
 export type Env = z.infer<typeof envSchema>;
 
+/** Misconfiguration. Its message lists variable names only, so it is safe to log. */
+export class EnvConfigError extends Error {
+  override name = "EnvConfigError";
+}
+
 /** Parse an env source. Error messages list variable names only, never values. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const result = envSchema.safeParse(source);
   if (!result.success) {
     const problems = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
-    throw new Error(`Invalid environment configuration: ${problems}`);
+    throw new EnvConfigError(`Invalid environment configuration: ${problems}`);
   }
   return result.data;
 }
