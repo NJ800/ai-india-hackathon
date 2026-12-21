@@ -36,6 +36,30 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ NODE_ENV: "production" })).toThrow(/AUTH_SECRET/);
   });
 
+  it("requires an https APP_URL in production", () => {
+    const secret = "x".repeat(32);
+    expect(() =>
+      parseEnv({ NODE_ENV: "production", AUTH_SECRET: secret, APP_URL: "http://twiggy.app" }),
+    ).toThrow(/APP_URL/);
+    expect(
+      parseEnv({ NODE_ENV: "production", AUTH_SECRET: secret, APP_URL: "https://twiggy.app" })
+        .APP_URL,
+    ).toBe("https://twiggy.app");
+    expect(parseEnv({ APP_URL: "http://localhost:3000" }).APP_URL).toBe("http://localhost:3000");
+    // Local `next start` runs in production mode: plain http to localhost only.
+    const local = { NODE_ENV: "production", AUTH_SECRET: secret, APP_URL: "http://localhost:3210" };
+    expect(parseEnv(local).APP_URL).toBe("http://localhost:3210");
+    expect(() => parseEnv({ ...local, APP_URL: "http://localhost.evil.com" })).toThrow(/APP_URL/);
+  });
+
+  it("refuses the scripted test model in production, allows it elsewhere", () => {
+    const secret = "x".repeat(32);
+    expect(() =>
+      parseEnv({ NODE_ENV: "production", AUTH_SECRET: secret, LLM_PROVIDER: "script" }),
+    ).toThrow(/LLM_PROVIDER/);
+    expect(parseEnv({ NODE_ENV: "test", LLM_PROVIDER: "script" }).LLM_PROVIDER).toBe("script");
+  });
+
   it("rejects a short AUTH_SECRET, bad provider, bad booleans and non-positive speed", () => {
     expect(() => parseEnv({ AUTH_SECRET: "short" })).toThrow(/AUTH_SECRET/);
     expect(() => parseEnv({ LLM_PROVIDER: "openai" })).toThrow(/LLM_PROVIDER/);

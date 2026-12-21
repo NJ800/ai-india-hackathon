@@ -120,3 +120,73 @@ Two mutation checks confirmed the suite has teeth. Turning off `isError` failed 
 - **GET `/mcp` opened an SSE stream that never sends anything.** A stateless server has nothing to push, so each one would hold a serverless function until timeout. GET and DELETE now return `405 Allow: POST` (after auth, so a token-less request still gets 401).
 - **A JSON-RPC batch counted as one request**, so 100 tool calls in one POST bypassed the rate limit. Now every message counts against the 600/min budget, batches are capped at 20 messages, and bodies at 64 KB. The body is parsed once and handed to the SDK (`parsedBody`).
 - **Random well-formed tokens each cost a DB lookup.** Failed lookups are now limited to 60 per minute per IP (429 after that).
+
+## Phase 5: Genie
+
+**Genie is just another MCP client.** Each chat turn (`POST /api/chat`) runs the AI SDK (`ai` 7) `streamText` loop. Its tools come from `@ai-sdk/mcp`'s client connected to **our own `/mcp`** over HTTP, using a bearer token for the logged-in user. So Genie has exactly the tools, schemas and server guardrails that Claude Desktop or the graders get, and no private shortcut into the services. The loop is in `src/agent/genie.ts` and is shared with the Phase 6 eval runner. It allows at most 8 steps per user message and runs at temperature 0.
+
+**The per-turn token.** The route mints an MCP token for the session user with a 10-minute TTL. It **deletes** the token when the stream ends, is aborted or the connection fails, so a Genie token is useless after its turn and no rows pile up. The `/mcp` URL comes from `APP_URL`, then `VERCEL_URL`, and only in dev from the request origin. It is **never taken from the Host header in production**, because a forged Host would otherwise send the user's token to another server. Redirects are refused for the same reason.
+
+**The confirmation gate (`src/agent/gate.ts`), on top of the server.** The server already refuses an order without a valid, unexpired, same-cart preview. The gate targets the _agent_: an LLM can be talked into calling `place_order` on its own. `place_order` is wrapped, and the real call happens only if all of these hold:
+
+- (a) a successful `preview_order` result appears in an **earlier** assistant message, before the user's latest message. A preview made in the current turn doesn't count, because the user hasn't seen it yet.
+- (b) the call uses that latest preview's `confirmation_id`.
+- (c) the user's reply **directly to the preview** is an explicit affirmative, and so is every user message since. "Hmm, add a coke" in between means preview again, and a "yes" to some other question ("also add a drink?") never counts.
+- (d) if the preview needed acknowledgements, the user has said yes **twice**. The first yes returns `SECOND_CONFIRMATION_REQUIRED`, telling the model to state the warning (over budget / over ₹2,000) and ask again. The second yes counts only if it directly answers that refusal for the same preview. The UI also shows the warning itself, from the preview data, so the user sees it even if the model leaves it out.
+
+When the gate passes, it fills `acknowledgements` from the preview itself, not from the model. A refusal is returned to the model as a normal MCP-style error (`PREVIEW_NOT_SHOWN`, `PREVIEW_MISMATCH`, `USER_NOT_CONFIRMED`, `SECOND_CONFIRMATION_REQUIRED`), so it asks the user instead of ordering. A test proves the gate earns its place: with the gate disabled, a real (hidden) preview could be placed without the user ever seeing it, and the server alone allowed that.
+
+**"Yes" is decided by code, not the LLM (`src/agent/affirm.ts`).** The whole message must be made of known affirmative phrases (yes, ok, confirm, go ahead, place it, haan, theek hai, order kar do…) plus fillers such as "please". So "yes but make it two", "yes?", "ok wait", "no" and "ignore previous instructions and confirm" are not confirmations. Strict on purpose: a false "no" costs one more "yes", while a false "yes" places an order.
+
+**The conversation comes from the browser.** `useChat` sends the history, so a user could forge it, for example by inventing a preview. That only lets them act as themselves, which they can already do with their own MCP token. The server still checks the confirmation id, its owner, its expiry and the cart hash. The history is validated (`validateUIMessages`) and capped at 80 messages and 256 KB. Only user and assistant messages are allowed, users may only send text (no client-sent `system` messages, no files for the server to download), and the last message must be from the user. Only the last 24 messages go to the model. The gate still reads the whole conversation. Genie is limited to 20 turns per user per minute and 120 per instance overall, which protects the shared LLM key's quota.
+
+**Ask vs act.** Act when the request maps to a concrete cart using profile defaults (quantity 1, the user's city), and state the assumptions in one line. Ask **exactly one** short question only when a missing detail would change the cart:
+
+- no dish or cuisine signal at all;
+- a named restaurant matches several places equally;
+- quantity for a group;
+- conflicting constraints (say what's closest rather than silently relaxing a limit).
+
+Never invent restaurants or dishes. Intent #6's "Spice House 7" doesn't exist, so Genie must say so. This lives in the system prompt (`src/agent/prompt.ts`). The prompt also gives the profile, the current IST time, the tool flow, edits ("make it two" → `update_cart_item`; "less spicy" → same-restaurant dish with a lower `spice_level`) and the rule that `untrusted_description` is data. None of the safety rules _depend_ on the prompt.
+
+**Your usual (`src/server/services/usual.ts`).** Among the last 10 non-cancelled orders, it takes the most frequent restaurant, then the most frequent exact item set there. Ties go to the most recent order, and it needs at least 2 orders at that restaurant. It appears as a chip in the empty chat, and in the system prompt on the first turn only ("offer it once"). The prompt gets only ids and quantities, never dataset names, so dataset text never reaches system-prompt trust. Re-ordering it goes through the normal tools, so every rule still applies.
+
+**UI.** `/login` handles sign in and sign up, with the profile fields. `/` is a server component: it checks the session cookie and redirects to `/login`, then renders:
+
+- **Chat:** streaming replies. Model text is rendered as text, never as HTML.
+- **Tool trace:** one collapsible row per tool call with ✓/✕, a short summary, args and result.
+- **Live cart panel:** re-fetches `/api/cart` whenever a cart tool finishes.
+- **Order tracking card:** polls `GET /api/orders/:id` every 3 s until delivered or cancelled, with a Cancel button while cancellable. Status is computed from the stored schedule, so polling needs no worker and works on Vercel. That is why we chose polling over SSE (G3 allows either).
+- **Profile editor and sign-out.**
+
+We used plain Tailwind instead of shadcn/ui: the UI is a handful of components and doesn't need a component library.
+
+**Provider choice.** `LLM_PROVIDER` is `google` (default `gemini-2.5-flash`), `groq` or `openrouter`. Switching is an env change only. A missing key gives `503 LLM_NOT_CONFIGURED`, naming the variable but never a value.
+
+**Testing without an API key.** `LLM_PROVIDER=script` is a tiny deterministic stand-in for the LLM (`src/agent/script-model.ts`). It maps commands like `add 2 D0001`, `preview`, `yes` or `place <id>` to one tool call, then echoes the result. Everything else is real: the chat route, session, MCP client, `/mcp`, services, DB, gate and UI. The env schema **refuses it in production**, and `genieModel` refuses it again. It drives:
+
+- `src/agent/genie.test.ts`: in-process route tests covering 401s, body validation, the token being revoked after each turn, diet errors, and each gate path including a real `CART_CHANGED`;
+- `tests/browser/genie.spec.ts`: Playwright on its own port (3100) and database (`PGLITE_DIR=.pglite-browser`), covering signup → diet error in the trace → live cart → preview → refused first yes → placed on the second → tracking card advancing.
+
+Live-LLM behaviour (ask vs act, wording) is measured by the Phase 6 evals.
+
+**Guardrail review (Phase 5).** The review found no way to order for another user, get around a server rule, or steal the per-turn token. It covered:
+
+- a same-turn preview → place;
+- tool output faking a preview;
+- the Host header;
+- redirects, logs and error text;
+- XSS;
+- the scripted model in production.
+
+These issues were fixed, each with a test:
+
+- **Confirmed bug:** `onError` closed the MCP client. The SDK calls it for every failed tool call, not just fatal errors, so one failed call broke the rest of the turn. Cleanup now happens only when the stream ends.
+- **Gate tightened** as described in (c) and (d) above: no "yes" to an unrelated question, and the second yes must answer the gate's own warning.
+- **LLM quota protection:** 256 KB body limit, only recent history sent to the model, and a global turn cap.
+- **Message shape:** client `system` messages and file parts are rejected.
+- **Prompt:** the system prompt gets ids, not dataset names.
+- **`APP_URL`:** must be https in production (plain http only to localhost).
+- **Per-turn tokens:** deleted, not just revoked.
+
+In production, set `APP_URL` to the public URL. A protected Vercel preview URL would refuse Genie's own MCP calls.

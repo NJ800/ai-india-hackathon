@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/server/db/client";
 import { mcpTokens } from "@/server/db/schema";
 import { insertUser, testDb } from "@/test/db";
-import { issueMcpToken, MCP_TOKEN_TTL_MS, resolveMcpToken } from "./tokens";
+import { issueMcpToken, MCP_TOKEN_TTL_MS, resolveMcpToken, deleteMcpToken } from "./tokens";
 
 let db: Db;
 beforeAll(async () => {
@@ -65,5 +65,15 @@ describe("MCP tokens", () => {
     const { token } = await issueMcpToken(db, u.id);
     await db.delete(users).where(eq(users.id, u.id));
     expect(await resolveMcpToken(db, token)).toBeNull();
+  });
+
+  it("deleteMcpToken deletes only that token, once", async () => {
+    const u = await insertUser(db);
+    const a = await issueMcpToken(db, u.id);
+    const b = await issueMcpToken(db, u.id);
+    expect(await deleteMcpToken(db, a.token)).toBe(true);
+    expect(await deleteMcpToken(db, a.token)).toBe(false);
+    expect(await resolveMcpToken(db, a.token)).toBeNull();
+    expect(await resolveMcpToken(db, b.token)).toBe(u.id);
   });
 });

@@ -1,11 +1,26 @@
-export default function HomePage() {
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { GenieApp } from "@/components/genie/genie-app";
+import { SESSION_COOKIE } from "@/server/auth/session";
+import { getDb } from "@/server/db/client";
+import { userFromSessionCookie } from "@/server/http";
+
+export default async function HomePage() {
+  // Read the cookie first: it marks the page as per-request, so `next build`
+  // never prerenders it (and never needs runtime env or the DB).
+  const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
+  const user = await userFromSessionCookie(await getDb(), cookie);
+  if (!user) redirect("/login");
+
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">Twiggy</h1>
-      <p className="mt-3 text-neutral-600">
-        Food ordering across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune, with Genie, an
-        ordering assistant that uses the same MCP tools as any external client.
-      </p>
-    </main>
+    <GenieApp
+      profile={{
+        email: user.email ?? "",
+        diet: user.diet,
+        allergens: user.allergens,
+        city: user.city,
+        budget: user.budgetPaise / 100,
+      }}
+    />
   );
 }

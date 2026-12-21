@@ -8,19 +8,9 @@ import { z } from "zod";
  * (names, descriptions) is untrusted data; see docs/DATA_NOTES.md.
  */
 
-export const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"] as const;
-export const VEG_TYPES = ["veg", "egg", "nonveg"] as const;
-export const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
-/** Canonical allergen vocabulary, exactly as used in the dataset. */
-export const ALLERGENS = [
-  "gluten",
-  "tree_nut",
-  "peanut",
-  "soy",
-  "dairy",
-  "egg",
-  "shellfish",
-] as const;
+import { ALLERGENS, CITIES, DIETS, VEG_TYPES } from "../../lib/vocab";
+
+export { ALLERGENS, CITIES, DIETS, VEG_TYPES };
 
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
 const openHours = z.string().refine((s) => {

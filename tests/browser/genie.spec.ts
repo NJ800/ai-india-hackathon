@@ -1,0 +1,84 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Genie order flow in a real browser: sign up → chat → trace → live cart →
+ * preview → confirmation gate (second yes over budget) → tracking card.
+ *
+ * Runs against the local test server, which uses the scripted model
+ * (LLM_PROVIDER=script, see playwright.config.ts): the tools, gate, DB and UI
+ * are real; only the LLM's decisions are scripted. Skipped for BASE_URL runs
+ * (a deployment has a real LLM, which doesn't follow the script).
+ */
+test.skip(!!process.env.BASE_URL, "scripted-model flow runs only against the local test server");
+
+async function signUp(page: Page, budget: number) {
+  await page.goto("/login");
+  await page.getByRole("tab", { name: "Create account" }).click();
+  await page.getByLabel("Email").fill(`pw${Date.now()}${Math.floor(Math.random() * 1e6)}@test.dev`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Diet").selectOption("veg");
+  await page.getByLabel("City").selectOption("Bengaluru");
+  await page.getByLabel("Budget per order (₹)").fill(String(budget));
+  await page.getByRole("button", { name: "Create account" }).last().click();
+  await expect(page.getByRole("heading", { name: "Genie" })).toBeVisible();
+}
+
+async function say(page: Page, text: string) {
+  const before = await page.getByTestId("msg-assistant").count();
+  await page.getByLabel("Message Genie").fill(text);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("msg-assistant")).toHaveCount(before + 1);
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible(); // stream finished
+}
+
+const lastCall = (page: Page, tool: string) =>
+  page.locator(`[data-testid="tool-call"][data-tool="${tool}"]`).last();
+
+test("order flow with trace, live cart, gate and tracking", async ({ page }) => {
+  await signUp(page, 300);
+
+  // Guardrail: a non-veg dish is refused by the server, and the trace says why.
+  await say(page, "add D0002");
+  await expect(lastCall(page, "add_to_cart")).toHaveAttribute("data-status", "error");
+  await expect(lastCall(page, "add_to_cart")).toContainText("DIET_CONFLICT");
+
+  // Add to cart: the trace shows it and the cart panel refreshes.
+  await say(page, "add 2 D0001");
+  await expect(lastCall(page, "add_to_cart")).toHaveAttribute("data-status", "ok");
+  const cart = page.getByTestId("cart-panel");
+  await expect(cart).toContainText("2× Mysore Masala Dosa");
+  await expect(cart).toContainText("over");
+
+  // The trace row expands to show args and result.
+  await lastCall(page, "add_to_cart").locator("summary").click();
+  await expect(lastCall(page, "add_to_cart")).toContainText('"dish_id": "D0001"');
+
+  // Preview: over the ₹300 budget, so it needs an acknowledgement.
+  await say(page, "preview");
+  await expect(lastCall(page, "preview_order")).toContainText("needs over_budget");
+  await expect(page.getByTestId("ack-notice").last()).toContainText("over your budget");
+
+  // First yes: the code gate refuses and asks for a second confirmation.
+  await say(page, "yes");
+  await expect(lastCall(page, "place_order")).toHaveAttribute("data-status", "error");
+  await expect(lastCall(page, "place_order")).toContainText("SECOND_CONFIRMATION_REQUIRED");
+  await expect(page.getByTestId("order-card")).toHaveCount(0);
+
+  // Second yes: placed. The cart empties and the tracking card appears and advances.
+  await say(page, "haan");
+  await expect(lastCall(page, "place_order")).toHaveAttribute("data-status", "ok");
+  await expect(cart).toContainText("Empty");
+  const card = page.getByTestId("order-card");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Mysore Masala");
+  // SIM_SPEED=100 on the test server: accepted after ~0.2 s, preparing after ~0.6 s.
+  await expect(page.getByTestId("order-status")).not.toHaveText("Placed", { timeout: 15_000 });
+});
+
+test("place without a shown preview is refused by the gate", async ({ page }) => {
+  await signUp(page, 5000);
+  await say(page, "add D0001");
+  await say(page, `place ${"a".repeat(32)}`);
+  await expect(lastCall(page, "place_order")).toContainText("PREVIEW_NOT_SHOWN");
+  await expect(page.getByTestId("order-card")).toHaveCount(0);
+});

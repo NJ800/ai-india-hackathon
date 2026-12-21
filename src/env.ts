@@ -21,9 +21,10 @@ export const envSchema = z
     DATABASE_URL: optionalString.pipe(z.url().optional()),
     /** Secret for signing session JWTs. Required in production. */
     AUTH_SECRET: optionalString.pipe(z.string().min(32).optional()),
+    /** "script" = deterministic test model (local tests only; refused in production). */
     LLM_PROVIDER: z.preprocess(
       (v) => (v === "" || v === undefined ? "google" : v),
-      z.enum(["google", "groq", "openrouter"]),
+      z.enum(["google", "groq", "openrouter", "script"]),
     ),
     LLM_MODEL: z.preprocess(
       (v) => (v === "" || v === undefined ? "gemini-2.5-flash" : v),
@@ -32,6 +33,13 @@ export const envSchema = z
     GOOGLE_GENERATIVE_AI_API_KEY: optionalString,
     GROQ_API_KEY: optionalString,
     OPENROUTER_API_KEY: optionalString,
+    /**
+     * Public base URL of this app (e.g. https://twiggy.vercel.app). Genie's MCP
+     * client calls `${APP_URL}/mcp`. Falls back to Vercel's deployment URL, then
+     * (dev only) the request origin.
+     */
+    APP_URL: optionalString.pipe(z.url().optional()),
+    VERCEL_URL: optionalString,
     /** Order simulator clock multiplier (1 = real time). */
     SIM_SPEED: positiveNumber(1),
     /** Enforce open_hours (IST) in addition to the dataset's is_open flag. */
@@ -51,6 +59,24 @@ export const envSchema = z
         code: "custom",
         path: ["AUTH_SECRET"],
         message: "AUTH_SECRET is required in production",
+      });
+    }
+    if (
+      env.NODE_ENV === "production" &&
+      env.APP_URL &&
+      !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(env.APP_URL)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["APP_URL"],
+        message: "must be https in production, except localhost (Genie sends a bearer token to it)",
+      });
+    }
+    if (env.NODE_ENV === "production" && env.LLM_PROVIDER === "script") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["LLM_PROVIDER"],
+        message: "the scripted test model is not allowed in production",
       });
     }
   });

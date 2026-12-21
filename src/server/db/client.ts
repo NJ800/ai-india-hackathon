@@ -13,8 +13,14 @@ import * as schema from "./schema";
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 const MIGRATIONS = path.join(process.cwd(), "drizzle");
-/** Local dev data directory when DATABASE_URL is unset (git-ignored). */
-export const LOCAL_PGLITE_DIR = path.join(process.cwd(), ".pglite");
+/**
+ * Local data directory when DATABASE_URL is unset (git-ignored). PGLITE_DIR
+ * lets the browser tests use their own throwaway database next to `pnpm dev`.
+ */
+export const LOCAL_PGLITE_DIR = process.env.PGLITE_DIR
+  ? // Local-only override; keep it out of the deploy's file tracing.
+    path.resolve(/*turbopackIgnore: true*/ process.env.PGLITE_DIR)
+  : path.join(process.cwd(), ".pglite");
 
 /** A migrated PGlite database plus its close(). No dataDir = in memory (tests). */
 export async function openPglite(

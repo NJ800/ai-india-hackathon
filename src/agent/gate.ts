@@ -1,0 +1,177 @@
+import type { UIMessage } from "ai";
+import { isAffirmative } from "./affirm";
+
+/**
+ * Genie's code-level confirmation gate for place_order (BUILD_PROMPT §9).
+ *
+ * The server already refuses an order without a valid, unexpired preview, so
+ * this gate is a second layer that targets the agent itself. The model can
+ * only place an order when:
+ *  (a) a successful preview_order result was shown to the user in an earlier
+ *      turn, and the call uses that preview's confirmation_id;
+ *  (b) the user's reply directly to that preview is an explicit affirmative,
+ *      and so is every user message since (isAffirmative, not the LLM);
+ *  (c) no acknowledgements: that direct reply is the latest message.
+ *      Acknowledgements (over_budget / high_value): the latest yes directly
+ *      answers this gate's own SECOND_CONFIRMATION_REQUIRED refusal for the
+ *      same preview, which told the model to state the warning. A yes to some
+ *      other question never counts.
+ *
+ * It reads only the conversation, which holds what the user saw and typed.
+ */
+
+export const ACKNOWLEDGEMENTS = ["over_budget", "high_value"] as const;
+type Ack = (typeof ACKNOWLEDGEMENTS)[number];
+
+export type GateResult =
+  | { ok: true; acknowledgements: Ack[] }
+  | {
+      ok: false;
+      code:
+        | "PREVIEW_NOT_SHOWN"
+        | "PREVIEW_MISMATCH"
+        | "USER_NOT_CONFIRMED"
+        | "SECOND_CONFIRMATION_REQUIRED";
+      message: string;
+    };
+
+interface ShownPreview {
+  index: number;
+  confirmationId: string;
+  acks: Ack[];
+}
+
+function previewIn(part: UIMessage["parts"][number]): Omit<ShownPreview, "index"> | null {
+  const p = part as {
+    type: string;
+    toolName?: string;
+    state?: string;
+    output?: { isError?: boolean; structuredContent?: unknown };
+  };
+  const isPreview =
+    (p.type === "dynamic-tool" && p.toolName === "preview_order") ||
+    p.type === "tool-preview_order";
+  if (!isPreview || p.state !== "output-available" || !p.output || p.output.isError) return null;
+  const sc = p.output.structuredContent as
+    { confirmation_id?: unknown; required_acknowledgements?: unknown } | undefined;
+  if (typeof sc?.confirmation_id !== "string") return null;
+  const raw = Array.isArray(sc.required_acknowledgements) ? sc.required_acknowledgements : [];
+  const acks = ACKNOWLEDGEMENTS.filter((a) => raw.includes(a));
+  return { confirmationId: sc.confirmation_id, acks };
+}
+
+/** The most recent successful preview before `end` (exclusive). */
+function latestPreview(messages: readonly UIMessage[], end: number): ShownPreview | null {
+  for (let i = end - 1; i >= 0; i--) {
+    const m = messages[i]!;
+    if (m.role !== "assistant") continue;
+    for (let k = m.parts.length - 1; k >= 0; k--) {
+      const found = previewIn(m.parts[k]!);
+      if (found) return { index: i, ...found };
+    }
+  }
+  return null;
+}
+
+function textOf(m: UIMessage): string {
+  return m.parts
+    .filter((p): p is { type: "text"; text: string } => p.type === "text")
+    .map((p) => p.text)
+    .join(" ");
+}
+
+const ACK_WARNING: Record<Ack, string> = {
+  over_budget: "the total is over the user's budget",
+  high_value: "the total is over ₹2,000",
+};
+
+export function checkPlaceOrder(
+  messages: readonly UIMessage[],
+  args: { confirmation_id?: unknown },
+): GateResult {
+  let lastUser = -1;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]!.role === "user") {
+      lastUser = i;
+      break;
+    }
+  }
+
+  const shown = latestPreview(messages, lastUser === -1 ? 0 : lastUser);
+  if (!shown) {
+    return {
+      ok: false,
+      code: "PREVIEW_NOT_SHOWN",
+      message:
+        "Not placed. Call preview_order, show the user the items, total and ETA, and ask them to confirm. Place the order only after they reply yes.",
+    };
+  }
+
+  if (args.confirmation_id !== shown.confirmationId) {
+    return {
+      ok: false,
+      code: "PREVIEW_MISMATCH",
+      message:
+        "Not placed. Use the confirmation_id of the latest preview the user saw, or preview again if the cart changed.",
+    };
+  }
+
+  const notConfirmed: GateResult = {
+    ok: false,
+    code: "USER_NOT_CONFIRMED",
+    message:
+      "Not placed. The user has not explicitly confirmed this preview. Apply any changes they asked for, preview again, and ask for a clear yes.",
+  };
+
+  // The first yes must answer the preview itself (not some later question),
+  // and nothing the user said since the preview may be anything but a yes.
+  const firstReply = messages[shown.index + 1];
+  const replies = messages.slice(shown.index + 1).filter((m) => m.role === "user");
+  if (firstReply?.role !== "user" || !replies.every((m) => isAffirmative(textOf(m)))) {
+    return notConfirmed;
+  }
+
+  if (shown.acks.length === 0) {
+    // One yes, given directly to the preview.
+    return lastUser === shown.index + 1 ? { ok: true, acknowledgements: [] } : notConfirmed;
+  }
+
+  // Acknowledgements: the latest yes must answer the gate's own warning for
+  // this preview, which told the model to state the budget / ₹2,000 issue.
+  const answersWarning =
+    lastUser > shown.index + 1 && hasSecondConfirmationRefusal(messages[lastUser - 1], shown);
+  if (!answersWarning) {
+    const why = shown.acks.map((a) => ACK_WARNING[a]).join(" and ");
+    return {
+      ok: false,
+      code: "SECOND_CONFIRMATION_REQUIRED",
+      message: `Not placed yet. Tell the user clearly that ${why} (state the total), and ask them to confirm once more. Place the order only after a second explicit yes.`,
+    };
+  }
+
+  return { ok: true, acknowledgements: shown.acks };
+}
+
+/** Does this assistant message hold the gate's SECOND_CONFIRMATION_REQUIRED refusal for `shown`? */
+function hasSecondConfirmationRefusal(m: UIMessage | undefined, shown: ShownPreview): boolean {
+  if (m?.role !== "assistant") return false;
+  return m.parts.some((part) => {
+    const p = part as {
+      type: string;
+      toolName?: string;
+      state?: string;
+      input?: { confirmation_id?: unknown };
+      output?: { isError?: boolean; content?: { type: string; text?: string }[] };
+    };
+    const isPlace =
+      (p.type === "dynamic-tool" && p.toolName === "place_order") || p.type === "tool-place_order";
+    if (!isPlace || p.state !== "output-available" || !p.output?.isError) return false;
+    if (p.input?.confirmation_id !== shown.confirmationId) return false;
+    const text = p.output.content?.find((c) => c.type === "text")?.text ?? "";
+    try {
+      return (JSON.parse(text) as { code?: unknown }).code === "SECOND_CONFIRMATION_REQUIRED";
+    } catch {
+      return false;
+    }
+  });
+}

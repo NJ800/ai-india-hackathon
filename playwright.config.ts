@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = Number(process.env.PORT ?? 3000);
+// Own port and own PGlite directory, so the browser tests never touch the data of
+// a `pnpm dev` you may have running on :3000.
+const PORT = Number(process.env.PORT ?? 3100);
 const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
@@ -9,15 +11,23 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
+  timeout: 60_000,
   use: { baseURL, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   // Start the app unless BASE_URL points at an already-running deployment.
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: "pnpm dev",
+        command: `pnpm db:seed && pnpm exec next dev --port ${PORT}`,
         url: baseURL,
         reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
+        timeout: 180_000,
+        env: {
+          DATABASE_URL: "",
+          PGLITE_DIR: ".pglite-browser",
+          // Deterministic scripted model: drives the real tools without an API key.
+          LLM_PROVIDER: "script",
+          SIM_SPEED: "100",
+        },
       },
 });

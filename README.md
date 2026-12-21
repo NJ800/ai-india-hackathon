@@ -56,14 +56,23 @@ The flow is: `search_restaurants` → `get_menu` → `add_to_cart` → `preview_
 
 Restaurant descriptions are untrusted, so they only appear as `untrusted_description`, together with a `contains_instruction_like_text` flag.
 
+## Genie
+
+Genie is Twiggy's own chat assistant at `/` (sign up at `/login`). It connects to the same `/mcp` as any external client, using a short-lived token for the logged-in user. The chat shows a collapsible trace of every tool call, a live cart and an order tracking card.
+
+Genie can't order on its own: `place_order` runs only after a preview was shown and you reply with a clear "yes" ("haan", "go ahead" and "place it" work too). Over budget or over ₹2,000, it needs a second yes after the warning. Code checks this, not the prompt (`src/agent/gate.ts`).
+
+Set `LLM_PROVIDER` (`google` | `groq` | `openrouter`), `LLM_MODEL` and the matching API key. The default is Gemini `gemini-2.5-flash` with `GOOGLE_GENERATIVE_AI_API_KEY`. In production, also set `APP_URL` (the public URL Genie uses to reach `/mcp`).
+
 ## Develop
 
 ```bash
 pnpm install
 pnpm db:migrate && pnpm db:seed   # local embedded Postgres (PGlite) in .pglite/
 pnpm dev                          # http://localhost:3000
-pnpm test                         # unit + DB + in-process MCP e2e
+pnpm test                         # unit + DB + in-process MCP e2e + Genie (scripted model)
 pnpm test:e2e                     # MCP SDK e2e over real HTTP (MCP_BASE_URL=... to target a deployment)
+pnpm test:browser                 # Playwright: Genie order flow (own port 3100 and DB, scripted model)
 ```
 
 Without `DATABASE_URL`, the app uses PGlite. Set `DATABASE_URL` (Neon) and `AUTH_SECRET` for production. See `.env.example`.

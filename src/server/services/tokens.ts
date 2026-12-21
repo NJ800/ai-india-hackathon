@@ -43,6 +43,18 @@ export async function revokeMcpTokens(
   return rows.length;
 }
 
+/**
+ * Delete one token by its plaintext value. Used for Genie's per-turn token:
+ * it is never needed again, so it doesn't stay behind as a revoked row.
+ */
+export async function deleteMcpToken(db: Db, token: string): Promise<boolean> {
+  const rows = await db
+    .delete(mcpTokens)
+    .where(eq(mcpTokens.tokenHash, hashToken(token)))
+    .returning({ id: mcpTokens.id });
+  return rows.length > 0;
+}
+
 /** The user id for a valid, unexpired, unrevoked token; otherwise null. */
 export async function resolveMcpToken(
   db: Db,

@@ -25,10 +25,17 @@
     "mcp:smoke": "tsx scripts/e2e.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "4.0.147",
+    "@ai-sdk/groq": "4.0.100",
+    "@ai-sdk/mcp": "2.0.120",
+    "@ai-sdk/openai-compatible": "3.0.110",
+    "@ai-sdk/provider": "4.0.43",
+    "@ai-sdk/react": "4.0.212",
     "@electric-sql/pglite": "0.6.4",
     "@modelcontextprotocol/server": "2.6.0",
     "@neondatabase/serverless": "1.2.2",
     "@opentelemetry/api": "1.9.1",
+    "ai": "7.1.16",
     "bcryptjs": "3.0.3",
     "drizzle-orm": "0.45.4",
     "jose": "6.3.1",

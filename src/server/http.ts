@@ -38,19 +38,27 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
 }
 
 /**
- * Parse a JSON body (≤16 KB). `requireJsonType` blocks cross-site form posts on
- * cookie-authenticated routes (a form can't send application/json without CORS).
+ * Parse a JSON body (≤16 KB unless `maxBytes` says otherwise). `requireJsonType`
+ * blocks cross-site form posts on cookie-authenticated routes (a form can't
+ * send application/json without CORS).
  */
 export async function readJson(
   req: NextRequest,
-  { requireJsonType = false }: { requireJsonType?: boolean } = {},
+  {
+    requireJsonType = false,
+    maxBytes = MAX_BODY_BYTES,
+  }: { requireJsonType?: boolean; maxBytes?: number } = {},
 ): Promise<unknown> {
   const mediaType = req.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (requireJsonType && mediaType !== "application/json") {
     throw new AppError("UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json", 415);
   }
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new AppError("PAYLOAD_TOO_LARGE", "Request body too large", 413);
+  }
   const text = await req.text();
-  if (Buffer.byteLength(text, "utf8") > MAX_BODY_BYTES) {
+  if (Buffer.byteLength(text, "utf8") > maxBytes) {
     throw new AppError("PAYLOAD_TOO_LARGE", "Request body too large", 413);
   }
   try {
@@ -103,7 +111,15 @@ export function limiter(opts: { limit: number; windowMs: number }) {
  * so a deleted user, or a cookie issued before logout (stale session version), is rejected.
  */
 export async function sessionUser(req: NextRequest, db: Db): Promise<PublicUser | null> {
-  const s = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+  return userFromSessionCookie(db, req.cookies.get(SESSION_COOKIE)?.value);
+}
+
+/** Same check from a raw cookie value (used by server components via next/headers). */
+export async function userFromSessionCookie(
+  db: Db,
+  cookie: string | undefined,
+): Promise<PublicUser | null> {
+  const s = await verifySession(cookie);
   const user = s ? await getUser(db, s.userId) : null;
   return user && user.sessionVersion === s?.sessionVersion ? user : null;
 }
