@@ -6,6 +6,15 @@
       "headers": {
         "Authorization": "Bearer ${TWIGGY_TEST_TOKEN}"
       }
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@playwright/mcp@0.0.88"]
     }
   }
 }

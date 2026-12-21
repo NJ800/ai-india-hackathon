@@ -47,3 +47,11 @@ Next.js (App Router, TS strict) on Vercel · Postgres (Neon) + Drizzle · MCP SD
 - If a plan assumption turns out wrong mid-task, stop and say so instead of working around it.
 - Commit after each green step so changes are easy to diff and revert.
 - When the same mistake happens twice, add a one-line rule here.
+
+## Tools (details: `docs/TOOLING.md`)
+
+- **Context7 MCP**: look up current MCP SDK / AI SDK / Drizzle docs before writing against them. For Next.js, read `node_modules/next/dist/docs/`.
+- **Playwright MCP**: after any Genie UI change, run the order flow in the browser and look at the result.
+- `pnpm test:browser`: Playwright e2e in `tests/browser/` (set `BASE_URL` for a deployed URL). `pnpm data:check`: validate the dataset.
+- CI (`.github/workflows/ci.yml`) runs lint, typecheck, test, build and browser tests on push.
+- After deploying: read the Vercel logs, then run `/mcp-smoke` against the live URL.

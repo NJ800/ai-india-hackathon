@@ -11,3 +11,9 @@ next-env.d.ts
 eval-results/*.transcripts/
 .claude/settings.local.json
 .vercel
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

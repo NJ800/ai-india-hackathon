@@ -30,4 +30,4 @@ Update at the end of every phase: what's done, what's verified (with the command
 
 - Next: Phase 2 (schema from DATA_NOTES, Drizzle + PGlite, seed via `loadDataset()`, auth, MCP tokens, `/api/eval/token`).
 - `db:*` and `eval` scripts don't exist yet; they're added in Phases 2 and 6.
-- TOOLING_PROMPT.md: run its audit after Phase 1 (pending; see chat).
+- Tooling installed (docs/TOOLING.md). Pending your sign-in: Neon (Phase 2/7), Vercel (Phase 7). CI runs on first push.
