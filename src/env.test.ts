@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { parseEnv } from "./env";
+
+const SECRET = "x".repeat(32);
+
+describe("parseEnv", () => {
+  it("applies defaults when optional vars are missing or empty", () => {
+    const env = parseEnv({ NODE_ENV: "test", DATABASE_URL: "", SIM_SPEED: "" });
+    expect(env.DATABASE_URL).toBeUndefined();
+    expect(env.LLM_PROVIDER).toBe("google");
+    expect(env.LLM_MODEL).toBe("gemini-2.5-flash");
+    expect(env.SIM_SPEED).toBe(1);
+    expect(env.ENFORCE_OPEN_HOURS).toBe(false);
+    expect(env.EVAL_TOKEN_ENABLED).toBe(true);
+    expect(env.ETA_SPEED_KMPH).toBe(20);
+    expect(env.ETA_PICKUP_BUFFER_MIN).toBe(5);
+  });
+
+  it("parses explicit values", () => {
+    const env = parseEnv({
+      NODE_ENV: "production",
+      AUTH_SECRET: SECRET,
+      DATABASE_URL: "postgres://u:p@host/db",
+      LLM_PROVIDER: "groq",
+      SIM_SPEED: "10",
+      ENFORCE_OPEN_HOURS: "true",
+      EVAL_TOKEN_ENABLED: "false",
+    });
+    expect(env.LLM_PROVIDER).toBe("groq");
+    expect(env.SIM_SPEED).toBe(10);
+    expect(env.ENFORCE_OPEN_HOURS).toBe(true);
+    expect(env.EVAL_TOKEN_ENABLED).toBe(false);
+  });
+
+  it("requires AUTH_SECRET in production", () => {
+    expect(() => parseEnv({ NODE_ENV: "production" })).toThrow(/AUTH_SECRET/);
+  });
+
+  it("rejects a short AUTH_SECRET, bad provider, bad booleans and non-positive speed", () => {
+    expect(() => parseEnv({ AUTH_SECRET: "short" })).toThrow(/AUTH_SECRET/);
+    expect(() => parseEnv({ LLM_PROVIDER: "openai" })).toThrow(/LLM_PROVIDER/);
+    expect(() => parseEnv({ ENFORCE_OPEN_HOURS: "yes" })).toThrow(/ENFORCE_OPEN_HOURS/);
+    expect(() => parseEnv({ SIM_SPEED: "0" })).toThrow(/SIM_SPEED/);
+  });
+
+  it("never includes secret values in error messages", () => {
+    const secret = "super-secret-but-short";
+    expect(() => parseEnv({ AUTH_SECRET: secret })).toThrow();
+    try {
+      parseEnv({ AUTH_SECRET: secret });
+    } catch (e) {
+      expect(String(e)).not.toContain(secret);
+    }
+  });
+});

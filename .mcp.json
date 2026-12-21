@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "twiggy-local": {
+      "type": "http",
+      "url": "${TWIGGY_MCP_URL:-http://localhost:3000/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${TWIGGY_TEST_TOKEN}"
+      }
+    }
+  }
+}

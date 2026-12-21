@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+.env.*.local
+.env.production*
+*.tsbuildinfo
+next-env.d.ts
+.pglite/
+eval-results/*.transcripts/
+.claude/settings.local.json
+.vercel

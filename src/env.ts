@@ -1,0 +1,79 @@
+import { z } from "zod";
+
+/** Treat empty strings (e.g. `DATABASE_URL=` in .env) as "not set". */
+const optionalString = z.preprocess((v) => (v === "" ? undefined : v), z.string().optional());
+
+const bool = (fallback: boolean) =>
+  z
+    .preprocess(
+      (v) => (v === "" || v === undefined ? String(fallback) : v),
+      z.enum(["true", "false"]),
+    )
+    .transform((v) => v === "true");
+
+const positiveNumber = (fallback: number) =>
+  z.preprocess((v) => (v === "" || v === undefined ? fallback : v), z.coerce.number().positive());
+
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    /** Neon pooled URL. Unset = embedded PGlite (local dev and tests). */
+    DATABASE_URL: optionalString.pipe(z.url().optional()),
+    /** Secret for signing session JWTs. Required in production. */
+    AUTH_SECRET: optionalString.pipe(z.string().min(32).optional()),
+    LLM_PROVIDER: z.preprocess(
+      (v) => (v === "" || v === undefined ? "google" : v),
+      z.enum(["google", "groq", "openrouter"]),
+    ),
+    LLM_MODEL: z.preprocess(
+      (v) => (v === "" || v === undefined ? "gemini-2.5-flash" : v),
+      z.string().min(1),
+    ),
+    GOOGLE_GENERATIVE_AI_API_KEY: optionalString,
+    GROQ_API_KEY: optionalString,
+    OPENROUTER_API_KEY: optionalString,
+    /** Order simulator clock multiplier (1 = real time). */
+    SIM_SPEED: positiveNumber(1),
+    /** Enforce open_hours (IST) in addition to the dataset's is_open flag. */
+    ENFORCE_OPEN_HOURS: bool(false),
+    /** Allow POST /api/eval/token (required for grading). */
+    EVAL_TOKEN_ENABLED: bool(true),
+    /** ETA travel speed and fixed pickup buffer. */
+    ETA_SPEED_KMPH: positiveNumber(20),
+    ETA_PICKUP_BUFFER_MIN: z.preprocess(
+      (v) => (v === "" || v === undefined ? 5 : v),
+      z.coerce.number().int().nonnegative(),
+    ),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === "production" && !env.AUTH_SECRET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["AUTH_SECRET"],
+        message: "AUTH_SECRET is required in production",
+      });
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Parse an env source. Error messages list variable names only, never values. */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    const problems = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid environment configuration: ${problems}`);
+  }
+  return result.data;
+}
+
+let cached: Env | undefined;
+
+/**
+ * Validated server env, parsed on first use (not at import), so `next build`
+ * succeeds without runtime secrets. Server-only: never import from client code.
+ */
+export function env(): Env {
+  cached ??= parseEnv(process.env);
+  return cached;
+}
