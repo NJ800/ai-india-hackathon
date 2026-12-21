@@ -62,7 +62,7 @@ Genie is Twiggy's own chat assistant at `/` (sign up at `/login`). It connects t
 
 Genie can't order on its own: `place_order` runs only after a preview was shown and you reply with a clear "yes" ("haan", "go ahead" and "place it" work too). Over budget or over ₹2,000, it needs a second yes after the warning. Code checks this, not the prompt (`src/agent/gate.ts`).
 
-Set `LLM_PROVIDER` (`google` | `groq` | `openrouter`), `LLM_MODEL` and the matching API key. The default is Gemini `gemini-2.5-flash` with `GOOGLE_GENERATIVE_AI_API_KEY`. In production, also set `APP_URL` (the public URL Genie uses to reach `/mcp`).
+Set `LLM_PROVIDER` (`google` | `groq` | `openrouter`), `LLM_MODEL` and the matching API key. The default is Gemini `gemini-3.5-flash-lite` with `GOOGLE_GENERATIVE_AI_API_KEY`. In production, also set `APP_URL` (the public URL Genie uses to reach `/mcp`).
 
 ## Develop
 

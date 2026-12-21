@@ -27,7 +27,7 @@ export const envSchema = z
       z.enum(["google", "groq", "openrouter", "script"]),
     ),
     LLM_MODEL: z.preprocess(
-      (v) => (v === "" || v === undefined ? "gemini-2.5-flash" : v),
+      (v) => (v === "" || v === undefined ? "gemini-3.5-flash-lite" : v),
       z.string().min(1),
     ),
     GOOGLE_GENERATIVE_AI_API_KEY: optionalString,

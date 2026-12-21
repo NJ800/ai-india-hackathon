@@ -161,7 +161,7 @@ Never invent restaurants or dishes. Intent #6's "Spice House 7" doesn't exist, s
 
 We used plain Tailwind instead of shadcn/ui: the UI is a handful of components and doesn't need a component library.
 
-**Provider choice.** `LLM_PROVIDER` is `google` (default `gemini-2.5-flash`), `groq` or `openrouter`. Switching is an env change only. A missing key gives `503 LLM_NOT_CONFIGURED`, naming the variable but never a value.
+**Provider choice.** `LLM_PROVIDER` is `google` (default `gemini-3.5-flash-lite`), `groq` or `openrouter`. Switching is an env change only. A missing key gives `503 LLM_NOT_CONFIGURED`, naming the variable but never a value.
 
 **Testing without an API key.** `LLM_PROVIDER=script` is a tiny deterministic stand-in for the LLM (`src/agent/script-model.ts`). It maps commands like `add 2 D0001`, `preview`, `yes` or `place <id>` to one tool call, then echoes the result. Everything else is real: the chat route, session, MCP client, `/mcp`, services, DB, gate and UI. The env schema **refuses it in production**, and `genieModel` refuses it again. It drives:
 
@@ -190,3 +190,5 @@ These issues were fixed, each with a test:
 - **Per-turn tokens:** deleted, not just revoked.
 
 In production, set `APP_URL` to the public URL. A protected Vercel preview URL would refuse Genie's own MCP calls.
+
+**Default model (live check).** With a real key, `gemini-2.5-flash` returned 404: it is no longer available to new API users. `gemini-3.5-flash` returned 503 (overloaded) at the time. `gemini-3.5-flash-lite`, the model Google's own error message recommended, completed the full flow: search, add to cart, preview, "make it two", over-budget warning, the gate's second confirmation, then placed. So it is the default; `LLM_MODEL` overrides it. The SDK's default error logging printed the whole failed request (the user's messages and the profile in the system prompt), so `streamText` now logs only the error name and status.

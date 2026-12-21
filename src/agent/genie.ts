@@ -109,6 +109,18 @@ export async function runGenieTurn(turn: GenieTurn) {
     stopWhen: isStepCount(GENIE_MAX_STEPS),
     temperature: 0,
     abortSignal: turn.abortSignal,
+    // Replaces the SDK's default logging, which prints the whole failed request
+    // (the user's messages and the profile in the system prompt). Name and status only.
+    onError: ({ error }) => {
+      const e = error as { name?: string; statusCode?: number; lastError?: unknown };
+      const last = e?.lastError as { name?: string; statusCode?: number } | undefined;
+      console.error(
+        "[genie] model error:",
+        e?.name ?? typeof error,
+        e?.statusCode ?? "",
+        last ? `(last attempt: ${last.name ?? "?"} ${last.statusCode ?? ""})` : "",
+      );
+    },
     ...(turn.onEnd ? { onEnd: turn.onEnd } : {}),
   });
 }
