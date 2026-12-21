@@ -4,11 +4,11 @@
 
 ---
 
-You may install and configure tools, MCP servers, Claude Code plugins, CLIs and dev dependencies that make this project **faster to build, more correct, or better scored** (see BUILD_PROMPT.md and the grading checklist: MCP server 20, agent 20, guardrails 15, commerce 15, auth 10, evals 10, engineering 10, bonus +30). Use your judgement, but follow these rules.
+You may install and configure tools, MCP servers, Claude Code plugins, CLIs and dev dependencies that make this project **faster to build, more correct, or better scored** (see .claude/project/BUILD_PROMPT.md and the grading checklist: MCP server 20, agent 20, guardrails 15, commerce 15, auth 10, evals 10, engineering 10, bonus +30). Use your judgement, but follow these rules.
 
 ## Step 1 — audit and propose
 
-Look at the repo, `PROGRESS.md` and the phases still to do. Then give me a short table:
+Look at the repo, `.claude/project/PROGRESS.md` and the phases still to do. Then give me a short table:
 
 | Tool | Type (MCP server / plugin / CLI / dev dep) | What it improves for THIS project | Source (official URL / package) | Needs my account or credentials? | Install now? |
 

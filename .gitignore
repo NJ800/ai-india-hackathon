@@ -17,3 +17,9 @@ eval-results/*.transcripts/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Build/test artifacts
+tsconfig.tsbuildinfo
+test-results/
+playwright-report/
+coverage/

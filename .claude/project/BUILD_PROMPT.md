@@ -106,7 +106,7 @@ Share one service layer (`src/server/services/*`) between REST, MCP and Genie â€
 4. Record per intent: success, violations, tool-call count, latency, input/output tokens, cost (price table in config).
 5. Write `evals/results/<timestamp>.json` and a markdown summary; paste the latest table into README. Report failures honestly, including one failure analysis: what went wrong and what you changed (needed for the walkthrough).
 
-## 11. Phases (each ends with: tests green, `/verify` run, PROGRESS.md updated, commit)
+## 11. Phases (each ends with: tests green, `/verify` run, .claude/project/PROGRESS.md updated, commit)
 
 1. **Scaffold & data** â€” Next.js app, tooling, env schema (zod-validated `src/env.ts`), `.env.example`, dataset inspection â†’ DATA_NOTES.md.
 2. **DB, seed, auth** â€” schema + migrations, seed, signup/login/session, MCP token issuance, `/api/eval/token`. Tests: auth, isolation, token contract.
@@ -119,7 +119,7 @@ Share one service layer (`src/server/services/*`) between REST, MCP and Genie â€
 
 ## 12. Working rules
 
-- Start each phase by reading `PROGRESS.md`; plan briefly; then implement without waiting for approval on minor steps.
+- Start each phase by reading `.claude/project/PROGRESS.md`; plan briefly; then implement without waiting for approval on minor steps.
 - Small, focused commits with clear messages. Never commit `.env*` (except `.env.example`).
 - Don't weaken a test to make it pass. Don't use mock data in the product. No placeholder buttons.
 - After each phase, run the `guardrail-reviewer` subagent on the changed server code and fix what it finds.

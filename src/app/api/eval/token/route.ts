@@ -9,7 +9,7 @@ import { createEvalUser } from "@/server/services/auth";
 const checkRate = limiter({ limit: 120, windowMs: 60_000 });
 
 /**
- * Frozen contract (BUILD_PROMPT §1):
+ * Frozen contract (.claude/project/BUILD_PROMPT.md §1):
  * POST {"diet","allergens","city","budget"} → 200 {"token"}; 400 on bad input.
  * Creates a fresh user each call. No cookies, so no CSRF concern; any
  * Content-Type is accepted because graders may not set one.

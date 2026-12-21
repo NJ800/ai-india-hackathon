@@ -1,0 +1,14 @@
+{
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": "pnpm-lock.yaml, .npmrc, tsconfig*.json, next.config.*, next-env.d.ts, eslint.config.*, .prettierrc*, .prettierignore, postcss.config.*, vitest.config.*, playwright.config.*, drizzle.config.*",
+    "CLAUDE.md": "AGENTS.md, .mcp.json",
+    ".gitignore": ".env.example"
+  },
+  "files.exclude": {
+    "tsconfig.tsbuildinfo": true,
+    "test-results": true,
+    "playwright-report": true
+  }
+}
