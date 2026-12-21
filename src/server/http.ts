@@ -60,6 +60,26 @@ export async function readJson(
   }
 }
 
+/**
+ * Turn URL search params into a typed object for zod: listed numeric keys are
+ * converted with Number(), booleans from "true"/"false", lists split on commas.
+ * Unknown keys pass through as strings (zod ignores them).
+ */
+export function queryParams(
+  req: NextRequest,
+  spec: { numbers?: string[]; booleans?: string[]; lists?: string[] } = {},
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of req.nextUrl.searchParams) {
+    if (v === "") continue;
+    if (spec.numbers?.includes(k)) out[k] = Number(v);
+    else if (spec.booleans?.includes(k)) out[k] = v === "true" ? true : v === "false" ? false : v;
+    else if (spec.lists?.includes(k)) out[k] = v.split(",").map((s) => s.trim());
+    else out[k] = v;
+  }
+  return out;
+}
+
 /** Client IP. On Vercel the platform sets x-forwarded-for (client-supplied values are overwritten). */
 export function clientIp(req: NextRequest): string {
   const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();

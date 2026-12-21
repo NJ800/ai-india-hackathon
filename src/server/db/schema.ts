@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  primaryKey,
   doublePrecision,
   index,
   integer,
@@ -14,7 +16,7 @@ import type { Allergen, Diet, VegType } from "../domain";
 
 /**
  * Database schema. Money is integer paise. Timestamps are timestamptz (UTC).
- * Carts, previews and orders arrive in Phase 3 with their own migration.
+ * Carts, previews and orders were added in Phase 3 (migration 0002).
  */
 
 export const users = pgTable("users", {
@@ -94,6 +96,116 @@ export const dishes = pgTable(
   (t) => [index("dishes_restaurant_idx").on(t.restaurantId)],
 );
 
+/** One active cart per user, locked to one restaurant. */
+export const carts = pgTable("carts", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  restaurantId: text("restaurant_id")
+    .notNull()
+    .references(() => restaurants.id),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const cartItems = pgTable(
+  "cart_items",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => carts.userId, { onDelete: "cascade" }),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer("quantity").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.dishId] }),
+    check("cart_items_quantity_range", sql`${t.quantity} BETWEEN 1 AND 20`),
+  ],
+);
+
+/** A priced snapshot the user must confirm. `id` is the confirmation_id (128-bit random). */
+export const orderPreviews = pgTable(
+  "order_previews",
+  {
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    cartHash: text("cart_hash").notNull(),
+    subtotalPaise: integer("subtotal_paise").notNull(),
+    deliveryFeePaise: integer("delivery_fee_paise").notNull(),
+    taxesPaise: integer("taxes_paise").notNull(),
+    totalPaise: integer("total_paise").notNull(),
+    etaMinutes: integer("eta_minutes").notNull(),
+    requiredAcknowledgements: text("required_acknowledgements").array().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    orderId: uuid("order_id"),
+  },
+  (t) => [index("order_previews_user_idx").on(t.userId)],
+);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    /** One order per preview: the DB itself refuses a second order for the same confirmation. */
+    previewId: text("preview_id")
+      .notNull()
+      .unique()
+      .references(() => orderPreviews.id),
+    subtotalPaise: integer("subtotal_paise").notNull(),
+    deliveryFeePaise: integer("delivery_fee_paise").notNull(),
+    taxesPaise: integer("taxes_paise").notNull(),
+    totalPaise: integer("total_paise").notNull(),
+    etaMinutes: integer("eta_minutes").notNull(),
+    acknowledgements: text("acknowledgements").array().notNull(),
+    /** Delivery point captured at placement (from the profile; never from dataset text). */
+    deliveryLat: doublePrecision("delivery_lat").notNull(),
+    deliveryLng: doublePrecision("delivery_lng").notNull(),
+    /** Last status computed on read (persisted lazily). The schedule below is the truth. */
+    status: text("status").notNull(),
+    placedAt: timestamp("placed_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
+    preparingAt: timestamp("preparing_at", { withTimezone: true }).notNull(),
+    outForDeliveryAt: timestamp("out_for_delivery_at", { withTimezone: true }).notNull(),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }).notNull(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  },
+  (t) => [index("orders_user_placed_idx").on(t.userId, t.placedAt)],
+);
+
+/** Line items, snapshotted at placement so later catalog changes don't rewrite history. */
+export const orderItems = pgTable(
+  "order_items",
+  {
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    name: text("name").notNull(),
+    unitPricePaise: integer("unit_price_paise").notNull(),
+    quantity: integer("quantity").notNull(),
+    vegType: text("veg_type").notNull(),
+    allergens: text("allergens").array(),
+  },
+  (t) => [primaryKey({ columns: [t.orderId, t.dishId] })],
+);
+
 export type User = typeof users.$inferSelect;
+export type Order = typeof orders.$inferSelect;
 export type Restaurant = typeof restaurants.$inferSelect;
 export type Dish = typeof dishes.$inferSelect;

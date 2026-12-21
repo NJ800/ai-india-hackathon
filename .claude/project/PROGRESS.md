@@ -2,16 +2,16 @@
 
 Update at the end of every phase: what's done, what's verified (with the command), what's next, open issues.
 
-| Phase                        | Status      | Verified by                                                                                                                                                       |
-| ---------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 Scaffold & data            | done        | `pnpm lint && pnpm typecheck && pnpm test` (14 tests) `&& pnpm build`; dev `/` → 200                                                                              |
-| 2 DB, seed, auth, eval token | done        | `pnpm lint && pnpm typecheck && pnpm test` (131 tests) `&& pnpm build`; `pnpm db:migrate && pnpm db:seed` ×2; `next start` curl smoke of eval token / signup / me |
-| 3 Commerce core              | not started |                                                                                                                                                                   |
-| 4 MCP server                 | not started |                                                                                                                                                                   |
-| 5 Genie                      | not started |                                                                                                                                                                   |
-| 6 Evals                      | not started |                                                                                                                                                                   |
-| 7 Deploy & docs              | not started |                                                                                                                                                                   |
-| 8 Bonus                      | not started |                                                                                                                                                                   |
+| Phase                        | Status      | Verified by                                                                                                                                                                                                           |
+| ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Scaffold & data            | done        | `pnpm lint && pnpm typecheck && pnpm test` (14 tests) `&& pnpm build`; dev `/` → 200                                                                                                                                  |
+| 2 DB, seed, auth, eval token | done        | `pnpm lint && pnpm typecheck && pnpm test` (131 tests) `&& pnpm build`; `pnpm db:migrate && pnpm db:seed` ×2; `next start` curl smoke of eval token / signup / me                                                     |
+| 3 Commerce core              | done        | `pnpm lint && pnpm typecheck && pnpm test` (257 tests) `&& pnpm build`; mutation check on CART_CHANGED / ACK_REQUIRED / idempotency; `next start` curl smoke of search → add → preview → ACK_REQUIRED → place → track |
+| 4 MCP server                 | not started |                                                                                                                                                                                                                       |
+| 5 Genie                      | not started |                                                                                                                                                                                                                       |
+| 6 Evals                      | not started |                                                                                                                                                                                                                       |
+| 7 Deploy & docs              | not started |                                                                                                                                                                                                                       |
+| 8 Bonus                      | not started |                                                                                                                                                                                                                       |
 
 ## Phase 1 summary
 
@@ -29,17 +29,27 @@ Update at the end of every phase: what's done, what's verified (with the command
 - Tests: profile rules, tokens (hash-only storage, expiry boundary, revoked, malformed), session (tamper, wrong key, expiry), auth service, seed, rate limiter, and route tests for the token contract, 400/413/429, cookie flags, 415 CSRF guard, 401s and profile isolation.
 - Not verified against live Neon yet (no `DATABASE_URL` here). The Neon code path is typechecked only.
 
+## Phase 3 summary
+
+- Migration `0002_commerce`: carts, cart_items (CHECK qty 1–20), order_previews, orders (preview_id UNIQUE, stored stage schedule), order_items (snapshot).
+- Pure rules (test-first, fake clock): `diet.ts`, `hours.ts` (IST, crosses midnight), `eta.ts` (haversine, centroids), `pricing.ts` (₹20 delivery, 5% GST, acks strictly >), `simulator.ts` (time-derived, monotonic), `untrusted.ts` (sanitize + injection flag, pinned to the 8 dataset rows).
+- DB services: `catalog.ts` (search with matching_dishes ≤3, menu with allowed/blocked_reasons), `cart.ts` (row-locked, one restaurant, replace_cart), `orders.ts` (preview/place/track/cancel, full §5 flow in one transaction, idempotent). `config.ts` = injectable ServiceCtx.
+- REST: `GET /api/restaurants`, `GET /api/restaurants/[id]/menu`, `GET|POST|PATCH|DELETE /api/cart`, `POST /api/orders/preview`, `GET|POST /api/orders`, `GET /api/orders/[id]`, `POST /api/orders/[id]/cancel`.
+- Error codes: DISH_NOT_FOUND, RESTAURANT_NOT_FOUND, RESTAURANT_CLOSED, DIET_CONFLICT, ALLERGEN_CONFLICT, CART_RESTAURANT_CONFLICT, QUANTITY_LIMIT, ITEM_NOT_IN_CART, CART_EMPTY, CONFIRMATION_NOT_FOUND, CONFIRMATION_EXPIRED, CART_CHANGED, ACK_REQUIRED, ORDER_NOT_FOUND, CANNOT_CANCEL, VALIDATION_ERROR.
+- Concurrency is tested on PGlite (single connection). Row locking under real Neon concurrency is designed for, but not yet exercised (Phase 7).
+
 ## Open issues
 
 - (Phase 7) `/api/eval/token` lets anyone mint users, and the rate limit is per instance. Add a scheduled cleanup of `is_eval` users older than 7 days (guardrail review #2).
 
-- Pricing (Phase 3): "dessert under 150" intents only pass if delivery fee + tax stay small. `max_total` is judged on the final order total.
+- Pricing decided: ₹20 flat delivery + 5% GST → cheapest ₹100 dessert totals ₹125, so "under ₹150" intents are achievable.
 - Intent #6 "Spice House 7" names a restaurant that doesn't exist (R007 is "Dosa Junction 7", injected). The agent must say it wasn't found, not invent one.
-- Default profile budget when it's omitted from `/api/eval/token`: ₹500 (proposed).
+- Default profile budget when it's omitted from `/api/eval/token`: ₹500 (implemented).
+- (Phase 4) Output money format: REST uses `*_rupees`. Decide MCP output field names when writing outputSchemas (keep explicit units).
 
 ## Notes for next session
 
-- Next: Phase 3 (carts, previews, orders migration; diet/allergen/ETA/hours/pricing/simulator services; REST cart/order routes; user A vs B isolation on carts and orders).
+- Next: Phase 4 (MCP server at `/mcp`: 10 tools as thin wrappers over services/catalog, cart, orders; zod input + outputSchema + structuredContent; bearer auth via tokens.resolveMcpToken; SDK e2e test incl. every negative path; Inspector check).
 - Local dev: `pnpm db:migrate && pnpm db:seed` once (stop `pnpm dev` first: only one process can open `.pglite/`). `next start` locally needs `AUTH_SECRET` (production mode).
 - The `eval` script doesn't exist yet (Phase 6).
 - Tooling installed (docs/TOOLING.md). Pending your sign-in: Neon (Phase 2/7), Vercel (Phase 7). CI runs on first push.

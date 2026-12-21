@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client";
 import { users, type User } from "../db/schema";
-import { AppError } from "../errors";
+import { AppError, parseOrThrow } from "../errors";
 import { profileFields, profileInputSchema } from "./profile";
 import { issueMcpToken } from "./tokens";
 
@@ -34,16 +34,6 @@ const password = z
 
 const signupSchema = z.object({ email, password, ...profileFields });
 const loginSchema = z.object({ email, password: z.string().max(200) });
-
-export function parseOrThrow<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
-  const r = schema.safeParse(input);
-  if (!r.success) {
-    throw new AppError("VALIDATION_ERROR", "Invalid input", 400, {
-      issues: r.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
-    });
-  }
-  return r.data;
-}
 
 function isUniqueViolation(e: unknown): boolean {
   // Postgres 23505, possibly wrapped by Drizzle in `cause`.
