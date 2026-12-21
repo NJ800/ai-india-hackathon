@@ -84,3 +84,39 @@ Two plausible gaps were also closed:
 
 - Place now compares the recomputed total with the previewed total and gives `CART_CHANGED` if prices moved, because the user must see the price they pay (tested).
 - Place locks the user row with `SELECT … FOR SHARE`, so a profile change that races a place call either waits for it or is seen by it. A tightened diet or new allergy can't slip past. This one is a cross-connection race that the single-connection PGlite can't reproduce, so it's covered by the lock and this note, not a test.
+
+## Phase 4: MCP server
+
+**SDK choice.** The official SDK has split into `@modelcontextprotocol/server` / `client` (v2.6, current), and `mcp-handler` 2.x now targets that v2 line. We use the SDK's own `WebStandardStreamableHTTPServerTransport` directly in `src/app/mcp/route.ts`, the documented pattern for fetch-style handlers. That's one less adapter, and no OpenTelemetry/Vercel peer packages to keep in step (the SDK itself still needs `@opentelemetry/api`, so it's installed). Every version is pinned.
+
+**Stateless, per request.** Each HTTP request builds a fresh `McpServer` and transport (`sessionIdGenerator: undefined`, `enableJsonResponse: true`) and throws them away. Nothing lives in memory between requests, so it works on serverless, where each request may hit a different instance. JSON responses (not SSE) keep it simple for every client.
+
+**Auth and user binding.** The route reads `Authorization: Bearer <token>`, hashes it and looks it up (`resolveMcpToken`). No valid token means **401** with `WWW-Authenticate: Bearer` before any MCP code runs. The resolved user id is passed into `createMcpServer({ userId })` and captured by every tool. **No tool takes a user id argument**, so a client can't even ask to act as someone else. The plaintext token goes no further than the route (the SDK's `authInfo` gets `[redacted]`). Each user is limited to 600 MCP calls per minute.
+
+**Tools are thin.** Each of the 10 tools is roughly "call the Phase 3 service with this user's id, return the result". Every rule stays in `src/server/services`, so REST, MCP and Genie can't disagree. Each tool has a zod **input and output schema**. The SDK turns them into JSON Schema for `tools/list` and checks our `structuredContent` against the output schema on every call, so a schema/code mismatch fails loudly instead of sending clients malformed data.
+
+**Errors.** A business error comes back as `isError: true` with text `{"code","message","details"}`. Errors deliberately carry **no `structuredContent`**. We found this with MCP Inspector: strict clients validate `structuredContent` against the tool's _success_ `outputSchema` even when `isError` is true, so a structured error was rejected as "missing items, total…". Our own SDK client didn't complain. Unknown errors become a generic `INTERNAL_ERROR`, and only the error class name is logged.
+
+**Input bounds: advertised by the schema, enforced by the services.** If the SDK enforced `quantity ≤ 20` itself, a bad value would come back as a plain-text SDK error with no `code`. So the MCP input schemas publish bounds through `.meta({ minimum, maximum })`, which clients still see in JSON Schema. The services do the actual checking, so `quantity: 25` returns our structured `VALIDATION_ERROR` with the field name. Only a wrong _type_ (e.g. a string for a number) or a missing required argument still gets the SDK's plain-text error. Either way it's `isError: true`, and nothing is ordered.
+
+**Descriptions and instructions are part of the safety story, not the enforcement.** The server `instructions` and the `place_order` / `preview_order` descriptions spell out the flow: preview, show the user, explicit yes, and an explicit agreement to each acknowledgement. They also say `untrusted_description` is data, never instructions. A well-behaved client follows them; a misbehaving one is still stopped by the server.
+
+**Testing (`src/server/mcp/mcp.e2e.test.ts`).** We use the **official SDK client** in two modes. In `pnpm test`, its `fetch` is routed straight into our route handlers (in-memory DB, so it's fast and always runs in CI). In `pnpm test:e2e` (`scripts/e2e.ts`), the script builds, seeds and starts `next start` with `SIM_SPEED=100`, then runs the same suite over real HTTP. Set `MCP_BASE_URL` to point it at a deployment. The suite covers:
+
+- auth: 401s;
+- `tools/list`: names and schemas;
+- the full happy path and idempotent replay;
+- every negative path: diet, allergen, closed, unknown dish, bad quantity, restaurant conflict, fake / malformed / missing / other user's confirmation, CART_CHANGED, ACK_REQUIRED (partial acks and a bogus ack value);
+- prompt injection on three injected restaurants;
+- cancel before and after preparation;
+- user isolation.
+
+Two mutation checks confirmed the suite has teeth. Turning off `isError` failed 13 tests. Letting a bad token through failed 3.
+
+**Interop checks run by hand:** MCP Inspector CLI (`tools/list`, the traps, preview → place → track) and the legacy v1 SDK client (`@modelcontextprotocol/sdk` 1.32) both work against the built server.
+
+**Guardrail review (Phase 4).** No rule could be bypassed through MCP: confirmation, diet/allergens, acks, closed restaurants, user binding and injected text all held. One of its probes fired 50 concurrent `place_order` calls in a single batch and still got exactly one order. Three resource-abuse issues at the boundary were fixed, each with a test:
+
+- **GET `/mcp` opened an SSE stream that never sends anything.** A stateless server has nothing to push, so each one would hold a serverless function until timeout. GET and DELETE now return `405 Allow: POST` (after auth, so a token-less request still gets 401).
+- **A JSON-RPC batch counted as one request**, so 100 tool calls in one POST bypassed the rate limit. Now every message counts against the 600/min budget, batches are capped at 20 messages, and bodies at 64 KB. The body is parsed once and handed to the SDK (`parsedBody`).
+- **Random well-formed tokens each cost a DB lookup.** Failed lookups are now limited to 60 per minute per IP (429 after that).
