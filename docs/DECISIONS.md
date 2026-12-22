@@ -333,3 +333,19 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - **Blocked dishes are said plainly** ("Skipped Lemon Rice — it contains peanut."), not as red error codes. Gate steps (second yes, no preview) are explained by the reply and the existing acknowledgement notice.
 - **Ask before replacing the cart.** A live run showed Genie emptying a cart from another restaurant without asking. The prompt now requires asking first (the website already asks). Follow-up: a code-level gate like place_order's would make this hard rather than soft.
 - **Browser tests run with 3 workers.** One `next dev` + single-connection PGlite queued requests behind cold compiles with 7 parallel workers and tripped 5 s asserts at random.
+
+## Phase 8 B1: Hinglish
+
+- Genie replies in the user's own style (English, Hindi or Hinglish), but dish names, ₹ prices and warnings stay exact.
+- The confirmation matcher looks for negations first ("nahi", "mat", "ruko", "wait", "no"…). A message that contains any of them is never a yes, so "nahi, order mat karo" and "haan, ruko" don't confirm an order. Being strict here only costs the user one extra "yes"; mistaking a no for a yes would place a wrong order.
+- Allergies said in chat ("mungfali allergy hai") are enforced in code, not only through the prompt. `src/agent/lexicon.ts` maps Hinglish words to the profile's allergen names. `request-allergens.ts` then adds them to the search filters and refuses add_to_cart / preview_order for a dish that contains the allergen, or whose allergens Genie hasn't seen yet (ALLERGEN_UNVERIFIED). The profile is not changed: this is a one-off request.
+- Evals: 5 Hinglish intents (101–105, including an allergen trap and a budget trap); `pnpm eval --hinglish`. Subset runs don't rewrite the README table.
+
+## Phase 8 B2: Voice
+
+- Uses the browser's Web Speech API (no audio leaves the browser except through the browser's own recognition service). Language can be en-IN or hi-IN. The interim transcript is shown live.
+- The final transcript goes into the input box. Auto-send is off by default.
+- Even with auto-send on, a spoken yes is never sent while an order is waiting for the over-budget / high-value acknowledgement. The user has to tap Send. Speech recognition can mishear, so the riskiest confirmation needs a deliberate action. Every spoken yes still goes through the same strict matcher and server gate as typed text.
+- Read-aloud (off by default) reads only the reply text, never the "How I did this" trace. It prefers an en-IN / hi-IN voice.
+- Where the API is missing (e.g. Firefox), the mic is replaced by an icon with a tooltip that explains why. Denied permission, no speech, no mic and network errors each get a plain message. Esc stops listening.
+- Browser tests mock SpeechRecognition / speechSynthesis with `addInitScript`, in tests only.

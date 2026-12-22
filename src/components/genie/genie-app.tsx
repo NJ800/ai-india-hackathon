@@ -2,14 +2,17 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { ShieldCheck } from "lucide-react";
+import { Mic, MicOff, ShieldCheck, Square } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { api } from "../api";
 import { useSession } from "../app/session";
 import { CartPanel } from "./cart-panel";
 import { inlineTokens } from "./inline";
+import { speak, stopSpeaking, useVoiceInput, useVoiceSupport } from "./use-voice";
+import { shouldAutoSend, VOICE_LANGS, type VoiceLang } from "./voice";
 import { OrderCard } from "./order-card";
 import { afterStepLabel, hasReplyText, isRunning, nameIndex, runningLabel } from "./steps";
 import {
@@ -143,6 +146,65 @@ export function GenieApp() {
     setInput("");
   }
 
+  // ---- Voice (B2): mic in, speech out. Both off until the user turns them on. ----
+  const support = useVoiceSupport();
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>("en-IN");
+  const [readAloud, setReadAloud] = useState(false);
+  const [autoSend, setAutoSend] = useState(false);
+
+  // The latest order summary needs an over-budget / over-₹2,000 OK and nothing was placed since.
+  const pendingAck = useMemo(() => {
+    const parts = messages.flatMap(toolParts);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]!;
+      if (p.toolName === "place_order" && toolData(p)) return false;
+      if (p.toolName === "preview_order") {
+        const d = toolData<{ required_acknowledgements?: string[] }>(p);
+        if (d) return (d.required_acknowledgements ?? []).length > 0;
+      }
+    }
+    return false;
+  }, [messages]);
+
+  const voice = useVoiceInput({
+    lang: voiceLang,
+    onFinal: (text) => {
+      if (!busy && shouldAutoSend(text, { autoSend, pendingAcknowledgement: pendingAck })) {
+        send(text);
+      } else {
+        // Into the box to edit and send; a spoken yes for an over-limit order needs this tap.
+        setInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+      }
+    },
+  });
+
+  // Esc stops listening.
+  const { listening, stop: stopVoice } = voice;
+  useEffect(() => {
+    if (!listening) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stopVoice();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [listening, stopVoice]);
+
+  // Read each finished reply aloud (text only, never the trace) when turned on.
+  const prevStatus = useRef(status);
+  useEffect(() => {
+    const was = prevStatus.current;
+    prevStatus.current = status;
+    if (!readAloud || was !== "streaming" || status !== "ready") return;
+    const reply = messages.at(-1);
+    if (reply?.role !== "assistant") return;
+    const text = reply.parts
+      .filter((p) => p.type === "text")
+      .map((p) => (p as { text: string }).text)
+      .join("\n");
+    speak(text, voiceLang);
+  }, [status, readAloud, messages, voiceLang]);
+  useEffect(() => {
+    if (!readAloud) stopSpeaking();
+  }, [readAloud]);
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
       <section
@@ -262,37 +324,126 @@ export function GenieApp() {
         </div>
 
         <form
-          className="flex gap-2 border-t p-3"
+          className="space-y-2 border-t p-3"
           onSubmit={(e) => {
             e.preventDefault();
+            if (voice.listening) voice.stop();
             send(input);
           }}
         >
-          <label htmlFor="genie-input" className="sr-only">
-            Message Genie
-          </label>
-          <Input
-            id="genie-input"
-            className="h-10 flex-1"
-            placeholder="e.g. paneer under ₹250, no peanuts"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            autoComplete="off"
-            maxLength={1000}
-          />
-          {busy ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 px-4"
-              onClick={() => void stop()}
+          {(voice.listening || voice.error) && (
+            <p
+              aria-live="polite"
+              data-testid="voice-status"
+              className={cn("text-xs", voice.error ? "text-destructive" : "text-muted-foreground")}
             >
-              Stop
-            </Button>
-          ) : (
-            <Button type="submit" className="h-10 px-5">
-              Send
-            </Button>
+              {voice.error ??
+                (voice.interim ? `“${voice.interim}”` : "Listening… speak now. Press Esc to stop.")}
+            </p>
+          )}
+          {pendingAck && (
+            <p className="text-xs text-muted-foreground" data-testid="tap-to-confirm">
+              This order needs your OK on the total: confirm by typing or tapping Send, not by voice
+              alone.
+            </p>
+          )}
+          <div className="flex gap-2">
+            {support.recognition ? (
+              <Button
+                type="button"
+                variant={voice.listening ? "default" : "outline"}
+                size="icon"
+                className={cn(
+                  "size-10 shrink-0 rounded-full",
+                  voice.listening && "animate-pulse motion-reduce:animate-none",
+                )}
+                aria-pressed={voice.listening}
+                aria-label={voice.listening ? "Stop voice input" : "Speak your message"}
+                title={voice.listening ? "Stop (Esc)" : "Speak your message"}
+                onClick={() => (voice.listening ? voice.stop() : voice.start())}
+                disabled={busy && !voice.listening}
+              >
+                {voice.listening ? <Square className="size-3.5 fill-current" /> : <Mic />}
+              </Button>
+            ) : (
+              <span
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground/60"
+                title="Voice input isn't supported in this browser. Try Chrome or Edge."
+                data-testid="mic-unsupported"
+              >
+                <MicOff className="size-4" aria-hidden />
+                <span className="sr-only">Voice input isn&apos;t supported in this browser</span>
+              </span>
+            )}
+            <label htmlFor="genie-input" className="sr-only">
+              Message Genie
+            </label>
+            <Input
+              id="genie-input"
+              className="h-10 flex-1"
+              placeholder="e.g. paneer under ₹250, no peanuts"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              autoComplete="off"
+              maxLength={1000}
+            />
+            {busy ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 px-4"
+                onClick={() => void stop()}
+              >
+                Stop
+              </Button>
+            ) : (
+              <Button type="submit" className="h-10 px-5">
+                Send
+              </Button>
+            )}
+          </div>
+          {(support.recognition || support.synthesis) && (
+            <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+              <legend className="sr-only">Voice settings</legend>
+              {support.recognition && (
+                <label className="inline-flex items-center gap-1.5">
+                  Voice language
+                  <select
+                    className="h-7 rounded-md border bg-card px-1.5 text-xs text-foreground"
+                    value={voiceLang}
+                    onChange={(e) => setVoiceLang(e.target.value as VoiceLang)}
+                  >
+                    {VOICE_LANGS.map((l) => (
+                      <option key={l.value} value={l.value}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {support.recognition && (
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    className="accent-primary"
+                    checked={autoSend}
+                    onChange={(e) => setAutoSend(e.target.checked)}
+                  />
+                  Send when I stop speaking
+                </label>
+              )}
+              {support.synthesis && (
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    className="accent-primary"
+                    checked={readAloud}
+                    onChange={(e) => setReadAloud(e.target.checked)}
+                  />
+                  Read replies aloud
+                </label>
+              )}
+            </fieldset>
           )}
         </form>
       </section>
