@@ -240,6 +240,8 @@ describe("ordering flow", () => {
         expect(d.veg_type).toBe("veg");
         expect(d.allergens).not.toContain("peanut");
         expect(d.price_rupees).toBeLessThanOrEqual(300);
+        // Server-computed reason: diet, allergen avoided, the price cap it meets.
+        expect(d.why).toMatch(/^Veg · no peanut · mild \(\d\/5\) · ₹\d+, within your ₹300 limit/);
       }
     }
 
@@ -248,6 +250,8 @@ describe("ordering flow", () => {
       allowed: false,
       blocked_reasons: [expect.objectContaining({ code: "ALLERGEN_CONFLICT" })],
     });
+    expect(menu.dishes.find((d: Json) => d.dish_id === "D0010").why).toBeUndefined();
+    expect(menu.dishes.find((d: Json) => d.dish_id === "D0001").why).toMatch(/^Veg · no peanut/);
 
     const cart = await ok(c, "add_to_cart", { dish_id: "D0001" });
     expect(cart.total_rupees).toBe(380.15);

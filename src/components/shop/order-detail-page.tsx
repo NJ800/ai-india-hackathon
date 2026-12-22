@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, ErrorState, ListSkeleton, StatusBadge } from "../app/bits";
 import { istDateTime, istTime, rupees } from "../app/format";
+import { ReorderButton } from "./reorder";
 import { OrderTimeline, useOrder } from "../app/order-tracking";
 
 const ACK_DONE: Record<string, string> = {
@@ -105,6 +106,13 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
               </p>
             </div>
           )}
+          <div className="mt-6 border-t pt-4">
+            <ReorderButton target={{ order_id: order.order_id }} label="Order this again" />
+            <p className="mt-2 text-xs text-muted-foreground">
+              Adds these items to your cart after checking them again. You review and confirm before
+              anything is ordered.
+            </p>
+          </div>
         </section>
 
         <aside aria-labelledby="receipt-h" className="h-fit rounded-xl border bg-card p-5">

@@ -358,3 +358,16 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - MCP: an optional `suggest: true` on `search_restaurants` adds a `suggestions` field. Tool names stay frozen, and a search without it is unchanged (tested).
 - UI: "Right now" chips on the home page (they fill the search) and in an empty Genie chat (they send a request). Genie uses `suggest: true` for "what should I eat?".
 - Browser suite: sign-up is limited to 10 per IP per minute, and the suite now signs up more often than that. `SIGNUP_RATE_PER_MIN` raises it for the local test server only; `signupLimit()` caps it at 10 in production (tested).
+
+## Phase 8 B4: "Why this dish?" and reorder
+
+- `services/why.ts` builds a short reason line from facts only: the diet it suits, the allergens it avoids (profile + one-off), the filters it meets (spice, price cap, delivery time), whether one portion fits the budget (using the real `priceCart`), fast delivery and a high rating. It's added as `why` to search `matching_dishes` and to allowed menu dishes, never to blocked ones. It never says "no peanut" when allergen data is missing (such dishes are blocked anyway). Genie is told to quote it rather than make up reasons; the menu shows it as "Why this dish:".
+- `services/reorder.ts` (`POST /api/orders/reorder`, `{order_id}` or `{usual: true}`) checks every line again against today's state:
+  - the dish still exists;
+  - the restaurant is open;
+  - the CURRENT profile allows it (diet or allergies may have changed since);
+  - the quantity limit.
+- What fails is left out with a reason. Prices are today's, and changes are reported. If nothing is left: `NOTHING_TO_REORDER`, and the cart is untouched.
+- It only fills the cart, in one transaction. A non-empty cart is never replaced without `replace_cart` (`CART_NOT_EMPTY`; the UI asks first). Placing still goes through checkout: preview → acknowledgements → confirm.
+- Another user's order id, or a malformed one, gives `ORDER_NOT_FOUND`.
+- Not an MCP tool: tool names stay frozen, and agents can already reorder with add_to_cart, which checks the same rules.

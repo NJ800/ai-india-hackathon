@@ -49,6 +49,12 @@ const dish = {
   rating: z.number(),
 };
 
+const why = z
+  .string()
+  .describe(
+    "Why it suits this user: diet, allergens avoided, filters met, budget, speed, rating. Server-computed facts; quote it rather than inventing reasons",
+  );
+
 /**
  * Bounds are advertised in JSON Schema via .meta() but enforced by the services,
  * so an out-of-range value returns our structured VALIDATION_ERROR instead of
@@ -148,7 +154,7 @@ export const searchOutput = z.object({
       eta_min: z.number().describe("Fastest matching dish's delivery estimate"),
       matching_dish_count: z.number(),
       matching_dishes: z
-        .array(z.object(dish))
+        .array(z.object({ ...dish, why }))
         .describe("Up to 3 allowed dishes matching every filter"),
     }),
   ),
@@ -188,6 +194,7 @@ export const menuOutput = z.object({
   dishes: z.array(
     z.object({
       ...dish,
+      why: why.optional().describe("Only on allowed dishes"),
       allowed: z.boolean().describe("false = the server will refuse to add it for this user"),
       blocked_reasons: z.array(blockedReason),
     }),

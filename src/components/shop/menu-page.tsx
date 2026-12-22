@@ -235,6 +235,12 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
                         <> · contains {d.allergens.map(allergenLabel).join(", ")}</>
                       )}
                     </p>
+                    {d.why && (
+                      <p className="mt-1 text-xs text-muted-foreground" data-testid="dish-why">
+                        <span className="font-medium text-foreground/80">Why this dish:</span>{" "}
+                        {d.why}
+                      </p>
+                    )}
                   </div>
                   <div className="shrink-0 pt-0.5">
                     {!r.is_open || !d.allowed ? (

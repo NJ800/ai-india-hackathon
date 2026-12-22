@@ -126,7 +126,7 @@ export async function viewCart(db: Q, userId: string, ctx: ServiceCtx) {
 }
 
 /** Lock (creating if needed) the user's cart row so concurrent edits serialize. */
-async function lockCart(tx: Q, userId: string, restaurantId: string) {
+export async function lockCart(tx: Q, userId: string, restaurantId: string) {
   await tx.insert(carts).values({ userId, restaurantId }).onConflictDoNothing();
   const [cart] = await tx.select().from(carts).where(eq(carts.userId, userId)).for("update");
   return cart!;

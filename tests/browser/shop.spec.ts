@@ -89,6 +89,30 @@ test("browse, guardrails, checkout with acknowledgements, track and cancel", asy
   await page.getByRole("link", { name: "Orders", exact: true }).first().click();
   await expect(page.getByTestId("order-list")).toContainText("Chaat Hub 1");
   await expect(page.getByTestId("order-list")).toContainText("Cancelled");
+
+  // Reorder: items go back into the cart after a fresh check; nothing is placed until checkout.
+  await page.getByTestId("order-list").getByTestId("reorder").first().click();
+  await expect(page).toHaveURL(/\/cart$/);
+  await expect(page.getByTestId("reorder-notice")).toContainText("6× Mysore Masala Dosa");
+  await expect(page.getByTestId("cart-count")).toHaveText("6");
+  await expect(page.getByRole("button", { name: "Review order" })).toBeVisible();
+
+  // Reordering again with a full cart asks before replacing it.
+  await page.getByRole("link", { name: "Orders", exact: true }).first().click();
+  await page.getByTestId("order-list").getByTestId("reorder").first().click();
+  await expect(page.getByRole("dialog")).toContainText("Replace your cart?");
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await expect(page).toHaveURL(/\/orders$/);
+});
+
+test("menu tiles explain why a dish suits the profile", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/restaurants/R001");
+  await expect(dish(page, "D0001").getByTestId("dish-why")).toContainText(
+    "Why this dish: Veg · no peanut",
+  );
+  // Blocked dishes get a reason they can't be ordered, never a "why".
+  await expect(dish(page, "D0010").getByTestId("dish-why")).toHaveCount(0);
 });
 
 test("signed-in pages redirect to sign-in when signed out", async ({ page }) => {

@@ -132,7 +132,7 @@ export interface BlockedReason {
 
 export interface MenuView {
   restaurant: RestaurantInfo;
-  dishes: (Dish & { allowed: boolean; blocked_reasons: BlockedReason[] })[];
+  dishes: (Dish & { allowed: boolean; blocked_reasons: BlockedReason[]; why?: string })[];
 }
 
 export interface PreviewView {

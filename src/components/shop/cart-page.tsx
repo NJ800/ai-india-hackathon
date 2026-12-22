@@ -21,6 +21,7 @@ import {
 } from "../app/bits";
 import { ACK_LABEL, istTime, rupees } from "../app/format";
 import { useSession } from "../app/session";
+import { ReorderNotice } from "./reorder";
 import { plural } from "@/lib/plural";
 
 /** Errors that mean "this preview is no longer usable": show them and offer a fresh review. */
@@ -203,6 +204,7 @@ export function CartPage() {
           </Button>
         }
       />
+      <ReorderNotice />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <section aria-labelledby="items-h" className="space-y-4">

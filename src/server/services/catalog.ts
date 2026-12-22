@@ -9,6 +9,7 @@ import { etaMinutes, haversineKm, userLocation, type Point } from "./eta";
 import { restaurantIsOpen } from "./hours";
 import { normalizeAllergen, normalizeCity } from "./profile";
 import { rupees } from "./pricing";
+import { dishWhy } from "./why";
 import { untrustedText } from "./untrusted";
 
 /** Request-level allergens: canonicalized; an unknown term is a validation error (never ignored). */
@@ -180,7 +181,10 @@ export async function searchRestaurants(
       ...presentRestaurant(r, isOpen, km),
       eta_min: Math.min(...matches.map((m) => m.eta)),
       matching_dish_count: matches.length,
-      matching_dishes: matches.slice(0, 3).map((m) => presentDish(m.d, m.eta)),
+      matching_dishes: matches.slice(0, 3).map((m) => ({
+        ...presentDish(m.d, m.eta),
+        why: dishWhy(m.d, user, { ...f, extra_allergens_to_avoid: extra }, m.eta),
+      })),
     });
   }
   // Open restaurants first, so a small limit still returns places you can order from.
@@ -210,9 +214,14 @@ export async function getMenu(db: Db, userId: string, input: MenuInput, ctx: Ser
     .map((d) => {
       const c = checkDish(d, user, extra);
       const reasons: BlockedReason[] = c.blocked_reasons;
+      const eta = etaMinutes(d.prepMinutes, km, ctx.eta);
+      const allowed = c.allowed && isOpen;
       return {
-        ...presentDish(d, etaMinutes(d.prepMinutes, km, ctx.eta)),
-        allowed: c.allowed && isOpen,
+        ...presentDish(d, eta),
+        ...(allowed
+          ? { why: dishWhy(d, user, { ...f, extra_allergens_to_avoid: extra }, eta) }
+          : {}),
+        allowed,
         blocked_reasons: isOpen
           ? reasons
           : [...reasons, { code: "RESTAURANT_CLOSED" as const, message: "Restaurant is closed" }],

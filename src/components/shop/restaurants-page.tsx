@@ -12,6 +12,7 @@ import { CUISINES, cuisineImage } from "../app/cuisine-image";
 import { useSession } from "../app/session";
 import { SuggestionChips, useSuggestions } from "../app/suggestions";
 import { CardSkeletons, RestaurantCard } from "./restaurant-card";
+import { ReorderButton } from "./reorder";
 import { Rail } from "./rail";
 
 interface Filters {
@@ -284,16 +285,20 @@ export function RestaurantsPage() {
         <>
           {usual && (
             <section aria-label="Your usual" className="mt-8">
-              <Link
-                href={`/restaurants/${usual.restaurant_id}`}
-                className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 transition-colors hover:bg-accent/60"
-              >
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3">
                 <RotateCcw className="size-4 text-primary" aria-hidden />
-                <span className="text-sm">
-                  <span className="font-medium">Your usual</span> from {usual.restaurant_name}:{" "}
-                  {usual.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="font-medium">Your usual</span> from{" "}
+                  <Link
+                    href={`/restaurants/${usual.restaurant_id}`}
+                    className="underline underline-offset-2"
+                  >
+                    {usual.restaurant_name}
+                  </Link>
+                  : {usual.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
                 </span>
-              </Link>
+                <ReorderButton target={{ usual: true }} label="Reorder usual" variant="default" />
+              </div>
             </section>
           )}
           <SuggestionChips
