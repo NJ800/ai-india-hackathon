@@ -67,6 +67,8 @@ export interface PaymentGateway {
   orderPayments(orderId: string): Promise<RzPayment[]>;
   capture(paymentId: string, amountPaise: number): Promise<RzPayment>;
   refund(paymentId: string, amountPaise: number, receipt: string): Promise<RzRefund>;
+  /** A refund's current status (for when the refund.processed webhook never arrived). */
+  fetchRefund(paymentId: string, refundId: string): Promise<RzRefund>;
   verifyPayment(orderId: string, paymentId: string, signature: string): boolean;
   /** Null when no webhook secret is configured (the webhook route then refuses). */
   verifyWebhook: ((rawBody: string, signature: string | null) => boolean) | null;
@@ -95,7 +97,16 @@ export function createRazorpay(o: {
       throw new AppError("PAYMENT_GATEWAY_ERROR", "Couldn't reach the payment provider", 502);
     }
     if (!res.ok) {
-      // The body may echo request details; only the status is surfaced.
+      // Razorpay's error code + description go to the server log only (they never contain
+      // our secret, which is sent only in the Authorization header). Clients get the status.
+      const err = ((await res.json().catch(() => ({}))) as { error?: Record<string, unknown> })
+        .error;
+      const field = (v: unknown) => (typeof v === "string" ? v.slice(0, 160) : "");
+      console.error(
+        `[payments] ${path.replace(/\/(pay|order)_\w+/, "/…")} refused: ${res.status}`,
+        field(err?.code),
+        field(err?.description),
+      );
       throw new AppError("PAYMENT_GATEWAY_ERROR", "The payment provider refused the request", 502, {
         provider_status: res.status,
       });
@@ -123,6 +134,8 @@ export function createRazorpay(o: {
       call(`/payments/${safeId(id)}/capture`, { amount: amountPaise, currency: "INR" }),
     refund: async (id, amountPaise, receipt) =>
       call(`/payments/${safeId(id)}/refund`, { amount: amountPaise, speed: "normal", receipt }),
+    fetchRefund: async (id, refundId) =>
+      call(`/payments/${safeId(id)}/refunds/${safeId(refundId)}`),
     verifyPayment: (orderId, paymentId, signature) =>
       paymentSignatureValid(orderId, paymentId, signature, o.keySecret),
     verifyWebhook: o.webhookSecret

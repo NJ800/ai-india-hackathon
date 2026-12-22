@@ -36,7 +36,11 @@ function fakeGateway() {
   const rzOrders = new Map<string, { amount: number }>();
   const rzPayments = new Map<string, RzPayment>();
   const calls = { createOrder: 0, capture: 0, refunds: [] as { id: string; amount: number }[] };
-  const ctl = { refundFails: false, refundStatus: "processed" as "processed" | "pending" };
+  const ctl = {
+    refundFails: false,
+    refundStatus: "processed" as "processed" | "pending",
+    refundLater: "processed" as "processed" | "pending" | "failed",
+  };
   const gw: PaymentGateway = {
     keyId: "rzp_test_fake",
     async createOrder(i) {
@@ -63,6 +67,9 @@ function fakeGateway() {
       if (ctl.refundFails) throw new Error("gateway down");
       calls.refunds.push({ id, amount });
       return { id: `rfnd_${id}`, status: ctl.refundStatus };
+    },
+    async fetchRefund(_id, refundId) {
+      return { id: refundId, status: ctl.refundLater };
     },
     verifyPayment: (o, p, s) => paymentSignatureValid(o, p, s, KEY_SECRET),
     verifyWebhook: (raw, s) => webhookSignatureValid(raw, s, HOOK_SECRET),
@@ -523,6 +530,25 @@ describe("cancel and refunds", () => {
     expect(results).toContain("REFUNDED");
     expect(await refundPayment(db, row!.paymentId!, "X", g.gw, new Date(clock))).toBe("REFUNDED");
     expect(g.calls.refunds).toHaveLength(1);
+  });
+
+  it("a refund the provider accepted but never confirmed is checked later and marked REFUNDED", async () => {
+    const g = fakeGateway();
+    g.ctl.refundStatus = "pending";
+    const { u, o } = await paidOrder(g);
+    const c = await cancelOrder(db, u.id, { order_id: o.order_id }, ctx(), g.gw);
+    expect(c.payment_status).toBe("REFUND_PENDING");
+    g.ctl.refundLater = "pending";
+    await retryPendingRefunds(db, g.gw, new Date(clock + 5 * 60_000));
+    expect((await trackOrder(db, u.id, { order_id: o.order_id }, ctx())).payment_status).toBe(
+      "REFUND_PENDING",
+    );
+    g.ctl.refundLater = "processed";
+    await retryPendingRefunds(db, g.gw, new Date(clock + 10 * 60_000));
+    expect((await trackOrder(db, u.id, { order_id: o.order_id }, ctx())).payment_status).toBe(
+      "REFUNDED",
+    );
+    expect(g.calls.refunds).toHaveLength(1); // checked, never asked twice
   });
 
   it("cancelling a cash-on-delivery order calls no gateway and shows NOT_CHARGED", async () => {

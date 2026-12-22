@@ -36,6 +36,10 @@ export default defineConfig({
           WEATHER_ENABLED: "false",
           // Every test signs up a fresh user; the suite does more than 10 a minute.
           SIGNUP_RATE_PER_MIN: "200",
+          // Online payment off, even if .env has Razorpay test keys (payments.spec mocks it).
+          RAZORPAY_KEY_ID: "",
+          RAZORPAY_KEY_SECRET: "",
+          RAZORPAY_WEBHOOK_SECRET: "",
         },
       },
 });

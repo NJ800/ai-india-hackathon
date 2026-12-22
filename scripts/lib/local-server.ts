@@ -69,6 +69,10 @@ export async function startLocalServer(
       ...process.env,
       DATABASE_URL: "",
       AUTH_SECRET: process.env.AUTH_SECRET || randomBytes(32).toString("hex"),
+      // MCP e2e and evals never pay online; set (not unset) so .env's keys aren't loaded.
+      RAZORPAY_KEY_ID: "",
+      RAZORPAY_KEY_SECRET: "",
+      RAZORPAY_WEBHOOK_SECRET: "",
       ...env,
     },
   });

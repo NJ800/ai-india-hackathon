@@ -88,6 +88,7 @@ describe("createRazorpay (REST client)", () => {
     await rz.orderPayments("order_1");
     await rz.capture("pay_1", 100);
     const r = await rz.refund("pay_1", 100, "rcpt");
+    await rz.fetchRefund("pay_1", "rfnd_1");
     expect(r).toEqual({ id: "rfnd_1", status: "processed" });
     const calls = fetch.mock.calls as unknown as [string, RequestInit][];
     expect(calls.map(([u, i]) => `${i.method ?? "GET"} ${u}`)).toEqual([
@@ -95,6 +96,7 @@ describe("createRazorpay (REST client)", () => {
       "GET https://api.razorpay.com/v1/orders/order_1/payments",
       "POST https://api.razorpay.com/v1/payments/pay_1/capture",
       "POST https://api.razorpay.com/v1/payments/pay_1/refund",
+      "GET https://api.razorpay.com/v1/payments/pay_1/refunds/rfnd_1",
     ]);
     expect(JSON.parse(String(calls[2]![1].body))).toEqual({ amount: 100, currency: "INR" });
     expect(JSON.parse(String(calls[3]![1].body))).toMatchObject({ amount: 100, speed: "normal" });

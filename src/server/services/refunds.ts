@@ -1,6 +1,7 @@
-import { and, asc, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { orders, payments, type Payment } from "../db/schema";
+import { AppError } from "../errors";
 import type { PaymentGateway } from "../payments/razorpay";
 
 /** A refund call that failed is retried by the cron once it is this old. */
@@ -32,7 +33,14 @@ async function requestRefund(db: Db, p: Payment, gateway: PaymentGateway | null,
     // Bump updatedAt so a refund that keeps failing goes to the back of the retry queue.
     await db.update(payments).set({ updatedAt: now }).where(eq(payments.id, p.id));
     // Name only: provider errors never include the secret, but keep logs minimal anyway.
-    console.error("[payments] refund request failed:", e instanceof Error ? e.name : typeof e);
+    console.error(
+      "[payments] refund request failed:",
+      e instanceof AppError
+        ? `${e.code} ${e.message} ${JSON.stringify(e.details)}`
+        : e instanceof Error
+          ? e.name
+          : typeof e,
+    );
   }
   return "REFUND_PENDING" as const;
 }
@@ -113,6 +121,36 @@ export async function retryPendingRefunds(
     await requestRefund(db, p, gateway, now);
     const [cur] = await db.select().from(payments).where(eq(payments.id, p.id));
     if (cur?.refundId) done++;
+  }
+
+  // Refunds the provider accepted but never confirmed to us (webhook missed or not configured).
+  const unconfirmed = await db
+    .select()
+    .from(payments)
+    .where(
+      and(
+        eq(payments.status, "REFUND_PENDING"),
+        isNotNull(payments.refundId),
+        lt(payments.updatedAt, new Date(now.getTime() - REFUND_RETRY_AFTER_MS)),
+      ),
+    )
+    .orderBy(asc(payments.updatedAt))
+    .limit(20);
+  for (const p of unconfirmed) {
+    try {
+      const r = await gateway.fetchRefund(p.razorpayPaymentId!, p.refundId!);
+      if (r.status === "processed") await markRefunded(db, p, r.id, now);
+      else if (r.status === "failed") {
+        await db
+          .update(payments)
+          .set({ refundId: null, updatedAt: now })
+          .where(eq(payments.id, p.id)); // asked again on the next run
+      } else {
+        await db.update(payments).set({ updatedAt: now }).where(eq(payments.id, p.id));
+      }
+    } catch {
+      await db.update(payments).set({ updatedAt: now }).where(eq(payments.id, p.id));
+    }
   }
   return done;
 }
