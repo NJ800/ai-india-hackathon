@@ -262,6 +262,14 @@ export const orderOutput = z.object({
   ...totals,
   eta_min: z.number(),
   acknowledgements: z.array(z.string()),
+  payment_method: z
+    .enum(["COD", "ONLINE"])
+    .describe(
+      "COD (cash on delivery) for every order placed over MCP; ONLINE only from web checkout",
+    ),
+  payment_status: z
+    .enum(["PAY_ON_DELIVERY", "NOT_CHARGED", "PAID", "REFUND_PENDING", "REFUNDED"])
+    .describe("Cancelled online orders are refunded in full"),
   placed_at: z.string(),
   expected_delivery_at: z.string(),
   cancelled_at: z.string().nullable(),

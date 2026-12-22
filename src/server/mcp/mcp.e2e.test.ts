@@ -264,6 +264,9 @@ describe("ordering flow", () => {
     const o = await ok(c, "place_order", { confirmation_id: p.confirmation_id });
     expect(o.status).toBe("PLACED");
     expect(o.total_rupees).toBe(380.15);
+    // MCP orders are always cash on delivery.
+    expect(o.payment_method).toBe("COD");
+    expect(o.payment_status).toBe("PAY_ON_DELIVERY");
 
     // Retrying the same confirmation returns the same order, never a second one.
     const again = await ok(c, "place_order", { confirmation_id: p.confirmation_id });

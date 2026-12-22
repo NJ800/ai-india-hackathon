@@ -69,6 +69,8 @@ test("browse, guardrails, checkout with acknowledgements, track and cancel", asy
   const place = page.getByRole("button", { name: /^Place order/ });
   await expect(page.getByTestId("preview")).toContainText("₹2,180.90");
   await expect(page.getByTestId("acks").getByRole("checkbox")).toHaveCount(2);
+  // No Razorpay test keys on this server: online payment is not offered at all.
+  await expect(page.getByTestId("pay-method")).toHaveCount(0);
   await expect(place).toBeDisabled();
   await expect(page.getByText("Tick both boxes above to place this order.")).toBeVisible();
   await page.getByLabel(/over my ₹400 budget/).check();
@@ -81,9 +83,11 @@ test("browse, guardrails, checkout with acknowledgements, track and cancel", asy
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
   await expect(page.getByTestId("cart-count")).toHaveText("0");
   await expect(page.getByText("You confirmed this order was over ₹2,000.")).toBeVisible();
+  await expect(page.getByTestId("payment-status")).toHaveText("Cash on delivery");
   await page.getByRole("button", { name: "Cancel order" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Cancel order" }).click();
   await expect(page.getByTestId("order-status")).toHaveText("Cancelled");
+  await expect(page.getByTestId("payment-status")).toHaveText("Cash on delivery · not charged");
 
   // History lists it.
   await page.getByRole("link", { name: "Orders", exact: true }).first().click();

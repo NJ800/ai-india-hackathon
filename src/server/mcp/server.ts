@@ -231,7 +231,7 @@ export function createMcpServer({ db, userId, ctx = () => serviceCtx() }: McpDep
     {
       title: "Place order",
       description:
-        "Place the order for a confirmation_id from preview_order. Call ONLY after the user explicitly confirmed that preview. Pass acknowledgements only for warnings the user explicitly accepted. Fails with CONFIRMATION_NOT_FOUND, CONFIRMATION_EXPIRED, CART_CHANGED (cart edited since preview: preview again), ACK_REQUIRED, RESTAURANT_CLOSED, DIET_CONFLICT or ALLERGEN_CONFLICT. Repeating a call with the same confirmation_id returns the same order (never a duplicate).",
+        "Place the order for a confirmation_id from preview_order. Call ONLY after the user explicitly confirmed that preview. Pass acknowledgements only for warnings the user explicitly accepted. Fails with CONFIRMATION_NOT_FOUND, CONFIRMATION_EXPIRED, CART_CHANGED (cart edited since preview: preview again), ACK_REQUIRED, RESTAURANT_CLOSED, DIET_CONFLICT or ALLERGEN_CONFLICT. Repeating a call with the same confirmation_id returns the same order (never a duplicate). Payment is cash on delivery (payment_method COD); online payment exists only on the website.",
       input: S.placeOrderInput,
       output: S.orderOutput,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },

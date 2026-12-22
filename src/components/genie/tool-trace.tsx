@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Info, LoaderCircle, X } from "lucide-react";
+import Link from "next/link";
 import { useId, useState } from "react";
 import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
@@ -221,6 +222,24 @@ export function PreviewNotice({ part }: { part: ToolPart }) {
     >
       This order ({rupees(d.total_rupees)}) is {acks.map((a) => ACK_TEXT[a] ?? a).join(" and ")}.
       You&apos;ll be asked to confirm twice before it is placed.
+    </p>
+  );
+}
+
+/**
+ * Online payment happens on the checkout page (Genie itself only places cash-on-delivery
+ * orders through MCP). Shown under a successful preview when test-mode payment is on.
+ * The cart is the same, so checkout shows this exact order for review.
+ */
+export function PayOnlineHint({ part, enabled }: { part: ToolPart; enabled: boolean }) {
+  if (!enabled || part.toolName !== "preview_order" || !toolData(part)) return null;
+  return (
+    <p className="my-1.5 text-xs text-muted-foreground" data-testid="pay-online-hint">
+      Prefer to pay online?{" "}
+      <Link href="/cart" className="text-foreground underline underline-offset-2">
+        Review and pay at checkout
+      </Link>{" "}
+      (Razorpay test mode).
     </p>
   );
 }

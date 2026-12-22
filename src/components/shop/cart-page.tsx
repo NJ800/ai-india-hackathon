@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Ban, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Ban, Banknote, CreditCard, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,12 +20,18 @@ import {
   VegMark,
 } from "../app/bits";
 import { ACK_LABEL, istTime, rupees } from "../app/format";
+import { openCheckout, usePaymentsConfig, type PaymentStart } from "../app/payments";
 import { useSession } from "../app/session";
 import { ReorderNotice } from "./reorder";
 import { plural } from "@/lib/plural";
 
 /** Errors that mean "this preview is no longer usable": show them and offer a fresh review. */
-const STALE = new Set(["CART_CHANGED", "CONFIRMATION_EXPIRED", "CONFIRMATION_NOT_FOUND"]);
+const STALE = new Set([
+  "CART_CHANGED",
+  "CONFIRMATION_EXPIRED",
+  "CONFIRMATION_NOT_FOUND",
+  "PAYMENT_REFUNDED",
+]);
 
 function Totals({
   t,
@@ -73,6 +79,9 @@ export function CartPage() {
   const [acks, setAcks] = useState<Set<string>>(new Set());
   const [problem, setProblem] = useState<ApiError | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const payments = usePaymentsConfig();
+  const [method, setMethod] = useState<"COD" | "ONLINE">("COD");
+  const online = method === "ONLINE" && payments?.enabled === true;
   const secondsLeft = useSecondsLeft(preview?.expires_at);
   const expired = preview !== null && secondsLeft === 0;
 
@@ -116,26 +125,66 @@ export function CartPage() {
     else setProblem(r.error);
   }
 
+  function placed(orderId: string, message: string) {
+    refreshCart();
+    toast.success(message);
+    router.push(`/orders/${orderId}`);
+  }
+
+  function failed(e: ApiError) {
+    setBusy(null);
+    setProblem(e);
+    if (STALE.has(e.code)) {
+      resetPreview();
+      refreshCart();
+    }
+  }
+
+  /**
+   * Pay online: the server re-checks everything and creates a Razorpay order for
+   * the previewed total; Checkout takes the payment; the server verifies the
+   * signature and only then places the order (or refunds if it no longer can).
+   */
+  async function payOnline() {
+    if (!preview) return;
+    setBusy("pay");
+    setProblem(null);
+    const s = await api<PaymentStart>("/api/payments/start", {
+      method: "POST",
+      body: { confirmation_id: preview.confirmation_id, acknowledgements: [...acks] },
+    });
+    if (!s.ok) return failed(s.error);
+    const r = await openCheckout(s.data, (m) =>
+      toast.error(`Payment failed: ${m}. You can retry.`),
+    );
+    if (r === "unavailable") {
+      return failed({
+        code: "CHECKOUT_UNAVAILABLE",
+        message: "Couldn't open the payment page. Try again or pay on delivery.",
+      });
+    }
+    if (r === null) {
+      setBusy(null);
+      toast("Payment cancelled. Nothing was charged or ordered.");
+      return;
+    }
+    setBusy("verify");
+    const v = await api<OrderView>("/api/payments/verify", { method: "POST", body: r });
+    if (v.ok) return placed(v.data.order_id, "Paid and order placed");
+    failed(v.error);
+  }
+
   async function place() {
     if (!preview) return;
+    if (online) return payOnline();
     setBusy("place");
     setProblem(null);
     const r = await api<OrderView>("/api/orders", {
       method: "POST",
       body: { confirmation_id: preview.confirmation_id, acknowledgements: [...acks] },
     });
-    if (r.ok) {
-      refreshCart();
-      toast.success("Order placed");
-      router.push(`/orders/${r.data.order_id}`);
-      return;
-    }
-    setBusy(null);
-    setProblem(r.error);
-    if (STALE.has(r.error.code)) {
-      resetPreview();
-      refreshCart();
-    }
+    if (r.ok) return placed(r.data.order_id, "Order placed");
+    failed(r.error);
   }
 
   if (cartError) return <ErrorState message="Couldn't load your cart." onRetry={refreshCart} />;
@@ -349,6 +398,47 @@ export function CartPage() {
                 </fieldset>
               )}
 
+              {payments?.enabled && (
+                <fieldset className="mt-4" data-testid="pay-method">
+                  <legend className="mb-2 text-sm font-medium">Payment</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        ["COD", "Pay on delivery", Banknote],
+                        ["ONLINE", "Pay online", CreditCard],
+                      ] as const
+                    ).map(([value, label, Icon]) => (
+                      <label
+                        key={value}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                          method === value ? "border-primary bg-primary/5" : "hover:bg-muted",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="pay-method"
+                          value={value}
+                          checked={method === value}
+                          onChange={() => setMethod(value)}
+                          disabled={busy !== null}
+                          className="sr-only"
+                        />
+                        <Icon className="size-4 shrink-0" aria-hidden />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                  {method === "ONLINE" && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Razorpay test mode: no real money moves. Test card 4100 2800 0000 1007, any
+                      future date and CVV. The order is placed only after the payment is verified;
+                      if it can&apos;t be placed, you&apos;re refunded in full.
+                    </p>
+                  )}
+                </fieldset>
+              )}
+
               {problem && (
                 <div className="mt-3">
                   <ErrorState message={problem.message} />
@@ -361,7 +451,15 @@ export function CartPage() {
                 disabled={busy !== null || placeDisabledReason !== null}
                 aria-describedby={placeDisabledReason ? "place-reason" : undefined}
               >
-                {busy === "place" ? "Placing…" : `Place order · ${rupees(preview.total_rupees)}`}
+                {busy === "place"
+                  ? "Placing…"
+                  : busy === "pay"
+                    ? "Waiting for payment…"
+                    : busy === "verify"
+                      ? "Verifying payment…"
+                      : online
+                        ? `Pay ${rupees(preview.total_rupees)} & place order`
+                        : `Place order · ${rupees(preview.total_rupees)}`}
               </Button>
               {placeDisabledReason && (
                 <p

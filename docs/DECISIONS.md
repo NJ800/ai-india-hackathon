@@ -400,3 +400,27 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - **Not in MCP:** group orders are a web feature. MCP tool names stay frozen.
 - **Tests:** 14 service tests (mutation-checked on the host-profile rule and the CART_CHANGED re-sync), 3 route tests (cookie flags, outsiders, CSRF, join rate limit), and a two-browser Playwright flow.
 - Migration `0003_group_orders` must be applied to Neon before deploying this.
+
+## Phase 8 B8: Online payment (Razorpay test mode)
+
+- **Pay first, then place.** No order exists until the payment is verified, so the kitchen never sees an unpaid order and nothing has to be undone. The other option (place, then pay) would need "awaiting payment" orders, timeouts and a second cancel path.
+- **Checks before money moves.** `startPayment` runs the same `checkPlace` as `place_order`: confirmation is this user's, unexpired and unused, the cart is unchanged, every acknowledgement is given, the restaurant is open, and diet and allergens pass. Then it creates one Razorpay order per confirmation for exactly the previewed total. Repeats reuse it.
+- **Verification.** The signature is HMAC-SHA256 of `order_id|payment_id` with the key secret, compared in constant time. The order id comes from **our** row (looked up by the user's id too), never from the browser. Then the payment is fetched: it must belong to that order, be authorized or captured, and match the amount and INR. An authorized payment is captured. Only then does `placeOrder` run, with all its checks again (invariants 1–4 unchanged).
+- **Refunds, exactly once.** If placing fails after payment (cart changed, preview expired, profile changed, already placed as COD, amount mismatch), the payment is refunded in full and the user gets `PAYMENT_REFUNDED` with the reason. Cancelling a paid order refunds it too. Only the caller that moves the payment row from PAID/PLACED to REFUND_PENDING calls the provider, so verify, webhook and cancel racing can't refund twice (tested). A failed refund call stays REFUND_PENDING and the daily cron retries it. `refund.processed` marks it REFUNDED.
+- **Webhook.** It is authenticated only by `X-Razorpay-Signature` over the raw body (64 KB max). Each `x-razorpay-event-id` is handled once (falling back to a hash of the body), and the handlers are idempotent anyway. Final outcomes return 200; transient errors return 5xx so Razorpay retries. Events for unknown orders are ignored.
+- **Test mode only.** The env schema refuses a key id that isn't `rzp_test_…`, and the two keys must be set together. Keys come only from env vars. The browser gets only the public key id. Gateway errors expose only the HTTP status, never the response body or the secret.
+- **Direct REST, no SDK.** There are four calls: create order, fetch, capture and refund (`https://api.razorpay.com/v1`, Basic auth). Signature checks are local functions. This avoids a dependency and lets tests inject a fake gateway. Ids are checked before they go into a URL path.
+- **Where.** This is web checkout only. Genie places cash-on-delivery orders through MCP. Under a confirmed preview it links to checkout ("pay online"), where the same cart is reviewed. MCP inputs are unchanged. Outputs gain `payment_method` (always `COD` over MCP) and `payment_status`.
+- **Preview expiry still applies.** A payment completed after the 5-minute confirmation expires is refunded, not placed. Invariant 1 isn't relaxed for payments.
+- **Tests.** 30 service tests with a fake gateway (real signatures), mutation-checked on the signature check, the pre-payment checks, the amount check, webhook dedupe and the exactly-once refund. Also 8 client tests (vectors computed independently in Python), 4 route tests, and 2 browser tests of the Checkout flow with mocked routes.
+- **Guardrail review (4 findings, all fixed with tests):**
+  - **Extra payment on the same Razorpay order** (another tab, a late UPI): it is never captured, and if captured it is refunded once (keyed on its payment id). The order and the first payment are unchanged. The response is `DUPLICATE_PAYMENT`.
+  - **Nobody finished the payment** (browser closed with no webhook, a crash mid-verify, a refund that threw after cancel): the daily cron runs `reconcilePayments`:
+    - PAID rows are settled again;
+    - CREATED rows ask Razorpay for the order's payments and settle them (refund, since the preview has expired);
+    - cancelled paid orders are refunded;
+    - unpaid rows are marked EXPIRED after a day.
+    - The webhook secret is now required in production when keys are set.
+  - **Refund retry queue:** a failing refund bumps `updatedAt` and the retry is ordered by it, so it can't block the queue.
+  - **User cleanup:** eval users with money in flight are not deleted.
+- Migration `0004_payments` (additive; existing orders default to COD) must be applied to Neon before deploying.

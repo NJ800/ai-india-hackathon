@@ -76,4 +76,34 @@ describe("parseEnv", () => {
       expect(String(e)).not.toContain(secret);
     }
   });
+
+  it("accepts only Razorpay test-mode keys, set as a pair, and never echoes them", () => {
+    const ok = parseEnv({ RAZORPAY_KEY_ID: "rzp_test_Abc123", RAZORPAY_KEY_SECRET: "s3cret" });
+    expect(ok.RAZORPAY_KEY_ID).toBe("rzp_test_Abc123");
+    expect(parseEnv({}).RAZORPAY_KEY_ID).toBeUndefined();
+    expect(
+      parseEnv({ RAZORPAY_KEY_ID: "", RAZORPAY_KEY_SECRET: "" }).RAZORPAY_KEY_ID,
+    ).toBeUndefined();
+    const live = "rzp_live_Real999";
+    let msg = "";
+    try {
+      parseEnv({ RAZORPAY_KEY_ID: live, RAZORPAY_KEY_SECRET: "x" });
+    } catch (e) {
+      msg = String(e);
+    }
+    expect(msg).toMatch(/RAZORPAY_KEY_ID: only Razorpay test-mode keys/);
+    expect(msg).not.toContain(live);
+    expect(() => parseEnv({ RAZORPAY_KEY_ID: "rzp_test_Abc123" })).toThrow(/set together/);
+    expect(() => parseEnv({ RAZORPAY_KEY_SECRET: "lonely-secret" })).toThrow(/set together/);
+  });
+
+  it("requires the webhook secret in production when online payment is on", () => {
+    const base = { NODE_ENV: "production", AUTH_SECRET: "x".repeat(32) };
+    const keys = { RAZORPAY_KEY_ID: "rzp_test_A1", RAZORPAY_KEY_SECRET: "s" };
+    expect(() => parseEnv({ ...base, ...keys })).toThrow(/RAZORPAY_WEBHOOK_SECRET/);
+    expect(parseEnv({ ...base, ...keys, RAZORPAY_WEBHOOK_SECRET: "w" }).RAZORPAY_KEY_ID).toBe(
+      "rzp_test_A1",
+    );
+    expect(parseEnv({ ...keys }).RAZORPAY_KEY_ID).toBe("rzp_test_A1"); // optional locally
+  });
 });

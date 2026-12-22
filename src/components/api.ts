@@ -78,6 +78,8 @@ export interface OrderView {
   total_rupees: number;
   eta_min: number;
   acknowledgements: string[];
+  payment_method: "COD" | "ONLINE";
+  payment_status: string;
   placed_at: string;
   cancelled_at: string | null;
   expected_delivery_at: string;

@@ -182,9 +182,71 @@ export const orders = pgTable(
     outForDeliveryAt: timestamp("out_for_delivery_at", { withTimezone: true }).notNull(),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }).notNull(),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    /** COD (default; the only option over MCP) or ONLINE (Razorpay test mode, web checkout only). */
+    paymentMethod: text("payment_method").$type<PaymentMethod>().notNull().default("COD"),
+    paymentStatus: text("payment_status")
+      .$type<OrderPaymentStatus>()
+      .notNull()
+      .default("PAY_ON_DELIVERY"),
+    /** Set for ONLINE orders: the verified payment that paid for this order. */
+    paymentId: uuid("payment_id")
+      .unique()
+      .references(() => payments.id, { onDelete: "set null" }),
   },
   (t) => [index("orders_user_placed_idx").on(t.userId, t.placedAt)],
 );
+
+export type PaymentMethod = "COD" | "ONLINE";
+export type OrderPaymentStatus =
+  "PAY_ON_DELIVERY" | "NOT_CHARGED" | "PAID" | "REFUND_PENDING" | "REFUNDED";
+/** CREATED → PAID (verified, captured) → PLACED; or PAID/PLACED → REFUND_PENDING → REFUNDED. */
+export type PaymentStatus =
+  | "CREATED"
+  | "PAID"
+  | "PLACED"
+  | "REFUND_PENDING"
+  | "REFUNDED"
+  /** Never paid; closed by the reconcile sweep a day after creation. */
+  | "EXPIRED";
+
+/**
+ * Online payments (B8, Razorpay test mode). Pay first, then place: one row per
+ * confirmed preview, created before Checkout opens. The order is placed only
+ * after the payment signature and amount are verified, with the same checks as
+ * place_order. Secrets never touch this table.
+ */
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    previewId: text("preview_id")
+      .notNull()
+      .unique()
+      .references(() => orderPreviews.id, { onDelete: "cascade" }),
+    razorpayOrderId: text("razorpay_order_id").notNull().unique(),
+    amountPaise: integer("amount_paise").notNull(),
+    /** The acknowledgements the user gave when starting payment (re-checked at placement). */
+    acknowledgements: text("acknowledgements").array().notNull(),
+    status: text("status").$type<PaymentStatus>().notNull(),
+    razorpayPaymentId: text("razorpay_payment_id").unique(),
+    refundId: text("refund_id"),
+    /** Why it was refunded (an error code such as CART_CHANGED, or CANCELLED). */
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("payments_user_idx").on(t.userId), index("payments_status_idx").on(t.status)],
+);
+
+/** Webhook events already processed (x-razorpay-event-id), so a retried delivery does nothing twice. */
+export const paymentEvents = pgTable("payment_events", {
+  eventId: text("event_id").primaryKey(),
+  event: text("event").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Line items, snapshotted at placement so later catalog changes don't rewrite history. */
 export const orderItems = pgTable(
@@ -281,5 +343,6 @@ export const groupItems = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type Order = typeof orders.$inferSelect;
+export type Payment = typeof payments.$inferSelect;
 export type Restaurant = typeof restaurants.$inferSelect;
 export type Dish = typeof dishes.$inferSelect;

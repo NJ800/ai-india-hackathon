@@ -9,6 +9,7 @@ import { ConfirmDialog, ErrorState, ListSkeleton, StatusBadge } from "../app/bit
 import { istDateTime, istTime, rupees } from "../app/format";
 import { ReorderButton } from "./reorder";
 import { OrderTimeline, useOrder } from "../app/order-tracking";
+import { PAYMENT_STATUS_LABEL } from "../app/payments";
 
 const ACK_DONE: Record<string, string> = {
   over_budget: "You confirmed this order was over your budget.",
@@ -142,6 +143,12 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
               <dt>Total</dt>
               <dd>{rupees(order.total_rupees)}</dd>
             </div>
+            <div className="flex justify-between text-muted-foreground">
+              <dt>Payment</dt>
+              <dd data-testid="payment-status">
+                {PAYMENT_STATUS_LABEL[order.payment_status] ?? order.payment_status}
+              </dd>
+            </div>
           </dl>
           {order.acknowledgements.map((a) => (
             <p key={a} className="mt-3 text-xs text-muted-foreground">
@@ -155,7 +162,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         open={confirming}
         onOpenChange={setConfirming}
         title="Cancel this order?"
-        description={`${order.restaurant.name}, ${rupees(order.total_rupees)}. This can't be undone.`}
+        description={`${order.restaurant.name}, ${rupees(order.total_rupees)}. This can't be undone.${order.payment_method === "ONLINE" ? " Your online payment will be refunded in full." : ""}`}
         confirmLabel="Cancel order"
         destructive
         busy={busy}

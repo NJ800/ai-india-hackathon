@@ -1,6 +1,6 @@
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, inArray, lt, notExists } from "drizzle-orm";
 import type { Db } from "../db/client";
-import { users } from "../db/schema";
+import { payments, users } from "../db/schema";
 
 /** Eval-token users (graders, `pnpm eval`) are throwaway; keep them a week for debugging. */
 export const EVAL_USER_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -14,7 +14,24 @@ export async function deleteStaleEvalUsers(db: Db, now: Date = new Date()): Prom
   const cutoff = new Date(now.getTime() - EVAL_USER_MAX_AGE_MS);
   const rows = await db
     .delete(users)
-    .where(and(eq(users.isEval, true), lt(users.createdAt, cutoff)))
+    .where(
+      and(
+        eq(users.isEval, true),
+        lt(users.createdAt, cutoff),
+        // Never drop a payment that still needs placing or refunding.
+        notExists(
+          db
+            .select({ id: payments.id })
+            .from(payments)
+            .where(
+              and(
+                eq(payments.userId, users.id),
+                inArray(payments.status, ["CREATED", "PAID", "REFUND_PENDING"]),
+              ),
+            ),
+        ),
+      ),
+    )
     .returning({ id: users.id });
   return rows.length;
 }

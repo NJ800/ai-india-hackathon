@@ -12,6 +12,7 @@ import {
   type Order,
 } from "../db/schema";
 import { AppError, parseOrThrow } from "../errors";
+import { paymentGateway, type PaymentGateway } from "../payments/razorpay";
 import { cartEta, cartHash, loadCart } from "./cart";
 import { checkDish, loadProfile, throwIfBlocked, type Q, type ServiceCtx } from "./config";
 import { userLocation } from "./eta";
@@ -23,6 +24,7 @@ import {
   rupees,
   type Acknowledgement,
 } from "./pricing";
+import { refundPayment } from "./refunds";
 import { buildSchedule, canCancel, statusAt, timeline } from "./simulator";
 
 export const PREVIEW_TTL_MS = 5 * 60 * 1000;
@@ -135,6 +137,8 @@ async function presentOrder(q: Q, o: Order, ctx: ServiceCtx) {
     total_rupees: rupees(o.totalPaise),
     eta_min: o.etaMinutes,
     acknowledgements: o.acknowledgements,
+    payment_method: o.paymentMethod,
+    payment_status: o.paymentStatus,
     placed_at: o.placedAt.toISOString(),
     expected_delivery_at: o.deliveredAt.toISOString(),
     cancelled_at: o.cancelledAt?.toISOString() ?? null,
@@ -151,73 +155,101 @@ const notFound = () =>
   new AppError("CONFIRMATION_NOT_FOUND", "No such confirmation. Call preview_order again.", 404);
 
 /**
+ * Every place_order check, inside the caller's transaction, without writing:
+ * the preview exists and is this user's, is unexpired, the cart is unchanged,
+ * every required acknowledgement is given, the restaurant is open and every item
+ * passes diet/allergen checks. Locks the preview, profile and cart rows. Used by
+ * placeOrder and, before any money moves, by the online payment flow.
+ */
+export async function checkPlace(
+  tx: Q,
+  userId: string,
+  f: z.output<typeof placeOrderSchema>,
+  ctx: ServiceCtx,
+) {
+  if (!CONFIRMATION_ID.test(f.confirmation_id)) throw notFound();
+  // Lock the preview row: concurrent place calls with the same id serialize here.
+  const [p] = await tx
+    .select()
+    .from(orderPreviews)
+    .where(and(eq(orderPreviews.id, f.confirmation_id), eq(orderPreviews.userId, userId)))
+    .for("update");
+  // Another user's id looks exactly like a missing one.
+  if (!p) throw notFound();
+  if (p.usedAt && p.orderId) return { placed: true as const, orderId: p.orderId };
+  if (ctx.now.getTime() >= p.expiresAt.getTime()) {
+    throw new AppError(
+      "CONFIRMATION_EXPIRED",
+      "This confirmation expired. Preview the order again.",
+      410,
+      {
+        expired_at: p.expiresAt.toISOString(),
+      },
+    );
+  }
+
+  // Hold the profile (FOR SHARE) so a concurrent diet/allergen/budget change waits for
+  // this order or is seen by it, never committed "before" it yet ignored.
+  await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("share");
+  // Lock the cart too, so it can't change between the hash check and the insert.
+  await tx.select().from(carts).where(eq(carts.userId, userId)).for("update");
+  const { lines } = await loadCart(tx, userId);
+  if (lines.length === 0 || cartHash(p.restaurantId, lines) !== p.cartHash) {
+    throw new AppError("CART_CHANGED", "The cart changed after the preview. Preview again.", 409);
+  }
+
+  const v = await validateCart(tx, userId, ctx);
+  // Same items but a different price (e.g. catalog re-seed) is still a change the user never saw.
+  if (v.price.totalPaise !== p.totalPaise) {
+    throw new AppError("CART_CHANGED", "Prices changed after the preview. Preview again.", 409, {
+      previewed_total_rupees: rupees(p.totalPaise),
+      current_total_rupees: rupees(v.price.totalPaise),
+    });
+  }
+  // Acks required at preview time, plus any the current profile now requires (e.g. lower budget).
+  const required = new Set<Acknowledgement>([
+    ...(p.requiredAcknowledgements as Acknowledgement[]),
+    ...v.requiredAcks,
+  ]);
+  const missing = [...required].filter((a) => !f.acknowledgements.includes(a));
+  if (missing.length > 0) {
+    throw new AppError(
+      "ACK_REQUIRED",
+      `Explicit acknowledgement required: ${missing.join(", ")}`,
+      409,
+      {
+        missing_acknowledgements: missing,
+        total_rupees: rupees(v.price.totalPaise),
+        budget_rupees: rupees(v.user.budgetPaise),
+      },
+    );
+  }
+
+  return { placed: false as const, p, v, required };
+}
+
+/**
  * Step 2. Places the order only if, inside one transaction: the preview exists
  * and is this user's, is unexpired, the cart is unchanged since the preview,
  * every required acknowledgement is given, the restaurant is open and every
  * item still passes diet/allergen checks. Reusing a confirmation_id returns
  * the same order (idempotent), never a second one.
  */
-export async function placeOrder(db: Db, userId: string, input: unknown, ctx: ServiceCtx) {
+export async function placeOrder(
+  db: Db,
+  userId: string,
+  input: unknown,
+  ctx: ServiceCtx,
+  /** Set only by the payment flow, after the payment was verified (B8). Default: cash on delivery. */
+  paidWith?: { paymentId: string },
+) {
   const f = parseOrThrow(placeOrderSchema, input);
   if (!CONFIRMATION_ID.test(f.confirmation_id)) throw notFound();
 
-  const orderId = await db.transaction(async (tx) => {
-    // Lock the preview row: concurrent place calls with the same id serialize here.
-    const [p] = await tx
-      .select()
-      .from(orderPreviews)
-      .where(and(eq(orderPreviews.id, f.confirmation_id), eq(orderPreviews.userId, userId)))
-      .for("update");
-    // Another user's id looks exactly like a missing one.
-    if (!p) throw notFound();
-    if (p.usedAt && p.orderId) return p.orderId; // idempotent replay
-    if (ctx.now.getTime() >= p.expiresAt.getTime()) {
-      throw new AppError(
-        "CONFIRMATION_EXPIRED",
-        "This confirmation expired. Preview the order again.",
-        410,
-        {
-          expired_at: p.expiresAt.toISOString(),
-        },
-      );
-    }
-
-    // Hold the profile (FOR SHARE) so a concurrent diet/allergen/budget change waits for
-    // this order or is seen by it, never committed "before" it yet ignored.
-    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("share");
-    // Lock the cart too, so it can't change between the hash check and the insert.
-    await tx.select().from(carts).where(eq(carts.userId, userId)).for("update");
-    const { lines } = await loadCart(tx, userId);
-    if (lines.length === 0 || cartHash(p.restaurantId, lines) !== p.cartHash) {
-      throw new AppError("CART_CHANGED", "The cart changed after the preview. Preview again.", 409);
-    }
-
-    const v = await validateCart(tx, userId, ctx);
-    // Same items but a different price (e.g. catalog re-seed) is still a change the user never saw.
-    if (v.price.totalPaise !== p.totalPaise) {
-      throw new AppError("CART_CHANGED", "Prices changed after the preview. Preview again.", 409, {
-        previewed_total_rupees: rupees(p.totalPaise),
-        current_total_rupees: rupees(v.price.totalPaise),
-      });
-    }
-    // Acks required at preview time, plus any the current profile now requires (e.g. lower budget).
-    const required = new Set<Acknowledgement>([
-      ...(p.requiredAcknowledgements as Acknowledgement[]),
-      ...v.requiredAcks,
-    ]);
-    const missing = [...required].filter((a) => !f.acknowledgements.includes(a));
-    if (missing.length > 0) {
-      throw new AppError(
-        "ACK_REQUIRED",
-        `Explicit acknowledgement required: ${missing.join(", ")}`,
-        409,
-        {
-          missing_acknowledgements: missing,
-          total_rupees: rupees(v.price.totalPaise),
-          budget_rupees: rupees(v.user.budgetPaise),
-        },
-      );
-    }
+  const orderId = await db.transaction(async (tx): Promise<string> => {
+    const c = await checkPlace(tx, userId, f, ctx);
+    if (c.placed) return c.orderId; // idempotent replay
+    const { p, v, required } = c;
 
     const claimed = await tx
       .update(orderPreviews)
@@ -261,6 +293,9 @@ export async function placeOrder(db: Db, userId: string, input: unknown, ctx: Se
         status: "PLACED",
         placedAt: ctx.now,
         ...schedule,
+        ...(paidWith
+          ? { paymentMethod: "ONLINE", paymentStatus: "PAID", paymentId: paidWith.paymentId }
+          : { paymentMethod: "COD", paymentStatus: "PAY_ON_DELIVERY" }),
       })
       .returning({ id: orders.id });
     await tx.insert(orderItems).values(
@@ -315,7 +350,13 @@ export async function trackOrder(db: Db, userId: string, input: unknown, ctx: Se
 }
 
 /** Cancel while PLACED or ACCEPTED (before preparation starts); otherwise CANNOT_CANCEL. */
-export async function cancelOrder(db: Db, userId: string, input: unknown, ctx: ServiceCtx) {
+export async function cancelOrder(
+  db: Db,
+  userId: string,
+  input: unknown,
+  ctx: ServiceCtx,
+  gateway: PaymentGateway | null = paymentGateway(),
+) {
   const f = parseOrThrow(cancelOrderSchema, input);
   const o = await findOrder(db, userId, f.order_id);
   if (!o) throw new AppError("ORDER_NOT_FOUND", "No such order", 404);
@@ -337,7 +378,22 @@ export async function cancelOrder(db: Db, userId: string, input: unknown, ctx: S
       status: statusAt(o, o.cancelledAt, ctx.now),
     });
   }
-  return presentOrder(db, done[0]!, ctx);
+  const cancelled = done[0]!;
+  // Cash on delivery: nothing was charged. Paid online: refund the full amount
+  // (REFUND_PENDING until the provider confirms; a failed call is retried by the cron).
+  // If the refund call itself throws, the order stays cancelled and the reconcile sweep refunds it.
+  if (cancelled.paymentMethod === "ONLINE") {
+    if (cancelled.paymentId) {
+      await refundPayment(db, cancelled.paymentId, "CANCELLED", gateway, ctx.now);
+    }
+  } else {
+    await db
+      .update(orders)
+      .set({ paymentStatus: "NOT_CHARGED" })
+      .where(eq(orders.id, cancelled.id));
+  }
+  const [fresh] = await db.select().from(orders).where(eq(orders.id, cancelled.id));
+  return presentOrder(db, fresh!, ctx);
 }
 
 /**
@@ -375,6 +431,8 @@ export async function listOrders(db: Db, userId: string, input: unknown, ctx: Se
         items: mine.map((i) => ({ dish_id: i.dishId, name: i.name, quantity: i.quantity })),
         item_count: mine.reduce((n, i) => n + i.quantity, 0),
         total_rupees: rupees(o.totalPaise),
+        payment_method: o.paymentMethod,
+        payment_status: o.paymentStatus,
         placed_at: o.placedAt.toISOString(),
       };
     }),

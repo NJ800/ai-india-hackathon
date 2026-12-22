@@ -15,8 +15,10 @@ import { inlineTokens } from "./inline";
 import { speak, stopSpeaking, useVoiceInput, useVoiceSupport } from "./use-voice";
 import { shouldAutoSend, VOICE_LANGS, type VoiceLang } from "./voice";
 import { OrderCard } from "./order-card";
+import { usePaymentsConfig } from "../app/payments";
 import { afterStepLabel, hasReplyText, isRunning, nameIndex, runningLabel } from "./steps";
 import {
+  PayOnlineHint,
   PreviewNotice,
   StepNote,
   StepsDisclosure,
@@ -147,6 +149,8 @@ export function GenieApp() {
     void sendMessage({ text: t });
     setInput("");
   }
+
+  const payments = usePaymentsConfig();
 
   // ---- Voice (B2): mic in, speech out. Both off until the user turns them on. ----
   const support = useVoiceSupport();
@@ -288,6 +292,10 @@ export function GenieApp() {
                         <Fragment key={i}>
                           <StepNote part={p as unknown as ToolPart} names={names} />
                           <PreviewNotice part={p as unknown as ToolPart} />
+                          <PayOnlineHint
+                            part={p as unknown as ToolPart}
+                            enabled={payments?.enabled === true}
+                          />
                         </Fragment>
                       );
                     }

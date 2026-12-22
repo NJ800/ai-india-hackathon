@@ -113,6 +113,15 @@ Search and menu dishes also have a `why` line, written by the server from facts 
 
 On a restaurant page, **Start a group order** creates a share link (it expires after 2 hours). Friends open it, enter a name, diet and allergies, and add their own dishes. They only see dishes that suit them and the host. Everyone sees each person's lines and subtotal live. Only the host reviews and places the order, with the usual preview, confirmation and acknowledgements. If someone changes their items after the host's review, placing is refused (`CART_CHANGED`) until the host reviews again.
 
+## Online payment (Razorpay test mode)
+
+Web checkout can offer **Pay online** next to cash on delivery. It uses Razorpay **test mode only**: no real money moves, and live keys (`rzp_live_…`) are refused at startup. Without keys, the option is hidden and the payment routes refuse. MCP `place_order` is always cash on delivery (`payment_method: "COD"`).
+
+- **Flow (pay first, then place):** every `place_order` check runs, then the server creates a Razorpay order for exactly the previewed total and Checkout opens. Afterwards the server checks the signature (HMAC-SHA256 of `order_id|payment_id` with the key secret, using our stored order id), fetches the payment and compares the amount, and only then places the order. If it can no longer be placed (cart changed, preview expired, profile changed), the payment is refunded in full. Cancelling a paid order also refunds it.
+- **Webhook:** `POST /api/payments/webhook` checks `X-Razorpay-Signature` over the raw body and handles each `x-razorpay-event-id` once. It finishes orders whose browser closed before verification, and records `refund.processed`. Subscribe to `payment.captured`, `payment.authorized`, `order.paid`, `refund.processed` and `refund.failed`.
+- **Set up:** Razorpay Dashboard → Test Mode → API Keys. Put `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in your env, plus `RAZORPAY_WEBHOOK_SECRET` (required in production; the webhook can't reach localhost) (see `.env.example`). Never commit them. Turn on automatic capture; payments that are only authorized are captured by the server anyway.
+- **Test card:** 4100 2800 0000 1007, any future expiry and CVV. On the bank page, an OTP of 4–10 digits succeeds and one under 4 digits fails.
+
 ## Resources and prompts
 
 All of them read the token user's own data. None of them can place an order.
@@ -225,10 +234,11 @@ Without `DATABASE_URL`, the app uses PGlite. Set `DATABASE_URL` (Neon) and `AUTH
    - `AUTH_SECRET` and `CRON_SECRET` (32+ random bytes each);
    - `LLM_PROVIDER`, `LLM_MODEL` and `GOOGLE_GENERATIVE_AI_API_KEY`;
    - `EVAL_TOKEN_ENABLED=true`;
-   - `APP_URL` (the production URL).
+   - `APP_URL` (the production URL);
+   - optional: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` (test mode only; all three together in production).
 3. Run `vercel deploy --prod`. Functions run in `sin1`, next to the Neon database (`vercel.json`).
 4. Check the deployment: `MCP_BASE_URL=$BASE_URL pnpm test:e2e` and `pnpm mcp:smoke-live --base-url $BASE_URL`.
 
-A daily Vercel cron (`/api/cron/cleanup`, authorized with `Bearer $CRON_SECRET`) deletes eval-token users older than 7 days.
+A daily Vercel cron (`/api/cron/cleanup`, authorized with `Bearer $CRON_SECRET`) deletes eval-token users older than 7 days, retries refund requests that failed, and reconciles payments that neither the browser nor the webhook finished.
 
 Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · design notes: [docs/DECISIONS.md](docs/DECISIONS.md) · dataset notes: [docs/DATA_NOTES.md](docs/DATA_NOTES.md).

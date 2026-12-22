@@ -21,7 +21,11 @@ describe("GET /api/cron/cleanup", () => {
   it("runs with the right bearer secret", async () => {
     const res = await call({ CRON_SECRET: SECRET }, `Bearer ${SECRET}`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ deleted: expect.any(Number) });
+    expect(await res.json()).toEqual({
+      deleted: expect.any(Number),
+      refunds_retried: 0,
+      payments: { settled: 0, refunded: 0, expired: 0 },
+    });
   });
 
   it("401 without, or with a wrong or near-miss secret", async () => {

@@ -52,6 +52,19 @@ export const envSchema = z
     SIGNUP_RATE_PER_MIN: positiveNumber(10),
     /** Allow POST /api/eval/token (required for grading). */
     EVAL_TOKEN_ENABLED: bool(true),
+    /**
+     * Razorpay TEST MODE (B8). Both keys set = "Pay online" is offered on web checkout;
+     * unset = it is hidden and the payment routes refuse. Only rzp_test_ keys are accepted.
+     */
+    RAZORPAY_KEY_ID: optionalString.pipe(
+      z
+        .string()
+        .regex(/^rzp_test_[A-Za-z0-9]+$/, "only Razorpay test-mode keys (rzp_test_…) are allowed")
+        .optional(),
+    ),
+    RAZORPAY_KEY_SECRET: optionalString,
+    /** Secret set on the Razorpay webhook. Unset → the webhook route refuses (503). */
+    RAZORPAY_WEBHOOK_SECRET: optionalString,
     /** ETA travel speed and fixed pickup buffer. */
     ETA_SPEED_KMPH: positiveNumber(20),
     ETA_PICKUP_BUFFER_MIN: z.preprocess(
@@ -76,6 +89,21 @@ export const envSchema = z
         code: "custom",
         path: ["APP_URL"],
         message: "must be https in production, except localhost (Genie sends a bearer token to it)",
+      });
+    }
+    if (Boolean(env.RAZORPAY_KEY_ID) !== Boolean(env.RAZORPAY_KEY_SECRET)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RAZORPAY_KEY_SECRET"],
+        message: "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set together",
+      });
+    }
+    if (env.NODE_ENV === "production" && env.RAZORPAY_KEY_ID && !env.RAZORPAY_WEBHOOK_SECRET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RAZORPAY_WEBHOOK_SECRET"],
+        message:
+          "required in production when online payment is on (it finishes or refunds payments whose browser closed)",
       });
     }
     if (env.NODE_ENV === "production" && env.LLM_PROVIDER === "script") {
