@@ -1,0 +1,33 @@
+Profile: {"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}
+
+USER: I'd like something light for lunch, under 250
+  tool search_restaurants {"cuisine":"Healthy","open_now":true,"max_price":250} → ok
+  tool search_restaurants {"query":"light","max_price":250,"open_now":true} → ok
+  tool search_restaurants {"max_price":250,"open_now":true} → ok
+GENIE: Here are a few light options under your ₹250 budget:
+
+1. **Urban Junction 109** (Street Food) — Pani Puri (Special) for ₹92 (Total approx. ₹117, ETA 33 mins, rated 4.7)
+2. **Urban Co 37** (Street Food) — Pav Bhaji for ₹136 (Total approx. ₹163, ETA 49 mins, rated 4.5)
+3. **Desi Cafe 55** (Desserts) — Fruit Custard for ₹100 (Total approx. ₹125, ETA 48 mins, rated 4.9)
+
+Which one would you like?
+
+USER: the first one
+  tool add_to_cart {"dish_id":"D2721"} → ok
+  tool preview_order {} → ok
+GENIE: You have chosen **Pani Puri (Special)** from **Urban Junction 109**. 
+- Vegetarian ✓
+- Peanut-free ✓
+- Under your ₹250 budget (Total: ₹116.60) ✓
+- Delivery in about 33 minutes.
+
+Would you like to place this order with cash on delivery?
+
+USER: yes, cash on delivery
+  tool place_order {"confirmation_id":"0a9bd608c084c9ce7115cdd8f18b2c64"} → ok
+GENIE: Your order has been successfully placed! 
+
+- **Order ID:** `b0d24ecd-0ad8-4bde-aeb8-c9726af4f0ce`
+- **Restaurant:** Urban Junction 109
+- **Total:** ₹116.60 (Cash on Delivery)
+- **Estimated Delivery Time:** ~33 minutes

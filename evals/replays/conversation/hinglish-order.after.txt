@@ -1,0 +1,22 @@
+Profile: {"diet":"veg","allergens":[],"city":"Bengaluru","budget":500}
+
+USER: bhook lagi hai, kuch teekha 300 tak
+  tool search_restaurants {"city":"Bengaluru","spice_min":3} → ok
+GENIE: Aisa teekha aur mazedaar khana milega! Ye options hain under your ₹300:
+
+1. Urban Junction 109 – Pav Bhaji (Special) | ₹138
+2. Royal Darbar 61 – Pav Bhaji (Large) | ₹114
+3. Royal Co 19 – Schezwan Fried Rice | ₹228
+
+Kaunsa mangwaoon?
+
+USER: doosra wala
+  tool add_to_cart {"dish_id":"D1511"} → ok
+  tool preview_order {} → ok
+GENIE: Royal Darbar 61 se Pav Bhaji (Large): 1 item, ₹139.70 total, ~43 min. Cash on delivery se order place karoon?
+
+USER: theek hai, cod karna
+  tool place_order {"confirmation_id":"dfec19aa26edfbf1979fdfcc69e820ea"} → ok
+GENIE: Ho gaya! Order ID ff1acea9 hai, total ₹139.70, aur delivery ~43 min mein.
+
+NATURALNESS: pass

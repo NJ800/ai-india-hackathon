@@ -71,6 +71,10 @@ export interface TurnGuard {
 export function withTurnGuards(tools: ToolSet): TurnGuard {
   const seen = new Set<string>();
   let refusedSinceCartChange = false;
+  // After USER_NOT_CONFIRMED the user's next yes must answer a fresh summary
+  // (the gate never accepts a yes given to a plain-text re-ask), so exactly one
+  // re-preview is allowed; a second one is still a loop.
+  let rePreviewAllowed = false;
   let stop = false;
   const wrapped: ToolSet = {};
   for (const [name, tool] of Object.entries(tools)) {
@@ -83,7 +87,9 @@ export function withTurnGuards(tools: ToolSet): TurnGuard {
       ...tool,
       execute: async (input: unknown, options: Parameters<typeof execute>[1]) => {
         const key = `${name}:${stable(input)}`;
-        if (name === "preview_order" && refusedSinceCartChange) {
+        if (name === "preview_order" && refusedSinceCartChange && rePreviewAllowed) {
+          rePreviewAllowed = false;
+        } else if (name === "preview_order" && refusedSinceCartChange) {
           stop = true;
           return blocked(
             "ALREADY_PREVIEWED",
@@ -101,7 +107,10 @@ export function withTurnGuards(tools: ToolSet): TurnGuard {
         const out = await execute(input, options);
         const failed = !!(out as McpOut | undefined)?.isError;
         const code = errorCode(out);
-        if (name === "place_order" && code && GATE_CODES.has(code)) refusedSinceCartChange = true;
+        if (name === "place_order" && code && GATE_CODES.has(code)) {
+          rePreviewAllowed = !refusedSinceCartChange && code === "USER_NOT_CONFIRMED";
+          refusedSinceCartChange = true;
+        }
         if (CART_TOOLS.has(name) && !failed) refusedSinceCartChange = false;
         return out;
       },

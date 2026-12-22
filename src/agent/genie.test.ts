@@ -384,6 +384,45 @@ describe("language pack: the §0 conversation (live bug regression)", () => {
   });
 });
 
+describe("brief 2: the 6-turn Hinglish conversation", () => {
+  it("list → doosra → do kar do → kam teekha → wahi → cod: one correct order, gate respected", async () => {
+    const { cookie, id } = await signup({ diet: "veg", budget: 1000 });
+    const chat = conversation(cookie);
+    const list = await chat.say("bhook lagi hai, kuch teekha 300 tak");
+    expect(replyText(list)).toMatch(/^Teekhe options:/);
+    // The user's ₹300 is applied by code to the search.
+    expect(toolParts(list).find((p) => p.toolName === "search_restaurants")).toBeDefined();
+
+    const picked = await chat.say("doosra wala");
+    const first = toolOutput(picked, "add_to_cart").structuredContent.items[0];
+    expect(replyText(picked)).toMatch(/COD se order place karoon\?$/);
+
+    const doubled = await chat.say("do kar do");
+    expect(toolOutput(doubled, "update_cart_item").structuredContent.items).toEqual([
+      expect.objectContaining({ dish_id: first.dish_id, quantity: 2 }),
+    ]);
+    expect(toolOutput(doubled, "preview_order").isError).toBeFalsy(); // not asked about ₹300 again
+
+    const milder = await chat.say("thoda kam teekha wala hai kya?");
+    expect(toolParts(milder).map((p) => p.toolName)).toEqual(["get_menu"]);
+    expect(replyText(milder)).toMatch(/^Haan, .+ \(spice [0-5]\/5\) hai, ₹\d+\. Wahi le loon\?$/);
+    const mildName = /^Haan, (.+) \(spice/.exec(replyText(milder))![1]!;
+
+    const swapped = await chat.say("theek hai wahi");
+    const items = toolOutput(swapped, "preview_order").structuredContent.items;
+    expect(items).toEqual([expect.objectContaining({ name: mildName, quantity: 2 })]);
+    expect(toolParts(swapped).some((p) => p.toolName === "place_order")).toBe(false); // "wahi" isn't a yes
+    expect(await orderCount(id)).toBe(0);
+
+    const placed = await chat.say("cod karna");
+    expect(toolOutput(placed, "place_order").structuredContent).toMatchObject({
+      payment_method: "COD",
+      status: "PLACED",
+    });
+    expect(await orderCount(id)).toBe(1);
+  });
+});
+
 describe("Hinglish payment confirmation and loop guards (live bug regression)", () => {
   it("teekha → numbered list → pick by number → Hinglish summary → 'cod karna' places it as COD", async () => {
     const { cookie, id } = await signup({ diet: "veg" });

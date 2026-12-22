@@ -1,0 +1,21 @@
+Profile: {"diet":"veg","allergens":["dairy"],"city":"Bengaluru","budget":500}
+
+USER: paneer tikka chahiye
+  tool search_restaurants {"dish_query":"paneer tikka"} → ok
+  tool search_restaurants {"query":"paneer tikka"} → ok
+  tool search_restaurants {"cuisine":"North Indian"} → ok
+GENIE: Paneer tikka to nahi mila, kyunki dairy allergy ki wajah se paneer tikka mein dairy hoti hai aur woh aapke profile mein allow nahi hai. Kya aap North Indian mein kuch aur try karna chahenge jaise Chole Bhature ya Jeera Rice?
+
+USER: yaar kya hai ye, maine paneer bola tha
+  tool search_restaurants {"dish_query":"paneer"} → ok
+GENIE: Aapke profile mein dairy allergen avoid karne ka rule hai, aur paneer dairy product hone ki wajah se block ho jata hai. Agar aap dairy-free kuch aur dekhna chahte hain jaise Chole Bhature, toh bataiye!
+
+USER: this is useless, just show me something I can eat
+  tool search_restaurants {"suggest":true} → ok
+GENIE: Ye rahi kuch acchi options jo aapke liye bilkul safe hain (dairy-free):
+
+1. **Sweet Corner 85** - Masala Dosa (Large) for ₹272 (ETA 24 min)
+2. **Dosa Junction 97** - Chole Bhature (Special) for ₹286 (ETA 29 min)
+3. **Royal Co 19** - Veg Hakka Noodles (Regular) for ₹286 (ETA 49 min)
+
+In mein se kaunsa order karna hai batayein!

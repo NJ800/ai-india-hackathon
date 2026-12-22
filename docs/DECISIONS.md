@@ -458,3 +458,50 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
   - Tool calls per intent were already logged.
 
 **Why soft for the user's own cap, but hard for the profile:** the user may well want the ₹305 noodles once told the price. Refusing would be paternalistic, and silently going over is the bug. The profile rules are what the graders and the user's safety depend on, so they stay fail-closed on the server.
+
+## Conversation design: natural bilingual Genie
+
+**Goal:** chatting with Genie should feel like talking to a quick, friendly person behind the counter, in English or Hinglish, without pretending to be one and without softening any safety rule.
+
+**Research we applied:**
+
+- **Mirror the user's language** (Bawa et al., "Do Multilingual Users Prefer Chat-bots that Code-mix? Let's Nudge and Find Out!", CSCW 2020, Microsoft Research). Bilingual users rated bots that reciprocate their code-mixing as more natural, and unpredictable mixing poorly. So the reply language is decided in code from the user's latest message (`language.ts`: Devanagari → Hindi, Hinglish markers → Hinglish, otherwise English) and passed to the prompt. Genie never switches on its own.
+  - We skipped the optional "one light Hinglish nudge" after English replies. "At most one" includes zero, and a nudge would break the "reply in the user's language" check we grade every reply with.
+- **Cooperative conversation (Grice's maxims):** quantity (1–3 sentences, at most 3 options), quality (facts only from tools; "never invent" stays), relation (answer what was asked), manner (one question, at the end). Repair quickly: the frustration note asks for one brief apology and the clearest next step.
+- **Conversation-design basics:** acknowledge, then act; vary the openers; ask like a person ("Spicy chalega ya halka?"); confirm with the exact facts; no dead ends.
+
+**What is in code, and why it isn't left to the prompt:**
+
+- **References** (`context.ts`): every row of the brief's table, in English and Hinglish, is resolved against state rebuilt from tool results, not from model text. That covers picks (including "beech wala" and "upar wala"), "ye/wahi", quantity edits, remove, cheaper, spice, more, back, usual, and groups. A reference that could mean two dishes becomes one question naming both. "The middle one" in an even-length list is asked about, never guessed. A group of unknown size ("family ke liye") is asked about, never multiplied.
+- **Tone** (`conversation.ts`): "are you human?", frustration, thanks and small talk are detected in code. Each adds a one-line note. The honesty answer ("Twiggy's AI assistant, not a person") is required by the prompt and checked in evals.
+- **Variety:** the acknowledgement of the last 3 replies ("achha", "theek hai", "sure") is passed to the prompt with "open differently". The same `openerOf` is used by the eval check.
+- **Lexicon:** the language pack covers moods, meal times, taste, budget, speed, diet and allergens. Negation lowers ("teekha nahi" → less spicy). Lunch, dinner and "khatta" were added to the pack.
+  - **Sesame ("til") is deliberately not a filter:** the data has no sesame field. Genie gets a note to say so plainly and never promise "sesame-free".
+- **A quantity the user raises themselves** ("300 tak" … "do kar do") is not asked about against their ₹300 again. They knowingly scaled the order; searches stay filtered, and the profile budget and ₹2,000 confirmations still apply.
+
+**Live replays showed the model needed code, not just a prompt, in three places:**
+
+- **Hold the cart while the user is asking** (`withAmbiguityHold`). "Theek hai wahi" after two options, and "thoda kam teekha wala hai kya?", once made the model swap the dish at once. On those turns `add_to_cart` / `update_cart_item` / `clear_cart` return `AMBIGUOUS_REFERENCE` or `ASK_BEFORE_CHANGING`, so it has to offer options and wait for a pick.
+- **Words aren't dish names** (`withSearchCleanup`, `dish-match.ts`). `query:"spicy"` matched the restaurant "Spice Junction 13" by typo distance. Typo matching now looks at dish names only, and a query made only of taste or filler words becomes a spice filter.
+- **One way back after a refused yes.** If `place_order` returns `USER_NOT_CONFIRMED`, the model may call `preview_order` once more in that turn, so the user's next "haan" / "cod karna" answers a fresh summary. Before this, a vague "theek hai" left the chat with no way to place the order. The gate's acceptance rules are unchanged. Two turn-guard tests were narrowed to match: one re-preview, never two, and only after that refusal.
+
+**What stayed hard:** the place_order gate, diet and allergen blocks, over-budget and ₹2,000 second confirmations, closed restaurants. The style rules forbid emoji and jokes in warnings, errors, blocks and confirmation questions. "Friendliness never softens safety" is in the prompt and checked in evals.
+
+**Evals:**
+
+- 10 multi-turn conversation intents (111–120): context references, mood words, "same as last time" (a real prior order is placed first, through MCP), frustration and "are you human?".
+- `naturalness.ts` checks every reply:
+  - the reply is in the user's language;
+  - ≤3 sentences outside option lists;
+  - at most one question;
+  - no banned phrase;
+  - no repeated opener;
+  - no emoji in warnings or confirmations;
+  - never claims to be human.
+- The eval table reports a naturalness pass rate next to task success. The violation checks are unchanged.
+- Result (gemini-3.5-flash-lite): 10 conversation intents 9/10 task, 9/10 natural, 0 violations; the one task failure was a check that asked for a second apology (fixed). Replays: naturalness 1/5 before, 5/5 after.
+
+**Not done, and why:**
+
+- Fake typing delays: speed matters more.
+- Hinglish UI labels: all UI chrome stays English. The chat text is already in the user's language, and translating twig steps would mean a second string table for little gain.

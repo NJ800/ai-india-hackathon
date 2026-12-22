@@ -37,6 +37,11 @@ describe("matchDish", () => {
     expect(m("burger", "Veg Hakka Noodles")).toBeNull();
   });
 
+  it("typos match dish names only, never restaurant names (live bug: spicy → Spice Junction)", () => {
+    expect(m("spicy", "Paneer Tikka", "Spice Junction 13 North Indian")).toBeNull();
+    expect(m("spice", "Paneer Tikka", "Spice Junction 13 North Indian")).toEqual({ rank: "exact" });
+  });
+
   it("free-text query words may also hit the restaurant name or cuisine", () => {
     expect(m("chinese chowmein", "Veg Hakka Noodles", "Wok Express Chinese")?.rank).toBe("alias");
   });

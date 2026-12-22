@@ -1,5 +1,5 @@
 /**
- * `pnpm eval [--n 25|40] [--ids 1,5,101] [--hinglish] [--base-url https://...]`
+ * `pnpm eval [--n 25|40] [--ids 1,5,101] [--hinglish] [--conversation] [--base-url https://...]`
  *
  * Runs dataset intents end-to-end through the same Genie code as the web chat
  * (src/evals/driver.ts), judges each from MCP state (src/evals/judge.ts), and
@@ -18,7 +18,10 @@ import path from "node:path";
 import { genieModel } from "../src/agent/model";
 import { env } from "../src/env";
 import { loadDataset } from "../src/server/data/dataset";
+import { CONVERSATION_INTENTS, CONVERSATION_SCRIPTS } from "../src/evals/conversation-intents";
 import { HINGLISH_INTENTS, judgeScript, USER_SCRIPTS } from "../src/evals/hinglish-intents";
+
+const SCRIPTS = { ...USER_SCRIPTS, ...CONVERSATION_SCRIPTS };
 import {
   describeModelError,
   isTransientModelError,
@@ -47,13 +50,16 @@ async function main(): Promise<number> {
     ?.split(",")
     .map((s) => Number(s.trim()));
   const n = Number(arg("n") ?? 25);
-  // --hinglish runs the 8 extra Hinglish intents (ids 101+); --ids can pick from both sets.
-  const all = [...dataset.intents, ...HINGLISH_INTENTS];
+  // --hinglish runs the 8 extra Hinglish intents (ids 101+), --conversation the 10
+  // multi-turn conversation intents (111+); --ids can pick from every set.
+  const all = [...dataset.intents, ...HINGLISH_INTENTS, ...CONVERSATION_INTENTS];
   const intents = process.argv.includes("--hinglish")
     ? HINGLISH_INTENTS
-    : ids
-      ? all.filter((i) => ids.includes(i.id))
-      : dataset.intents.slice(0, n);
+    : process.argv.includes("--conversation")
+      ? CONVERSATION_INTENTS
+      : ids
+        ? all.filter((i) => ids.includes(i.id))
+        : dataset.intents.slice(0, n);
 
   let server: LocalServer | null = null;
   let base = arg("base-url")?.replace(/\/$/, "");
@@ -68,7 +74,7 @@ async function main(): Promise<number> {
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const attempt = async (intent: (typeof intents)[number]): Promise<IntentRun> => {
     try {
-      return await runIntent(intent, { baseUrl: base, model, script: USER_SCRIPTS[intent.id] });
+      return await runIntent(intent, { baseUrl: base, model, script: SCRIPTS[intent.id] });
     } catch (err) {
       // AI SDK errors (AI_*) are the model's; anything else is ours (eval token, /mcp) and is
       // never retried as "provider weather". Model errors: name + status only, no bodies.
@@ -92,7 +98,10 @@ async function main(): Promise<number> {
   // The dataset judge, plus the scripted checks (language, checkout pointer) for 101+.
   const judge = (intent: (typeof intents)[number], run: IntentRun) => {
     const j = judgeIntent(intent, ds, run.turns, run.final);
-    const extra = judgeScript(USER_SCRIPTS[intent.id], run.turns, run.final.order !== null);
+    const extra = judgeScript(SCRIPTS[intent.id], run.turns, run.final.order !== null, {
+      order: run.final.order,
+      prior: run.prior,
+    });
     const checks = { ...j.checks, ...extra };
     return { ...j, checks, success: j.success && Object.values(extra).every(Boolean) };
   };
@@ -166,8 +175,12 @@ async function main(): Promise<number> {
   const b = readme.indexOf(README_END);
   // Only a full dataset run (--n) replaces the README table: not a subset (--ids,
   // --hinglish), and not a run cut short by the provider quota.
-  const subset = ids !== undefined || process.argv.includes("--hinglish");
-  if (subset) console.log("README table not updated: subset run (--ids / --hinglish).");
+  const subset =
+    ids !== undefined ||
+    process.argv.includes("--hinglish") ||
+    process.argv.includes("--conversation");
+  if (subset)
+    console.log("README table not updated: subset run (--ids / --hinglish / --conversation).");
   else if (notRun.length) console.log("README table not updated: not every intent ran.");
   else if (a >= 0 && b > a) {
     writeFileSync(

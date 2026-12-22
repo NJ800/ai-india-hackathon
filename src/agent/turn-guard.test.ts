@@ -66,9 +66,46 @@ describe("withTurnGuards", () => {
         content: { text: string }[];
       }>;
     await call("place_order", { confirmation_id: "a" });
+    // The one fresh summary allowed after USER_NOT_CONFIRMED (see the next test)…
+    expect((await call("preview_order", {})).content).toEqual([]);
+    // …then a failed cart tool doesn't re-open previews.
     await call("update_cart_item", { dish_id: "D1", quantity: 2 });
-    const r = await call("preview_order", {});
+    const r = await call("preview_order", { again: 1 });
     expect(JSON.parse(r.content[0]!.text).code).toBe("ALREADY_PREVIEWED");
     expect(g.stopTools).toBe(true);
   });
+
+  it.each([
+    ["USER_NOT_CONFIRMED", true],
+    ["PREVIEW_MISMATCH", false],
+    ["SECOND_CONFIRMATION_REQUIRED", false],
+    ["PREVIEW_NOT_SHOWN", false],
+  ])(
+    "after %s: one fresh summary allowed = %s, never two (live dead end: a later 'cod karna' could never place)",
+    async (code, allowed) => {
+      const g = withTurnGuards({
+        place_order: {
+          execute: async () => ({
+            isError: true,
+            content: [{ type: "text", text: JSON.stringify({ code }) }],
+          }),
+        },
+        preview_order: { execute: async () => ({ content: [] }) },
+      } as unknown as ToolSet);
+      const call = (name: string, input: object) =>
+        g.tools[name]!.execute!(
+          input as never,
+          { toolCallId: "c", messages: [] } as never,
+        ) as Promise<{
+          content: { text: string }[];
+        }>;
+      await call("place_order", { confirmation_id: "a" });
+      const first = await call("preview_order", {});
+      expect(first.content.length === 0).toBe(allowed);
+      await call("place_order", { confirmation_id: "b" });
+      const second = await call("preview_order", { n: 2 });
+      expect(JSON.parse(second.content[0]!.text).code).toBe("ALREADY_PREVIEWED");
+      expect(g.stopTools).toBe(true);
+    },
+  );
 });

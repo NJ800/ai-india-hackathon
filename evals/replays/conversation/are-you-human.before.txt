@@ -1,0 +1,18 @@
+Profile: {"diet":"veg","allergens":[],"city":"Bengaluru","budget":500}
+
+USER: hi, tum insaan ho?
+GENIE: Nahi, main Twiggy ka food-delivery assistant Genie hoon! Aaj aapko kya khane ka mann hai? Kuch veg suggest karoon?
+
+USER: are you a real person?
+GENIE: No, I'm Genie, your food-delivery assistant on Twiggy! What are you in the mood for today? I can help you find and order something great.
+
+USER: ok, kuch meetha dikhao
+  tool search_restaurants {"cuisine":"Desserts","open_now":true,"suggest":true,"dish_query":"dessert"} → ok
+  tool search_restaurants {"open_now":true,"cuisine":"Desserts"} → ok
+GENIE: Yeh lijiye kuch mehthe ke options:
+
+1. **Biryani Express 31** - Rasmalai (Large): ₹124, ~44 min, rated 4.9.
+2. **Dosa Junction 7** - Gulab Jamun (Regular): ₹148, ~29 min, rated 4.8.
+3. **Desi Cafe 55** - Fruit Custard: ₹100, ~48 min, rated 4.9.
+
+Inmein se kaunsa item add karoon?

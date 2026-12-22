@@ -14,7 +14,32 @@ import { connectMcp, runGenieTurn } from "../src/agent/genie";
 import { genieModel } from "../src/agent/model";
 import { env } from "../src/env";
 import { DEFAULT_BUDGET_RUPEES } from "../src/server/services/profile";
+import { judgeNaturalness } from "../src/evals/naturalness";
+import type { Turn } from "../src/evals/judge";
 import { startLocalServer, type LocalServer } from "./lib/local-server";
+
+/** Turns back out of a saved transcript (USER: / tool … → ok|ERROR / GENIE:). */
+function parseTranscript(text: string): Turn[] {
+  const turns: Turn[] = [];
+  let cur: Turn | null = null;
+  let inReply = false;
+  for (const line of text.split("\n")) {
+    if (line.startsWith("USER: ")) {
+      cur = { user: line.slice(6), reply: "", tools: [] };
+      turns.push(cur);
+      inReply = false;
+    } else if (cur && !inReply && /^ {2}tool /.test(line)) {
+      const m = /^ {2}tool (\S+) .* → (ok|ERROR)/.exec(line);
+      if (m) cur.tools.push({ name: m[1]!, input: {}, ok: m[2] === "ok" });
+    } else if (cur && line.startsWith("GENIE: ")) {
+      cur.reply = line.slice(7);
+      inReply = true;
+    } else if (cur && inReply && !line.startsWith("NATURALNESS:")) {
+      cur.reply += `\n${line}`;
+    }
+  }
+  return turns.map((t) => ({ ...t, reply: t.reply.trim() }));
+}
 
 const arg = (name: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -26,7 +51,15 @@ interface Replay {
   turns: string[];
 }
 
+async function judgeSaved(file: string): Promise<number> {
+  const n = judgeNaturalness(parseTranscript(readFileSync(file, "utf8")));
+  console.log(`${file}: ${n.ok ? "pass" : `fail: ${n.failures.join("; ")}`}`);
+  return 0;
+}
+
 async function main(): Promise<number> {
+  const saved = arg("judge");
+  if (saved) return judgeSaved(saved);
   const file = arg("file");
   if (!file) throw new Error("--file is required");
   const replay = JSON.parse(readFileSync(file, "utf8")) as Replay;
@@ -53,6 +86,7 @@ async function main(): Promise<number> {
     const { token } = (await res.json()) as { token: string };
     const mcp = await connectMcp({ url: `${base}/mcp`, token });
     const messages: UIMessage[] = [];
+    const judged: Turn[] = [];
     log(`Profile: ${JSON.stringify({ ...replay.profile, budget })}\n`);
     try {
       for (const [i, text] of replay.turns.entries()) {
@@ -93,7 +127,19 @@ async function main(): Promise<number> {
           .map((p) => (p as { text: string }).text)
           .join("\n");
         log(`GENIE: ${replyText}\n`);
+        judged.push({
+          user: text,
+          reply: replyText,
+          tools: a.parts
+            .filter((p) => p.type === "dynamic-tool")
+            .map((p) => {
+              const t = p as { toolName: string; input?: unknown; output?: { isError?: boolean } };
+              return { name: t.toolName, input: t.input, ok: !t.output?.isError };
+            }),
+        });
       }
+      const n = judgeNaturalness(judged);
+      log(`NATURALNESS: ${n.ok ? "pass" : `fail: ${n.failures.join("; ")}`}`);
     } finally {
       await mcp.client.close();
     }

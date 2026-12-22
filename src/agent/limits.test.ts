@@ -42,7 +42,12 @@ describe("conversationLimits", () => {
       say("options"),
       user("ek kaaam karo chowmein khia do"),
     ];
-    expect(conversationLimits(msgs)).toEqual({ priceCap: 200, maxEta: null, acceptedTotal: null });
+    expect(conversationLimits(msgs)).toEqual({
+      priceCap: 200,
+      maxEta: null,
+      acceptedTotal: null,
+      quantityRaised: false,
+    });
     expect(conversationLimits([...msgs, say("?"), user("₹400 tak chalega")]).priceCap).toBe(400);
     expect(conversationLimits([...msgs, say("?"), user("koi limit nahi")]).priceCap).toBeNull();
     expect(conversationLimits([user("30 min mein aa jaye")]).maxEta).toBe(30);
@@ -129,6 +134,26 @@ describe("withConversationLimits", () => {
     ).toBeUndefined();
     expect(
       (await run(withConversationLimits(tools(400), msgs, "hinglish"), "preview_order")).isError,
+    ).toBe(true);
+  });
+
+  it("a quantity the user raised after the cap is not asked about again; a new cap resets it", async () => {
+    const msgs = [
+      user("kuch teekha 300 tak"),
+      say("1. …"),
+      user("doosra wala"),
+      say("…"),
+      user("do kar do"),
+    ];
+    expect(conversationLimits(msgs).quantityRaised).toBe(true);
+    expect(
+      (await run(withConversationLimits(tools(420), msgs, "hinglish"), "preview_order")).isError,
+    ).toBeUndefined();
+    expect(limitsNote(conversationLimits(msgs))).toMatch(/raised the quantity themselves/);
+    const again = [...msgs, say("…"), user("nahi, 300 ke andar hi rakho")];
+    expect(conversationLimits(again).quantityRaised).toBe(false);
+    expect(
+      (await run(withConversationLimits(tools(420), again, "hinglish"), "preview_order")).isError,
     ).toBe(true);
   });
 

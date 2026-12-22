@@ -27,10 +27,16 @@ export interface ConversationLimits {
   maxEta: number | null;
   /** A total the user already accepted above their cap ("chalega"). */
   acceptedTotal: number | null;
+  /**
+   * The user raised the quantity themselves after stating the cap ("do kar do"):
+   * they knowingly scaled the order, so a bigger total isn't asked about again
+   * (searches stay filtered; profile budget and ₹2,000 still need their yes).
+   */
+  quantityRaised: boolean;
 }
 
 const LIFT_PRICE =
-  /\b(koi limit nahi|no limit|budget badha do|budget badhao|limit hata do|price doesn'?t matter|kitna bhi)\b/i;
+  /\b(koi limit nahi|no limit|budget badha do|budget badhao|limit hata do|price doesn'?t matter|kitna bhi|jitna bhi|price ki chinta nahi)\b/i;
 // Accepting a total over their own cap ("chalega", "theek hai", "fine").
 const ACCEPT =
   /^\s*(chalega|chal jayega|chalta hai|theek hai|thik hai|fine|ok|okay|that'?s fine|no problem)\b/i;
@@ -71,7 +77,12 @@ function limitRefusal(m: UIMessage | undefined): Refusal | null {
 
 /** Limits as they stand after these messages (latest statement wins). */
 export function conversationLimits(messages: readonly UIMessage[]): ConversationLimits {
-  const lim: ConversationLimits = { priceCap: null, maxEta: null, acceptedTotal: null };
+  const lim: ConversationLimits = {
+    priceCap: null,
+    maxEta: null,
+    acceptedTotal: null,
+    quantityRaised: false,
+  };
   messages.forEach((m, i) => {
     if (m.role !== "user") return;
     const text = textOf(m);
@@ -83,6 +94,12 @@ export function conversationLimits(messages: readonly UIMessage[]): Conversation
     if (u.priceCap != null) {
       lim.priceCap = u.priceCap;
       lim.acceptedTotal = null;
+      lim.quantityRaised = false;
+    } else if (
+      lim.priceCap !== null &&
+      ((u.quantitySet ?? 0) > 1 || (u.quantityDelta ?? 0) > 0 || (u.quantity ?? 0) > 1)
+    ) {
+      lim.quantityRaised = true;
     }
     if (LIFT_TIME.test(text)) lim.maxEta = null;
     if (u.maxEta != null) lim.maxEta = u.maxEta;
@@ -228,6 +245,7 @@ export function withConversationLimits(
         const overPrice =
           lim.priceCap !== null &&
           d.total_rupees > lim.priceCap &&
+          !lim.quantityRaised &&
           !(lim.acceptedTotal !== null && d.total_rupees <= lim.acceptedTotal);
         if (overPrice) {
           const ask = overCapQuestion(language, what, d.total_rupees, lim.priceCap!, met);
@@ -256,7 +274,9 @@ export function limitsNote(lim: ConversationLimits): string | null {
     parts.push(
       lim.acceptedTotal !== null
         ? `the user said under ₹${lim.priceCap} but accepted ₹${lim.acceptedTotal}`
-        : `under ₹${lim.priceCap} total (searches are filtered for it by code; say "under your ₹${lim.priceCap}")`,
+        : lim.quantityRaised
+          ? `the user said under ₹${lim.priceCap} for one, then raised the quantity themselves: state the new total plainly, don't ask about the ₹${lim.priceCap} again`
+          : `under ₹${lim.priceCap} total (searches are filtered for it by code; say "under your ₹${lim.priceCap}")`,
     );
   }
   if (lim.maxEta !== null) parts.push(`within ${lim.maxEta} min`);

@@ -1,0 +1,38 @@
+Profile: {"diet":"veg","allergens":[],"city":"Bengaluru","budget":800}
+
+USER: bhook lagi hai, kuch teekha 300 tak
+  tool search_restaurants {"max_price":300,"query":"spicy","spice_min":3} → ok
+GENIE: Achha! Ye teekhe options hain under your ₹300:
+1. Urban Junction 109 – Pav Bhaji (Special) | ₹138
+2. Royal Darbar 61 – Pav Bhaji (Large) | ₹114
+3. Royal Co 19 – Schezwan Fried Rice | ₹228
+
+Kaunsa chalega?
+
+USER: doosra wala
+  tool add_to_cart {"quantity":1,"dish_id":"D1511"} → ok
+  tool preview_order {} → ok
+GENIE: Bilkul! Royal Darbar 61 se Pav Bhaji (Large): 1 item, ₹139.70 total, ~43 min (spicy ✓, under your ₹300 ✓). Cash on delivery se order place karoon?
+
+USER: do kar do
+  tool update_cart_item {"quantity":2,"dish_id":"D1511"} → ok
+  tool preview_order {} → ok
+GENIE: Ho gaya: 2× Pav Bhaji (Large), Royal Darbar 61 se. ₹259.40 total, ~43 min, COD. Place kar doon?
+
+USER: thoda kam teekha wala hai kya?
+  tool get_menu {"spice_max":1,"restaurant_id":"R061"} → ok
+GENIE: Theek hai! Royal Darbar 61 par ye kam teekhe options hain:
+1. Dabeli (Large) | ₹143 (mild)
+2. Bhel Puri (Large) | ₹143 (mild)
+
+Inmein se koi swap karna hai?
+
+USER: theek hai wahi
+  tool preview_order {} → ok
+GENIE: Haan ji, Royal Darbar 61 se 2× Pav Bhaji (Large): ₹259.40 total, ~43 min, COD. Place kar doon?
+
+USER: cod karna
+  tool place_order {"confirmation_id":"ba30dae504513b088b8db3839ac5bcc6"} → ok
+GENIE: Ho gaya! Order place ho gaya: #2e2294e6-f7b0-494b-8b2d-41a8cce3da8b, ₹259.40 total, ~43 min mein delivery. 🎉
+
+NATURALNESS: pass

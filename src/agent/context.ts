@@ -68,7 +68,13 @@ const ORDINALS: Record<string, number> = {
   nine: 9,
   ten: 10,
 };
-const LAST = new Set(["last", "aakhri", "akhri", "aakhiri"]);
+const LAST = new Set(["last", "aakhri", "akhri", "aakhiri", "neeche", "niche", "bottom"]);
+/** "upar wala", "the top one": the first option. */
+const TOP = new Set(["upar", "upar", "upper", "top"]);
+/** "beech wala", "the middle one": the middle option (only when there is one). */
+const MIDDLE = new Set(["beech", "beech", "bich", "middle"]);
+/** Sentinel for "the middle one"; resolved against the list length. */
+export const MIDDLE_PICK = -1;
 /** Words allowed around the number: "option 2", "number 2 wala", "the second one please". */
 const PICK_FILLERS = new Set([
   "option",
@@ -121,6 +127,8 @@ export function parsePickNumber(text: string): number | null {
     if (/^\d{1,2}$/.test(w)) v = Number(w);
     else if (w in ORDINALS) v = ORDINALS[w]!;
     else if (LAST.has(w)) v = Number.POSITIVE_INFINITY;
+    else if (TOP.has(w)) v = 1;
+    else if (MIDDLE.has(w)) v = MIDDLE_PICK;
     if (v !== null) {
       // "one" is also a filler ("the second one"): keep the first real number.
       if (n !== null && w === "one") continue;
@@ -130,7 +138,7 @@ export function parsePickNumber(text: string): number | null {
     }
     if (!PICK_FILLERS.has(w)) return null;
   }
-  return n !== null && n >= 1 ? n : null;
+  return n !== null && (n >= 1 || n === MIDDLE_PICK) ? n : null;
 }
 
 interface Named {
@@ -291,7 +299,9 @@ export function resolvePick(messages: readonly UIMessage[]): Pick | null {
   if (n === null) return null;
   const { count, options } = offeredOptions(messages.slice(0, -1));
   if (count === 0) return null;
-  const want = n === Number.POSITIVE_INFINITY ? count : n;
+  // "The middle one" only means something for an odd-length list (3 → 2, 5 → 3).
+  if (n === MIDDLE_PICK && count % 2 === 0) return { kind: "out_of_range", n: 0, count };
+  const want = n === Number.POSITIVE_INFINITY ? count : n === MIDDLE_PICK ? (count + 1) / 2 : n;
   if (want > count) return { kind: "out_of_range", n: want, count };
   const option = options.find((o) => o.n === want);
   return option ? { kind: "pick", option } : null;
@@ -299,6 +309,9 @@ export function resolvePick(messages: readonly UIMessage[]): Pick | null {
 
 /** The system note for the model. */
 export function pickNote(p: Pick): string {
+  if (p.kind === "out_of_range" && p.n === 0) {
+    return `The user said "the middle one", but your last list had ${p.count} options (no single middle). Don't guess: ask which one (1–${p.count}).`;
+  }
   if (p.kind === "out_of_range") {
     return `The user said option ${p.n}, but your last list had only ${p.count} options. Don't guess: ask which one (1–${p.count}).`;
   }
@@ -584,15 +597,26 @@ export function resolveReference(messages: readonly UIMessage[]): Reference | nu
   const g =
     / (?:hum|we are|we're) (\S+) (?:log|logon|people|of us)? /.exec(` ${t} `) ??
     / (\S+) (?:logon|log|people|persons) (?:ke liye|ka|for)? /.exec(` ${t} `) ??
-    / for (\S+) (?:people|persons) /.exec(` ${t} `);
+    / for (\S+) (?:people|persons) /.exec(` ${t} `) ??
+    /^(?:.* )?for (two|three|four|five|six|\d) ?(?:of us)?$/.exec(t);
   const people = num(g?.[1]);
   if (people && people >= 2) return { kind: "group", people };
+  // A group of unknown size ("family ke liye", "for the office"): ask, never guess a number.
+  if (
+    has(
+      t,
+      / (family|parivaar|ghar wale|ghar walon|friends|dosto|doston|office|team|party) (ke liye|ka|for)? /,
+    ) ||
+    has(t, / for (the|my) (family|friends|team|office|party) /)
+  ) {
+    return { kind: "group", people: 0 };
+  }
 
   // 4. Go back to the previous list.
   if (
     has(
       t,
-      / (go back|previous (list|options)|pehle wale? (options|list)|pichli list|pichhli list|wapas|back to) /,
+      / (go back|previous (list|options)|pehle wale? (options|list)|pichli list|pichhli list|pichla wala|pichle wale|pichhla wala|wapas|back to) /,
     )
   ) {
     const prev = s.lists.at(-2);
@@ -610,7 +634,12 @@ export function resolveReference(messages: readonly UIMessage[]): Reference | nu
   }
 
   // 6. Remove.
-  if (has(t, / (hata do|hatao|hata de|nikal do|remove|delete|nahi chahiye) /)) {
+  if (
+    has(
+      t,
+      / (hata do|hatao|hata de|nikal do|remove|delete|nahi chahiye|cancel this|cancel that|cancel it|cancel ye|ye cancel) /,
+    )
+  ) {
     const target = editTarget(s);
     if (target && "ambiguous" in target) {
       return { kind: "ambiguous", about: "remove", options: target.ambiguous };
@@ -656,7 +685,13 @@ export function resolveReference(messages: readonly UIMessage[]): Reference | nu
       .split(/\s+/)
       .filter(Boolean)
       .every((x) => CHEAPER_FILLERS.has(x));
-  if (has(t, / (sasta|saste|sasti|cheaper|cheap|kam price|kam daam) /) || (budgetOnly && current)) {
+  if (
+    has(
+      t,
+      / (sasta|saste|sasti|cheaper|cheap|kam price|kam daam|kam budget|kam paise|less money) /,
+    ) ||
+    (budgetOnly && current)
+  ) {
     return {
       kind: "cheaper",
       dish: current,
@@ -672,13 +707,16 @@ export function resolveReference(messages: readonly UIMessage[]): Reference | nu
     );
     const more = has(
       t,
-      / (zyada teekha|jyada teekha|aur teekha|more spicy|spicier|extra spicy|teekha zyada) /,
+      / (zyada teekha|jyada teekha|aur teekha|more spicy|spicier|extra spicy|teekha zyada|zyada masaledar|jyada masaledar|aur masaledar|zyada mirchi) /,
     );
     if (less !== more) return { kind: "spice", dish: current, direction: less ? "less" : "more" };
   }
 
   // 10. "ye / wo / wahi / same / that one".
-  if (w.length <= 6 && has(t, / (ye|yeh|ise|isko|wo|woh|wohi|wahi|vahi|vohi|same|that|this|it) /)) {
+  if (
+    w.length <= 6 &&
+    has(t, / (ye|yeh|ise|isko|wo|woh|wohi|wahi|vahi|vohi|use|usko|usse|same|that|this|it) /)
+  ) {
     const named = dishesInLastReply(messages, s).filter(
       (d) => !s.cart?.items.some((c) => c.dishId === d.dishId),
     );
@@ -735,7 +773,7 @@ export function referenceNote(r: Reference): string {
       const where = r.dish.restaurantId
         ? ` at ${r.dish.restaurantName ?? r.dish.restaurantId} (get_menu ${r.dish.restaurantId})`
         : "";
-      return `Spice: the user wants something ${r.direction === "less" ? "less" : "more"} spicy than ${r.dish.name} (spice ${lvl}). Look${where} with ${f}; offer 1–2 allowed dishes and ask before swapping.`;
+      return `Spice: the user wants something ${r.direction === "less" ? "less" : "more"} spicy than ${r.dish.name} (spice ${lvl}). Look${where} with ${f}; offer the single closest allowed dish (name, spice, price) and ask whether to swap to it ("Wahi le loon?" / "Want that instead?"), so a reply like "wahi" points to one dish; don't change the cart yet.`;
     }
     case "more":
       return `More options: same filters as before${r.filters ? ` ${JSON.stringify(r.filters)}` : ""}, excluding dish_ids already shown (${r.exclude.join(", ") || "none"}). Show up to 3 new ones.`;
@@ -744,13 +782,28 @@ export function referenceNote(r: Reference): string {
     case "usual":
       return "Usual: the user wants the same as last time. Use the usual from the profile line if there is one (get_menu for names), otherwise say there's no past order yet.";
     case "group":
-      return `Group: ${r.people} people. Don't multiply quantities silently: ask how many of each, or suggest a split with quantities and ask.`;
+      return `Group: ${r.people ? `${r.people} people` : "a group of unknown size (ask how many)"}. Don't multiply quantities silently: ask how many of each, or suggest a split with quantities and ask.`;
     case "ambiguous":
       return `Ambiguous (${r.about}): it could mean ${r.options[0]} or ${r.options[1]}. Ask exactly one short question naming both; change nothing yet.`;
   }
 }
 
-/** First words of Genie's last `n` replies, so the prompt can avoid repeating an opener. */
+/** Two-word acknowledgement tokens; any other reply is keyed by its first word. */
+const TWO_WORD_ACKS = new Set([
+  "theek hai",
+  "thik hai",
+  "haan ji",
+  "got it",
+  "on it",
+  "ho gaya",
+  "arre wah",
+  "no problem",
+  "of course",
+  "sure thing",
+  "bilkul ji",
+]);
+
+/** The acknowledgement Genie's last `n` replies opened with, so the prompt can vary it. */
 export function recentOpeners(messages: readonly UIMessage[], n = 3): string[] {
   return messages
     .filter((m) => m.role === "assistant")
@@ -759,8 +812,10 @@ export function recentOpeners(messages: readonly UIMessage[], n = 3): string[] {
     .slice(-n);
 }
 
-/** The opener of a reply: its first two words, lowercased, without punctuation. */
+/** The opener of a reply: its acknowledgement ("achha", "theek hai", "sure"), lowercased. */
 export function openerOf(text: string): string | null {
-  const w = wordsOf(text.split("\n").find((l) => l.trim()) ?? "").slice(0, 2);
-  return w.length ? w.join(" ") : null;
+  const w = wordsOf(text.split("\n").find((l) => l.trim()) ?? "");
+  if (!w.length) return null;
+  const two = w.slice(0, 2).join(" ");
+  return TWO_WORD_ACKS.has(two) ? two : w[0]!;
 }

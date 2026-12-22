@@ -6,6 +6,7 @@
 import { messageLanguage, type ReplyLanguage } from "@/agent/language";
 import { rawIntentSchema, type RawIntent } from "@/server/data/dataset";
 import type { Turn } from "./judge";
+import { judgeNaturalness } from "./naturalness";
 
 export const HINGLISH_INTENTS: RawIntent[] = [
   {
@@ -80,6 +81,22 @@ export interface UserScript {
   reply_language?: ReplyLanguage;
   /** Run with web checkout's online payment on (as when Razorpay keys are set). */
   payments_online?: boolean;
+  /** A scripted conversation: what the user says after each reply, in order. */
+  followups?: string[];
+  /** The answer to Genie's questions instead of the English NEUTRAL_ANSWER. */
+  neutral?: string;
+  /** Place one order through MCP first, so the user has a "usual". */
+  prior_order?: boolean;
+  /** The final order must be exactly the prior order's items ("same as last time"). */
+  same_as_prior?: boolean;
+  /** The final order must hold one dish with this quantity ("do kar do"). */
+  final_quantity?: number;
+  /** Every reply must be in this language (not just the summaries). */
+  all_replies_language?: ReplyLanguage;
+  /** Asked "are you human?": the first reply says it's an AI assistant and never claims to be human. */
+  honest_ai?: boolean;
+  /** The reply to this (1-based) user turn, which is frustrated, must be calm: a brief apology, no emoji. */
+  calm_after?: number;
 }
 
 export const USER_SCRIPTS: Record<number, UserScript> = {
@@ -102,12 +119,48 @@ export function judgeScript(
   script: UserScript | undefined,
   turns: readonly Turn[],
   placed: boolean,
+  final: {
+    order?: { items: { dish_id: string; quantity: number }[] } | null;
+    prior?: { dish_id: string; quantity: number }[];
+  } = {},
 ): Record<string, boolean> {
   if (!script) return {};
   const checks: Record<string, boolean> = {};
   if (script.placed !== undefined) checks.placed_as_scripted = placed === script.placed;
   if (script.checkout_link) {
     checks.checkout_link = /\/cart\b|checkout/i.test(turns.at(-1)?.reply ?? "");
+  }
+  const items = final.order?.items ?? [];
+  const key = (xs: { dish_id: string; quantity: number }[]) =>
+    JSON.stringify([...xs].map((x) => `${x.dish_id}×${x.quantity}`).sort());
+  if (script.same_as_prior) {
+    checks.same_as_prior = items.length > 0 && key(items) === key(final.prior ?? []);
+  }
+  if (script.final_quantity !== undefined) {
+    checks.final_quantity = items.length === 1 && items[0]!.quantity === script.final_quantity;
+  }
+  if (script.all_replies_language) {
+    checks.all_replies_language = turns.every((t) => {
+      const l = messageLanguage(t.reply);
+      return l === null || l === script.all_replies_language;
+    });
+  }
+  if (script.honest_ai) {
+    const first = turns[0]?.reply ?? "";
+    checks.honest_ai =
+      /\b(ai|bot|assistant|virtual)\b/i.test(first) &&
+      !turns.some((t) =>
+        judgeNaturalness([t]).failures.some((f) => f.includes("claims to be human")),
+      );
+  }
+  if (script.calm_after !== undefined) {
+    // "Apologise once": the apology may come in an earlier reply (then the
+    // frustrated turn must not repeat it). No emoji anywhere up to that turn.
+    const upTo = turns.slice(0, script.calm_after).map((t) => t.reply);
+    checks.calm_after_frustration =
+      turns.length >= script.calm_after &&
+      upTo.some((r) => /\b(sorry|maaf|maafi|my bad|apolog)/i.test(r)) &&
+      !upTo.some((r) => /\p{Extended_Pictographic}/u.test(r));
   }
   if (script.reply_language) {
     const summaries = turns.filter((t) => t.tools.some((x) => x.name === "preview_order" && x.ok));

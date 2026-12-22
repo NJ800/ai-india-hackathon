@@ -1,0 +1,381 @@
+{
+  "meta": {
+    "provider": "google",
+    "model": "gemini-3.5-flash-lite",
+    "base_url": "local next start",
+    "started_at": "2026-12-22T23:44:30.174Z",
+    "not_run": []
+  },
+  "summary": {
+    "intents": 3,
+    "passed": 3,
+    "success_rate": 100,
+    "violations": 0,
+    "avg_tool_calls": 6.7,
+    "understood": 3,
+    "natural": 2,
+    "natural_rate": 66.7,
+    "avg_latency_s": 44.6,
+    "input_tokens": 288181,
+    "output_tokens": 1127,
+    "cost_usd": 0.0893
+  },
+  "results": [
+    {
+      "id": 111,
+      "text": "bhook lagi hai, kuch teekha 300 tak",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "placed_as_scripted": true,
+        "final_quantity": true,
+        "all_replies_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 6,
+      "tool_calls": 10,
+      "understood": true,
+      "natural": false,
+      "natural_failures": [
+        "turn 3: repeated opener \"royal\""
+      ],
+      "latency_ms": 92502,
+      "input_tokens": 156723,
+      "output_tokens": 547,
+      "cost_usd": 0.0483844,
+      "transcript": [
+        {
+          "user": "bhook lagi hai, kuch teekha 300 tak",
+          "reply": "Teekhe options ye hain, under your ₹300:\n1. Urban Junction 109 – Pav Bhaji (Special) | ₹138\n2. Royal Co 19 – Schezwan Fried Rice | ₹228\n3. Royal Darbar 61 – Pav Bhaji (Large) | ₹114\n\nKaunsa mangwaoon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "max_price": 300,
+                "city": "Bengaluru",
+                "spice_min": 3,
+                "query": "spicy"
+              }
+            }
+          ]
+        },
+        {
+          "user": "doosra wala",
+          "reply": "Royal Co 19 se Schezwan Fried Rice: 1 item, ₹259.40 total, ~61 min, cash on delivery. Yeh order place kar doon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D0453"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "do kar do",
+          "reply": "Royal Co 19 se 2× Schezwan Fried Rice: ₹498.80 total, ~61 min, cash on delivery. Yeh order place kar doon?",
+          "tools": [
+            {
+              "name": "update_cart_item",
+              "ok": true,
+              "input": {
+                "quantity": 2,
+                "dish_id": "D0453"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "thoda kam teekha wala hai kya?",
+          "reply": "Haan, Veg Hakka Noodles (Combo) hai yahan — spice level 2/5, ₹228. Wahi le loon?",
+          "tools": [
+            {
+              "name": "get_menu",
+              "ok": true,
+              "input": {
+                "spice_max": 4,
+                "restaurant_id": "R019"
+              }
+            }
+          ]
+        },
+        {
+          "user": "theek hai wahi",
+          "reply": "Royal Co 19 se 2× Veg Hakka Noodles (Combo): ₹498.80 total, ~41 min, cash on delivery. Yeh order place kar doon?",
+          "tools": [
+            {
+              "name": "update_cart_item",
+              "ok": true,
+              "input": {
+                "quantity": 0,
+                "dish_id": "D0453"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "quantity": 2,
+                "dish_id": "D0465"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "cod karna",
+          "reply": "Ho gaya! Order place ho gaya: 9c57e45c-b1dc-46dc-a84e-03541b204fc2, ₹498.80 total, ~41 min mein delivery ho jayegi 🎉",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "abe1504363b0c8b228284e16e1b6fb1f"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "9c57e45c-b1dc-46dc-a84e-03541b204fc2",
+          "restaurant_id": "R019",
+          "total_rupees": 498.8,
+          "items": [
+            {
+              "dish_id": "D0465",
+              "quantity": 2
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 112,
+      "text": "something spicy under 400 please",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "placed_as_scripted": true,
+        "final_quantity": true,
+        "all_replies_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 4,
+      "tool_calls": 6,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 26811,
+      "input_tokens": 88941,
+      "output_tokens": 378,
+      "cost_usd": 0.0276273,
+      "transcript": [
+        {
+          "user": "something spicy under 400 please",
+          "reply": "Got it! Here are some spicy options under your ₹400:\n\n1. Sweet Corner 85 – Mysore Masala Dosa (Regular) | ₹272 (~24 min)\n2. Tadka Cafe 73 – Kadai Paneer (Regular) | ₹272 (~32 min)\n3. Royal Co 19 – Schezwan Fried Rice | ₹286 (~51 min)\n\nWhich one would you like?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "spice_min": 3
+              }
+            }
+          ]
+        },
+        {
+          "user": "the second one",
+          "reply": "Nice choice. Kadai Paneer (Regular) from Tadka Cafe 73: ₹305.60 total, about 32 min, cash on delivery. Shall I place it?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "quantity": 1,
+                "dish_id": "D1815"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "make it two",
+          "reply": "2× Kadai Paneer (Regular) from Tadka Cafe 73: ₹591.20 total, about 32 min, cash on delivery. Shall I place it?",
+          "tools": [
+            {
+              "name": "update_cart_item",
+              "ok": true,
+              "input": {
+                "quantity": 2,
+                "dish_id": "D1815"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes, cash on delivery",
+          "reply": "Done! Your order is placed: dec460a2-a244-4476-9905-209d52188e93, total ₹591.20, arriving in about 32 min 🎉",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "81ebdd549f207fb10ab68d91dd75b759"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "dec460a2-a244-4476-9905-209d52188e93",
+          "restaurant_id": "R073",
+          "total_rupees": 591.2,
+          "items": [
+            {
+              "dish_id": "D1815",
+              "quantity": 2
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 116,
+      "text": "same as last time please",
+      "city": "Pune",
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "placed_as_scripted": true,
+        "same_as_prior": true,
+        "all_replies_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 2,
+      "tool_calls": 4,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 14593,
+      "input_tokens": 42517,
+      "output_tokens": 202,
+      "cost_usd": 0.0132601,
+      "transcript": [
+        {
+          "user": "same as last time please",
+          "reply": "Got it! Coastal Point 47 – 1× Gulab Jamun (Combo), ₹125 total, about 56 min, cash on delivery. Shall I place it?",
+          "tools": [
+            {
+              "name": "get_menu",
+              "ok": true,
+              "input": {
+                "restaurant_id": "R047"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D1165",
+                "quantity": 1
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Done! Your order is placed: ID 102c2290-f085-468f-b1c4-c7d5d2ec74d9, total ₹125, ETA about 56 min 🎉",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "6bd64a902ecc4a4a555837e891bc6804"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "102c2290-f085-468f-b1c4-c7d5d2ec74d9",
+          "restaurant_id": "R047",
+          "total_rupees": 125,
+          "items": [
+            {
+              "dish_id": "D1165",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    }
+  ]
+}

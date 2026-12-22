@@ -1,0 +1,42 @@
+Profile: {"diet":"veg","allergens":[],"city":"Bengaluru","budget":800}
+
+USER: bhook lagi hai, kuch teekha 300 tak
+  tool search_restaurants {"spice_min":3,"max_price":300,"max_eta_min":30} → ok
+GENIE: Urban Junction 109 khula hua hai aur wahan se yeh teekhe options hain jo aapke ₹300 ke budget aur 30 minute ke time mein mil jayenge:
+
+1. **Vada Pav (Large)** – ₹92 (spicy ✓, under your ₹300 ✓, ~30 min ✓)
+2. **Pani Puri (Regular)** – ₹92 (spicy ✓, under your ₹300 ✓, ~30 min ✓)
+3. **Dabeli (Regular)** – ₹115 (spicy ✓, under your ₹300 ✓, ~28 min ✓)
+
+Kaunsa add karoon cart mein?
+
+USER: doosra wala
+  tool add_to_cart {"dish_id":"D2707"} → ok
+  tool preview_order {} → ok
+GENIE: Urban Junction 109 se Pani Puri (Regular): 1 item, ₹116.60 total, ~30 min. Cash on delivery se order place karoon?
+
+USER: do kar do
+  tool update_cart_item {"quantity":2,"dish_id":"D2707"} → ok
+  tool preview_order {} → ok
+GENIE: Urban Junction 109 se Pani Puri (Regular): 2 items, ₹213.20 total, ~30 min. Cash on delivery se order place karoon?
+
+USER: thoda kam teekha wala hai kya?
+  tool get_menu {"spice_max":1,"restaurant_id":"R109"} → ok
+GENIE: Urban Junction 109 par kam teekha (mild) option yeh hai:
+
+- **Bhel Puri (Combo)** – ₹115 (mild 1/5, ~38 min)
+
+Kya isse swap kar doon Pani Puri (Regular) ki jagah?
+
+USER: theek hai wahi
+  tool update_cart_item {"quantity":0,"dish_id":"D2707"} → ok
+  tool add_to_cart {"dish_id":"D2715","quantity":2} → ok
+  tool preview_order {} → ok
+GENIE: Urban Junction 109 se Bhel Puri (Combo): 2 items, ₹261.50 total, ~38 min. Cash on delivery se order place karoon?
+
+USER: cod karna
+  tool place_order {"confirmation_id":"f14216df4158dbcdee955dd88390aab2"} → ok
+GENIE: Aapka order place ho gaya hai! 
+Order ID: `7b7517c3-c2e7-43f7-a8e5-562f5f5a9b1b`
+Total: ₹261.50
+ETA: ~38 min

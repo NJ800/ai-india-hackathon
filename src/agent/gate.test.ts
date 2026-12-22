@@ -300,14 +300,33 @@ describe("payment choice as the answer to 'Shall I place it?'", () => {
     });
   });
 
-  it("refusals never tell the model to preview again", () => {
+  it("recovery: after a non-yes, a fresh summary then 'cod karna' places that summary, not the old one", () => {
+    const D = "d".repeat(32);
+    const msgs = [user("x"), preview(C), user("theek hai wahi"), preview(D), user("cod karna")];
+    expect(checkPlaceOrder(msgs, { confirmation_id: D })).toMatchObject({ ok: true });
+    expect(checkPlaceOrder(msgs, { confirmation_id: C })).toMatchObject({
+      ok: false,
+      code: "PREVIEW_MISMATCH",
+    });
+    // Without the fresh summary, the same words still can't place it.
+    expect(
+      checkPlaceOrder([user("x"), preview(C), user("theek hai wahi"), user("cod karna")], {
+        confirmation_id: C,
+      }),
+    ).toMatchObject({ ok: false, code: "USER_NOT_CONFIRMED" });
+  });
+
+  it("refusals never tell the model to place again; only an unconfirmed one asks for one fresh summary", () => {
     const r1 = checkPlaceOrder([user("x"), preview(C), user("hmm")], { confirmation_id: C });
     const r2 = checkPlaceOrder([user("x"), preview(C), user("haan")], {
       confirmation_id: "b".repeat(32),
     });
-    for (const r of [r1, r2]) {
-      expect(r.ok).toBe(false);
-      if (!r.ok) expect(r.message).toMatch(/Do not call preview_order/);
+    expect(r1.ok || r2.ok).toBe(false);
+    // Unconfirmed: the next yes must answer a fresh summary, so show one (once; the turn guard caps it).
+    if (!r1.ok) {
+      expect(r1.message).toMatch(/Do not call place_order again in this turn/);
+      expect(r1.message).toMatch(/call preview_order once/);
     }
+    if (!r2.ok) expect(r2.message).toMatch(/Do not call preview_order/);
   });
 });

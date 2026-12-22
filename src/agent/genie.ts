@@ -11,15 +11,24 @@ import type { UsualOrder } from "@/server/services/usual";
 import {
   conversationState,
   pickNote,
+  recentOpeners,
   referenceNote,
   resolvePick,
   resolveReference,
   stateNote,
 } from "./context";
+import {
+  openerNote,
+  toneNote,
+  toneOf,
+  untrackedRestrictionNote,
+  withAmbiguityHold,
+  withSearchCleanup,
+} from "./conversation";
 import { conversationLimits, limitsNote, withConversationLimits } from "./limits";
 import { understand, understandingNote } from "./understand";
 import { checkPlaceOrder } from "./gate";
-import { replyLanguage } from "./language";
+import { replyLanguage, type ReplyLanguage } from "./language";
 import { systemPrompt, type PromptProfile } from "./prompt";
 import { withRequestAllergens } from "./request-allergens";
 import { replyFallback, withTurnGuards } from "./turn-guard";
@@ -123,7 +132,10 @@ const textOf = (m: UIMessage) =>
  * the conversation state, and the user's own limits. Notes inform; the tools,
  * the gate and the server still enforce.
  */
-export function turnNotes(turn: Pick<GenieTurn, "messages" | "profile">): string[] {
+export function turnNotes(
+  turn: Pick<GenieTurn, "messages" | "profile">,
+  language: ReplyLanguage = "english",
+): string[] {
   const msgs = turn.messages;
   const last = msgs.at(-1);
   const prevAssistant = [...msgs.slice(0, -1)].reverse().find((m) => m.role === "assistant");
@@ -142,6 +154,11 @@ export function turnNotes(turn: Pick<GenieTurn, "messages" | "profile">): string
   const pick = ref ? null : resolvePick(msgs);
   notes.push(ref ? referenceNote(ref) : pick ? pickNote(pick) : null);
   notes.push(limitsNote(conversationLimits(msgs)));
+  if (last?.role === "user") {
+    notes.push(toneNote(toneOf(textOf(last)), recentOpeners(msgs, 1)[0] ?? null));
+    notes.push(untrackedRestrictionNote(textOf(last)));
+  }
+  notes.push(openerNote(recentOpeners(msgs), language));
   if (msgs.some((m) => m.role === "assistant")) notes.push(stateNote(conversationState(msgs)));
   return notes.filter((n): n is string => !!n);
 }
@@ -155,7 +172,10 @@ export async function runGenieTurn(turn: GenieTurn) {
   const guard = withTurnGuards(
     withConfirmationGate(
       withConversationLimits(
-        withRequestAllergens(turn.tools, turn.messages),
+        withAmbiguityHold(
+          withRequestAllergens(withSearchCleanup(turn.tools), turn.messages),
+          turn.messages,
+        ),
         turn.messages,
         language,
       ),
@@ -163,7 +183,7 @@ export async function runGenieTurn(turn: GenieTurn) {
     ),
   );
   const tools = guard.tools;
-  const notes = turnNotes(turn);
+  const notes = turnNotes(turn, language);
   return streamText({
     model: turn.model,
     instructions: systemPrompt({

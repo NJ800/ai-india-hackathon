@@ -139,7 +139,7 @@ export function checkPlaceOrder(
     ok: false,
     code: "USER_NOT_CONFIRMED",
     message:
-      "Not placed. The user has not clearly confirmed this preview. Do not call preview_order or place_order again in this turn unless you first changed the cart as they asked. Ask one short question: should you place it (yes / haan, or cash on delivery)?",
+      "Not placed. The user has not clearly confirmed this preview. Do not call place_order again in this turn. If they asked for a change, make it first. Then call preview_order once, show that summary, and ask one short question: should you place it (yes / haan, or cash on delivery)? Their next yes must answer that summary.",
   };
 
   // The first yes must answer the preview itself (not some later question),

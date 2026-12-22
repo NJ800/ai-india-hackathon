@@ -264,11 +264,111 @@ describe("resolveReference", () => {
   });
 });
 
+describe("brief 2 §3 table: every row, English and Hinglish", () => {
+  it.each([
+    ["pehla wala", "D2"],
+    ["first one", "D2"],
+    ["beech wala", "D1"],
+    ["the middle one", "D1"],
+    ["upar wala", "D2"],
+    ["the top one", "D2"],
+    ["teesra", "D3"],
+    ["last one", "D3"],
+  ])("pick: %s → %s", (text, id) => {
+    expect(resolve(user("kuch teekha"), list(), user(text))).toMatchObject({
+      kind: "pick",
+      pick: { option: { dishId: id } },
+    });
+  });
+
+  it("the middle of an even list is asked about, never guessed", () => {
+    const four = assistant(
+      "1. A – Dosa | ₹1\n2. B – Pav | ₹2\n3. C – Rice | ₹3\n4. D – Idli | ₹4\nKaunsa?",
+      search,
+    );
+    const r = resolve(user("kuch teekha"), four, user("beech wala"));
+    expect(r).toMatchObject({ kind: "pick", pick: { kind: "out_of_range" } });
+    expect(referenceNote(r!)).toMatch(/no single middle/);
+  });
+
+  it.each(["ye", "wo", "isko", "usko", "that one", "same one"])(
+    "that: %s → the one dish just offered",
+    (text) => {
+      const menu = tool("get_menu", { restaurant_id: "R109" }, { restaurant: R, dishes: [IDLI] });
+      const r = resolve(
+        ...withPav(),
+        user("kam teekha?"),
+        assistant("Idli Sambar hai, ₹120. Chalega?", menu),
+        user(text),
+      );
+      expect(r).toMatchObject({ kind: "that", dish: { dishId: "D4" } });
+    },
+  );
+
+  it.each(["nahi chahiye ye", "cancel this one", "isko hata do"])("remove: %s", (text) => {
+    expect(resolve(...withPav(), user(text))).toMatchObject({
+      kind: "remove",
+      dish: { dishId: "D1" },
+    });
+  });
+
+  it.each(["kam budget mein", "thoda sasta dikhao"])("cheaper: %s", (text) => {
+    expect(resolve(...withPav(), user(text))).toMatchObject({ kind: "cheaper" });
+  });
+
+  it.each([
+    ["zyada masaledar", "more"],
+    ["less spicy please", "less"],
+  ])("spice: %s", (text, direction) => {
+    expect(resolve(...withPav(), user(text))).toMatchObject({ kind: "spice", direction });
+  });
+
+  it.each(["kuch aur dikhao", "something else"])("more: %s", (text) => {
+    expect(resolve(user("kuch teekha"), list(), user(text))).toMatchObject({ kind: "more" });
+  });
+
+  it.each(["wapas", "pichla wala"])("back: %s", (text) => {
+    const second = assistant(
+      "Sweet:\n1. Sweet Corner 85 – Gulab Jamun | ₹120\n2. Royal Co 19 – Rasmalai | ₹150",
+      tool("search_restaurants", { cuisine: "Desserts" }, { restaurants: [] }),
+    );
+    expect(resolve(user("kuch teekha"), list(), user("meetha?"), second, user(text))).toMatchObject(
+      {
+        kind: "back",
+      },
+    );
+  });
+
+  it.each(["wahi jo pichli baar", "usual please"])("usual: %s", (text) => {
+    expect(resolve(user(text))).toEqual({ kind: "usual" });
+  });
+
+  it.each([
+    ["for two", 2],
+    ["do logon ke liye", 2],
+  ])("group: %s", (text, people) => {
+    expect(resolve(user(text))).toEqual({ kind: "group", people });
+  });
+
+  it("family ke liye: a group of unknown size → ask, never multiply", () => {
+    const r = resolve(user("family ke liye kuch"));
+    expect(r).toMatchObject({ kind: "group" });
+    expect(referenceNote(r!)).toMatch(/Don't multiply quantities silently/);
+  });
+});
+
 describe("openers", () => {
-  it("takes the first two words of each recent reply", () => {
-    expect(openerOf("Done! Pav Bhaji added.")).toBe("done pav");
+  it("takes the acknowledgement each recent reply opened with", () => {
+    expect(openerOf("Done! Pav Bhaji added.")).toBe("done");
+    expect(openerOf("Theek hai, ye lo")).toBe("theek hai");
+    expect(openerOf("Got it. Here are three")).toBe("got it");
     expect(
       recentOpeners([assistant("Sure, here you go"), user("x"), assistant("Accha, dekhte hain")]),
-    ).toEqual(["sure here", "accha dekhte"]);
+    ).toEqual(["sure", "accha"]);
+  });
+
+  it("keeps only the last three", () => {
+    const ms = ["Achha", "Sure", "Theek hai", "Got it"].flatMap((t) => [user("x"), assistant(t)]);
+    expect(recentOpeners(ms)).toEqual(["sure", "theek hai", "got it"]);
   });
 });

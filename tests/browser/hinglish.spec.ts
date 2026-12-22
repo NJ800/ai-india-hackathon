@@ -31,7 +31,7 @@ async function say(page: Page, text: string) {
   const before = await replies(page).count();
   await page.getByLabel("Message Genie").fill(text);
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(replies(page)).toHaveCount(before + 1);
+  await expect(replies(page)).toHaveCount(before + 1, { timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 20_000 });
 }
 
@@ -80,7 +80,7 @@ test("Cash on delivery button confirms the summary through the gate", async ({ p
     .getByTestId("payment-choice")
     .getByRole("button", { name: "Cash on delivery" })
     .click();
-  await expect(replies(page)).toHaveCount(before + 1);
+  await expect(replies(page)).toHaveCount(before + 1, { timeout: 20_000 });
   await expect(page.getByTestId("order-card")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("msg-user").last()).toHaveText("Yes, cash on delivery");
 });

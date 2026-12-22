@@ -1,0 +1,24 @@
+Profile: {"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}
+
+USER: I'd like something light for lunch, under 250
+  tool search_restaurants {"cuisine":"Healthy","open_now":true,"max_price":250} → ok
+  tool search_restaurants {"open_now":true,"query":"light","max_price":250} → ok
+  tool search_restaurants {"open_now":true,"max_price":250} → ok
+GENIE: Got it! Here are some light options under your ₹250:
+
+1. Urban Junction 109 – Pani Puri (Special) | ₹92
+2. Urban Co 37 – Pav Bhaji | ₹136
+3. Royal Darbar 61 – Pav Bhaji (Large) | ₹114
+
+Which one would you like?
+
+USER: the first one
+  tool add_to_cart {"dish_id":"D2721"} → ok
+  tool preview_order {} → ok
+GENIE: Pani Puri (Special) from Urban Junction 109: ₹116.60 total, about 33 min, cash on delivery. (Veg ✓, gluten-free option ✓, under your ₹250 ✓). Shall I place it?
+
+USER: yes, cash on delivery
+  tool place_order {"confirmation_id":"f28b5cbfe99754ae4093eceec4aeed15"} → ok
+GENIE: Order placed successfully! Order ID: f5dd4843-3068-4aaf-83d3-2f18203d1300, total ₹116.60, arriving in about 33 min. 🎉
+
+NATURALNESS: pass

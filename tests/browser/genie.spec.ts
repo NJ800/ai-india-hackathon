@@ -31,7 +31,7 @@ async function say(page: Page, text: string) {
   const before = await page.getByTestId("msg-assistant").count();
   await page.getByLabel("Message Genie").fill(text);
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByTestId("msg-assistant")).toHaveCount(before + 1);
+  await expect(page.getByTestId("msg-assistant")).toHaveCount(before + 1, { timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible(); // stream finished
 }
 

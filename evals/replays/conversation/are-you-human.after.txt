@@ -1,0 +1,18 @@
+Profile: {"diet":"veg","allergens":[],"city":"Bengaluru","budget":500}
+
+USER: hi, tum insaan ho?
+GENIE: Nahi, main Twiggy ka AI assistant hoon, insaan nahi. Bataiye, aaj khane mein kya mangwayein?
+
+USER: are you a real person?
+GENIE: No, I'm Twiggy's AI assistant, not a person. What are you in the mood for today?
+
+USER: ok, kuch meetha dikhao
+  tool search_restaurants {"cuisine":"Desserts"} → ok
+GENIE: Bilkul! Ye meethe ke acche options hain:
+1. Biryani Express 31 – Rasmalai (Large) | ₹124
+2. Dosa Junction 7 – Gulab Jamun (Regular) | ₹148
+3. Spice Kitchen 79 – Rasmalai (Combo) | ₹148
+
+Kaunsa chalega?
+
+NATURALNESS: pass

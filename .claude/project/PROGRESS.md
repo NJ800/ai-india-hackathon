@@ -126,6 +126,33 @@ Update at the end of every phase: what's done, what's verified (with the command
   - `--hinglish`: 3/7 run, 0 violations, understood 7/7. #103 and #104 failed `confirmation_language`, because the scripted user's neutral answer is English and Genie mirrored it. #106 and #107 hit 429 and #108 was not run; re-run with a new key (`pnpm eval --ids 106,107,108`): 3/3 passed, 0 violations, understood 3/3. Hinglish total: 6/8.
 - Next: brief 2 (natural conversation). Possibly a Hinglish neutral answer for Hinglish eval intents; carry the stated quantity across turns.
 
+## Brief 2: natural bilingual conversation
+
+- Brief: "Genie: natural, human-feeling conversation (English + Hinglish)".
+- New code:
+  - `src/agent/conversation.ts`: tone (asks if human, frustrated, thanks, small talk), opener variety, a sesame note, a cart hold while the user is asking or unclear (`AMBIGUOUS_REFERENCE` / `ASK_BEFORE_CHANGING`), and search cleanup (taste words become spice filters);
+  - `context.ts`: the full reference table (beech / upar wala, pichla wala, family ke liye, "for two", kam budget, cancel this…) and `recentOpeners`;
+  - prompt `STYLE` block (persona, honesty, 1–3 sentences, banned phrases, 6 tone examples), English-only rule for English users, placed-order confirmation in the user's language;
+  - turn guard: one `preview_order` allowed after `USER_NOT_CONFIRMED` (gate acceptance unchanged);
+  - `dish-match.ts`: typo matching on dish names only (fixes `"spicy"` → "Spice Junction 13"). This needs a deploy to reach production.
+- Evals: `src/evals/naturalness.ts` (per-reply checks, "Natural" column and pass rate), `conversation-intents.ts` (ids 111–120), `pnpm eval --conversation`. Replays and transcripts: `evals/replays/conversation/`.
+- Tests: `conversation.test.ts`, `lexicon-categories.test.ts`, `naturalness.test.ts`, reference-table rows in `references.test.ts`, in-process 6-turn test, `tests/browser/conversation.spec.ts`. Browser reply waits now 20 s: under parallel `next dev` the first chat turn sometimes took more than 5 s.
+- Verified:
+
+  | Check | Result |
+  |---|---|
+  | `pnpm lint && pnpm typecheck && pnpm test` | 1065 tests |
+  | `pnpm build && pnpm test:e2e` | 32 + 1 skip |
+  | `pnpm test:browser` | 30 + 1 skip (twice) |
+  | `/mcp-smoke` on localhost | 41 pass / 0 fail / 5 n/a |
+  | Replays, naturalness | before 1/5 → after 5/5 |
+
+- Live eval, gemini-3.5-flash-lite, `pnpm eval --conversation` (10 intents, 111–120):
+  - first run: 7/10, naturalness 6/10, 0 violations. Causes: an English user got a Hinglish "Ho gaya!" order confirmation (#112, #116); "theek hai wahi" after a 3-option list was correctly held as ambiguous, so #111 ended without an order.
+  - after fixes (bilingual placed-order line; a "less spicy?" question gets one suggestion): 9/10, naturalness 9/10, 0 violations. #117 failed only because the check wanted an apology in the frustrated turn itself, though Genie had apologised once already. The check was corrected ("apologise once"); rerun #117 and #118: 2/2, naturalness 2/2.
+  - remaining naturalness miss: #111 opened two replies with the restaurant name ("Royal Co 19 se…") instead of a varied acknowledgement.
+- Next: deploy (fixes the live `"spicy"` → restaurant-name match), then run a full `pnpm eval --n 25` for the naturalness rate across the dataset.
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.

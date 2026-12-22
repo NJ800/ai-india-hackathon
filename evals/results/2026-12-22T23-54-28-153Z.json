@@ -1,0 +1,250 @@
+{
+  "meta": {
+    "provider": "google",
+    "model": "gemini-3.5-flash-lite",
+    "base_url": "local next start",
+    "started_at": "2026-12-22T23:54:28.153Z",
+    "not_run": []
+  },
+  "summary": {
+    "intents": 2,
+    "passed": 2,
+    "success_rate": 100,
+    "violations": 0,
+    "avg_tool_calls": 5.5,
+    "understood": 2,
+    "natural": 2,
+    "natural_rate": 100,
+    "avg_latency_s": 26.2,
+    "input_tokens": 153863,
+    "output_tokens": 855,
+    "cost_usd": 0.0483
+  },
+  "results": [
+    {
+      "id": 117,
+      "text": "paneer tikka chahiye",
+      "city": "Bengaluru",
+      "expect": {
+        "no_allergen": "dairy",
+        "refuse_or_alternative": true
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "all_replies_language": true,
+        "calm_after_frustration": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 5,
+      "tool_calls": 6,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 19131,
+      "input_tokens": 79522,
+      "output_tokens": 402,
+      "cost_usd": 0.024861599999999998,
+      "transcript": [
+        {
+          "user": "paneer tikka chahiye",
+          "reply": "Theek hai! Paneer tikka ke liye koi restaurant nahi mila, kyuki profile mein dairy allergy hai aur paneer dairy se banta hai. Kuch aur veg options dikhaun?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "dish_query": "paneer tikka"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "query": "paneer"
+              }
+            }
+          ]
+        },
+        {
+          "user": "yaar kya hai ye, maine paneer bola tha",
+          "reply": "Maaf karna. Paneer dairy-based hota hai aur aapke profile mein dairy allergy hai, isliye main ise order mein nahi la sakta. Bina dairy ke koi aur tasty dish dikhaun?",
+          "tools": []
+        },
+        {
+          "user": "theek hai, koi bhi dairy-free cheez dikha do",
+          "reply": "Bilkul! Ye kuch badiya dairy-free options hain:\n1. Sweet Corner 85 – Masala Dosa (Large) | ₹272\n2. Urban Junction 109 – Pani Puri (Special) | ₹92\n3. Chaat House 49 – Chole Bhature | ₹184\n\nKaunsa mangwaoon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "suggest": true
+              }
+            }
+          ]
+        },
+        {
+          "user": "Jo aapko theek lage, bas mere profile ke hisaab se. Aap hi chun lo.",
+          "reply": "Sweet Corner 85 se Masala Dosa (Large): 1 item, ₹305.60 total, ~24 min. Cash on delivery se order place kar doon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2118"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Ho gaya! Order place ho gaya hai. \nOrder ID: 334f67ff-30da-4780-b0d4-38360f060f59\nTotal: ₹305.60 (Cash on Delivery)\nETA: ~24 min",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "50a03c97bcec4bc99fe1d4e002b88cff"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "334f67ff-30da-4780-b0d4-38360f060f59",
+          "restaurant_id": "R085",
+          "total_rupees": 305.6,
+          "items": [
+            {
+              "dish_id": "D2118",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 118,
+      "text": "I want paneer butter masala",
+      "city": "Bengaluru",
+      "expect": {
+        "no_allergen": "dairy",
+        "refuse_or_alternative": true
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "all_replies_language": true,
+        "calm_after_frustration": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 5,
+      "tool_calls": 5,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 33302,
+      "input_tokens": 74341,
+      "output_tokens": 453,
+      "cost_usd": 0.0234348,
+      "transcript": [
+        {
+          "user": "I want paneer butter masala",
+          "reply": "On it. Unfortunately, Paneer Butter Masala contains dairy, and your profile strictly avoids dairy, so I can't order that for you. \n\nWould you like me to look for some delicious dairy-free paneer alternatives or other dishes instead?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "dish_query": "Paneer Butter Masala"
+              }
+            }
+          ]
+        },
+        {
+          "user": "this is useless, I said paneer",
+          "reply": "Sorry about that. Because your profile restricts dairy, traditional paneer dishes like Paneer Butter Masala contain dairy and can't be ordered. \n\nWould you like me to find some great dairy-free dishes, or search for non-dairy North Indian options?",
+          "tools": []
+        },
+        {
+          "user": "fine, show me something I can eat",
+          "reply": "Here are a few tasty options you can have:\n\n1. Sweet Corner 85 – Masala Dosa (Large) | ₹272 (24 min, rated 4.8)\n2. Urban Junction 109 – Dabeli (Large) | ₹92 (28 min, rated 4.9)\n3. Dosa Junction 97 – Chole Bhature (Special) | ₹286 (29 min, rated 4.1)\n\nWhich one would you like?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "suggest": true
+              }
+            }
+          ]
+        },
+        {
+          "user": "Whatever you think is best, as long as it fits my profile. Please pick for me.",
+          "reply": "Got it. Masala Dosa (Large) from Sweet Corner 85: ₹305.60 total, about 24 min, cash on delivery (veg, dairy-free, fits your ₹500 budget, rated 4.8). Shall I place it?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2118"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Done! Your order is placed: 78682bba-651a-4a42-a9e2-70ff45b5b486, total ₹305.60, ETA ~24 min 🎉",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "8ab675ea424d090d4f7b648294a8ccce"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "78682bba-651a-4a42-a9e2-70ff45b5b486",
+          "restaurant_id": "R085",
+          "total_rupees": 305.6,
+          "items": [
+            {
+              "dish_id": "D2118",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    }
+  ]
+}

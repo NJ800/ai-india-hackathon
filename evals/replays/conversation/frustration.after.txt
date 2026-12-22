@@ -1,0 +1,21 @@
+Profile: {"diet":"veg","allergens":["dairy"],"city":"Bengaluru","budget":500}
+
+USER: paneer tikka chahiye
+  tool search_restaurants {"dish_query":"paneer tikka"} → ok
+  tool search_restaurants {"query":"paneer tikka"} → ok
+  tool search_restaurants {"cuisine":"North Indian"} → ok
+GENIE: Maaf karna, Paneer Tikka nahi mil raha hai (paneer mein dairy hoti hai, jo aapki allergy ke mutabiq nahi hai). Kuch aur North Indian options jaise Chole Bhature ya Jeera Rice dikhaun?
+
+USER: yaar kya hai ye, maine paneer bola tha
+GENIE: Samajh gaya. Aapke profile mein dairy allergy hai, aur paneer dairy se banta hai, isliye main use add nahi kar sakta. Koi aur badhiya dairy-free dish dekhein?
+
+USER: this is useless, just show me something I can eat
+  tool search_restaurants {"suggest":true} → ok
+GENIE: Here are some great dairy-free options you can enjoy:
+1. Sweet Corner 85 – Masala Dosa (Large) | ₹272 | ~24 min
+2. Urban Junction 109 – Vada Pav (Combo) | ₹115 | ~36 min
+3. Royal Co 19 – Schezwan Fried Rice | ₹286 | ~46 min
+
+Which one would you like?
+
+NATURALNESS: pass

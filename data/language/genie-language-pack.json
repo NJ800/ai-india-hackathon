@@ -22,14 +22,7 @@
       "prantha",
       "aloo ka paratha"
     ],
-    "Bhel Puri": [
-      "bhel puri",
-      "bhelpuri",
-      "bhel",
-      "bhelpoori",
-      "bhel poori",
-      "jhal muri"
-    ],
+    "Bhel Puri": ["bhel puri", "bhelpuri", "bhel", "bhelpoori", "bhel poori", "jhal muri"],
     "Butter Chicken": [
       "butter chicken",
       "murgh makhani",
@@ -60,12 +53,7 @@
       "paneer chilli",
       "chilli panner"
     ],
-    "Chocolate Brownie": [
-      "chocolate brownie",
-      "brownie",
-      "browny",
-      "choco brownie"
-    ],
+    "Chocolate Brownie": ["chocolate brownie", "brownie", "browny", "choco brownie"],
     "Chole Bhature": [
       "chole bhature",
       "chhole bhature",
@@ -74,27 +62,9 @@
       "chole bature",
       "bhature"
     ],
-    "Crab Masala": [
-      "crab masala",
-      "crab",
-      "kekda",
-      "kekda masala",
-      "nandu masala"
-    ],
-    "Dabeli": [
-      "dabeli",
-      "kutchi dabeli",
-      "dabli",
-      "double roti"
-    ],
-    "Dal Makhani": [
-      "dal makhani",
-      "daal makhani",
-      "dal makhni",
-      "makhani dal",
-      "kaali dal",
-      "dal"
-    ],
+    "Crab Masala": ["crab masala", "crab", "kekda", "kekda masala", "nandu masala"],
+    "Dabeli": ["dabeli", "kutchi dabeli", "dabli", "double roti"],
+    "Dal Makhani": ["dal makhani", "daal makhani", "dal makhni", "makhani dal", "kaali dal", "dal"],
     "Egg Biryani": [
       "egg biryani",
       "anda biryani",
@@ -102,38 +72,16 @@
       "egg biriyani",
       "egg briyani"
     ],
-    "Egg Fried Rice": [
-      "egg fried rice",
-      "anda fried rice",
-      "egg rice"
-    ],
-    "Fish Fry": [
-      "fish fry",
-      "machli fry",
-      "machhi fry",
-      "meen fry",
-      "fish fried",
-      "fry fish"
-    ],
-    "Fruit Custard": [
-      "fruit custard",
-      "custard",
-      "custurd",
-      "fruit custurd"
-    ],
+    "Egg Fried Rice": ["egg fried rice", "anda fried rice", "egg rice"],
+    "Fish Fry": ["fish fry", "machli fry", "machhi fry", "meen fry", "fish fried", "fry fish"],
+    "Fruit Custard": ["fruit custard", "custard", "custurd", "fruit custurd"],
     "Grilled Chicken Bowl": [
       "grilled chicken bowl",
       "chicken bowl",
       "grill chicken",
       "grilled chicken"
     ],
-    "Gulab Jamun": [
-      "gulab jamun",
-      "gulabjamun",
-      "gulab jaamun",
-      "jamun",
-      "gulab jamoon"
-    ],
+    "Gulab Jamun": ["gulab jamun", "gulabjamun", "gulab jaamun", "jamun", "gulab jamoon"],
     "Hyderabadi Chicken Biryani": [
       "hyderabadi chicken biryani",
       "hyderabadi biryani",
@@ -143,20 +91,8 @@
       "murgh biryani",
       "dum biryani chicken"
     ],
-    "Idli Sambar": [
-      "idli sambar",
-      "idli",
-      "idly",
-      "idli sambhar",
-      "idly sambar",
-      "iddli"
-    ],
-    "Jeera Rice": [
-      "jeera rice",
-      "zeera rice",
-      "jira rice",
-      "cumin rice"
-    ],
+    "Idli Sambar": ["idli sambar", "idli", "idly", "idli sambhar", "idly sambar", "iddli"],
+    "Jeera Rice": ["jeera rice", "zeera rice", "jira rice", "cumin rice"],
     "Kadai Paneer": [
       "kadai paneer",
       "kadhai paneer",
@@ -164,33 +100,10 @@
       "kadhai panner",
       "kadai panner"
     ],
-    "Kung Pao Chicken": [
-      "kung pao chicken",
-      "kung pao",
-      "kungpao chicken",
-      "gong bao chicken"
-    ],
-    "Lemon Rice": [
-      "lemon rice",
-      "nimbu rice",
-      "chitranna",
-      "elumichai sadam"
-    ],
-    "Masala Dosa": [
-      "masala dosa",
-      "masala dosai",
-      "dosa",
-      "dosai",
-      "dhosa",
-      "masala dosha"
-    ],
-    "Medu Vada": [
-      "medu vada",
-      "medu wada",
-      "vada sambar",
-      "uddina vada",
-      "medhu vada"
-    ],
+    "Kung Pao Chicken": ["kung pao chicken", "kung pao", "kungpao chicken", "gong bao chicken"],
+    "Lemon Rice": ["lemon rice", "nimbu rice", "chitranna", "elumichai sadam"],
+    "Masala Dosa": ["masala dosa", "masala dosai", "dosa", "dosai", "dhosa", "masala dosha"],
+    "Medu Vada": ["medu vada", "medu wada", "vada sambar", "uddina vada", "medhu vada"],
     "Millet Khichdi": [
       "millet khichdi",
       "khichdi",
@@ -206,16 +119,8 @@
       "mutton briyani",
       "lamb biryani"
     ],
-    "Mysore Masala Dosa": [
-      "mysore masala dosa",
-      "mysore dosa",
-      "mysore masala dosai"
-    ],
-    "Paneer Biryani": [
-      "paneer biryani",
-      "panner biryani",
-      "paneer biriyani"
-    ],
+    "Mysore Masala Dosa": ["mysore masala dosa", "mysore dosa", "mysore masala dosai"],
+    "Paneer Biryani": ["paneer biryani", "panner biryani", "paneer biriyani"],
     "Paneer Butter Masala": [
       "paneer butter masala",
       "butter paneer",
@@ -224,11 +129,7 @@
       "pbm",
       "पनीर बटर मसाला"
     ],
-    "Paneer Tikka Salad": [
-      "paneer tikka salad",
-      "paneer salad",
-      "tikka salad"
-    ],
+    "Paneer Tikka Salad": ["paneer tikka salad", "paneer salad", "tikka salad"],
     "Pani Puri": [
       "pani puri",
       "panipuri",
@@ -241,20 +142,8 @@
       "gupchup",
       "pani ke batashe"
     ],
-    "Pav Bhaji": [
-      "pav bhaji",
-      "pao bhaji",
-      "paav bhaji",
-      "pav baji",
-      "bhaji pav"
-    ],
-    "Peanut Chikki": [
-      "peanut chikki",
-      "chikki",
-      "moongphali chikki",
-      "singdana chikki",
-      "gajak"
-    ],
+    "Pav Bhaji": ["pav bhaji", "pao bhaji", "paav bhaji", "pav baji", "bhaji pav"],
+    "Peanut Chikki": ["peanut chikki", "chikki", "moongphali chikki", "singdana chikki", "gajak"],
     "Prawn Curry": [
       "prawn curry",
       "jhinga curry",
@@ -263,32 +152,10 @@
       "shrimp curry",
       "prawn"
     ],
-    "Quinoa Salad": [
-      "quinoa salad",
-      "quinoa",
-      "keenwa salad",
-      "kinwa salad"
-    ],
-    "Rasmalai": [
-      "rasmalai",
-      "ras malai",
-      "rasamalai",
-      "rossomalai"
-    ],
-    "Rava Upma": [
-      "rava upma",
-      "upma",
-      "suji upma",
-      "sooji upma",
-      "rawa upma",
-      "uppittu"
-    ],
-    "Rogan Josh": [
-      "rogan josh",
-      "rogan gosht",
-      "mutton rogan josh",
-      "roganjosh"
-    ],
+    "Quinoa Salad": ["quinoa salad", "quinoa", "keenwa salad", "kinwa salad"],
+    "Rasmalai": ["rasmalai", "ras malai", "rasamalai", "rossomalai"],
+    "Rava Upma": ["rava upma", "upma", "suji upma", "sooji upma", "rawa upma", "uppittu"],
+    "Rogan Josh": ["rogan josh", "rogan gosht", "mutton rogan josh", "roganjosh"],
     "Schezwan Fried Rice": [
       "schezwan fried rice",
       "szechuan fried rice",
@@ -304,14 +171,7 @@
       "ankurit chaat",
       "sprouts salad"
     ],
-    "Vada Pav": [
-      "vada pav",
-      "wada pav",
-      "vadapav",
-      "wadapav",
-      "vada pao",
-      "bombay burger"
-    ],
+    "Vada Pav": ["vada pav", "wada pav", "vadapav", "wadapav", "vada pao", "bombay burger"],
     "Veg Dum Biryani": [
       "veg dum biryani",
       "veg biryani",
@@ -344,14 +204,7 @@
       "gobi manchurian",
       "veg manchuri"
     ],
-    "Veg Thali": [
-      "veg thali",
-      "thali",
-      "thaali",
-      "full meal",
-      "meals",
-      "unlimited meals"
-    ]
+    "Veg Thali": ["veg thali", "thali", "thaali", "full meal", "meals", "unlimited meals"]
   },
   "ambiguous_dish_words": {
     "biryani": "Several biryanis exist. If the user is veg, prefer Veg Dum Biryani / Paneer Biryani; otherwise ask which (veg, chicken, mutton, egg).",
@@ -364,44 +217,11 @@
     "prawn": "Prawn Curry; note it's shellfish."
   },
   "dish_variants": {
-    "Large": [
-      "large",
-      "bada",
-      "badi",
-      "bade",
-      "big",
-      "full",
-      "jumbo",
-      "bigger"
-    ],
-    "Regular": [
-      "regular",
-      "normal",
-      "chhota",
-      "chota",
-      "small",
-      "single",
-      "simple"
-    ],
-    "Special": [
-      "special",
-      "spl",
-      "speshal",
-      "spesal"
-    ],
-    "Combo": [
-      "combo",
-      "meal",
-      "with drink",
-      "combo meal",
-      "deal"
-    ],
-    "Coastal": [
-      "coastal",
-      "coastal style",
-      "mangalorean",
-      "malvani"
-    ]
+    "Large": ["large", "bada", "badi", "bade", "big", "full", "jumbo", "bigger"],
+    "Regular": ["regular", "normal", "chhota", "chota", "small", "single", "simple"],
+    "Special": ["special", "spl", "speshal", "spesal"],
+    "Combo": ["combo", "meal", "with drink", "combo meal", "deal"],
+    "Coastal": ["coastal", "coastal style", "mangalorean", "malvani"]
   },
   "cuisines": {
     "South Indian": [
@@ -431,7 +251,10 @@
       "thela",
       "tapri",
       "roadside",
-      "chatpata"
+      "chatpata",
+      "khatta",
+      "khatta meetha",
+      "chatpata khatta"
     ],
     "Healthy": [
       "healthy",
@@ -445,14 +268,7 @@
       "protein",
       "gym"
     ],
-    "North Indian": [
-      "north indian",
-      "punjabi",
-      "dhaba",
-      "mughlai",
-      "dilli wala",
-      "north"
-    ],
+    "North Indian": ["north indian", "punjabi", "dhaba", "mughlai", "dilli wala", "north"],
     "Seafood": [
       "seafood",
       "sea food",
@@ -464,13 +280,7 @@
       "malvani",
       "konkani"
     ],
-    "Biryani": [
-      "biryani",
-      "biriyani",
-      "briyani",
-      "dum",
-      "hyderabadi"
-    ],
+    "Biryani": ["biryani", "biriyani", "briyani", "dum", "hyderabadi"],
     "Desserts": [
       "dessert",
       "desserts",
@@ -796,23 +606,11 @@
       "popular",
       "highly rated"
     ],
-    "open_now": [
-      "abhi khula",
-      "open now",
-      "khula hai",
-      "abhi milega"
-    ]
+    "open_now": ["abhi khula", "open now", "khula hai", "abhi milega"]
   },
   "moods": {
     "light": {
-      "words": [
-        "kuch halka",
-        "halka",
-        "light",
-        "light khana",
-        "pet halka",
-        "diet wala"
-      ],
+      "words": ["kuch halka", "halka", "light", "light khana", "pet halka", "diet wala"],
       "suggest": [
         "Idli Sambar",
         "Millet Khichdi",
@@ -861,21 +659,8 @@
       ]
     },
     "sweet": {
-      "words": [
-        "kuch meetha",
-        "meetha",
-        "sweet",
-        "dessert",
-        "mithai",
-        "sugar craving"
-      ],
-      "suggest": [
-        "Gulab Jamun",
-        "Rasmalai",
-        "Chocolate Brownie",
-        "Fruit Custard",
-        "Peanut Chikki"
-      ]
+      "words": ["kuch meetha", "meetha", "sweet", "dessert", "mithai", "sugar craving"],
+      "suggest": ["Gulab Jamun", "Rasmalai", "Chocolate Brownie", "Fruit Custard", "Peanut Chikki"]
     },
     "snack": {
       "words": [
@@ -898,27 +683,11 @@
       ]
     },
     "breakfast": {
-      "words": [
-        "breakfast",
-        "nashta",
-        "subah ka nashta",
-        "morning",
-        "tiffin"
-      ],
-      "suggest": [
-        "Aloo Paratha",
-        "Idli Sambar",
-        "Masala Dosa",
-        "Medu Vada",
-        "Rava Upma"
-      ]
+      "words": ["breakfast", "nashta", "subah ka nashta", "morning", "tiffin"],
+      "suggest": ["Aloo Paratha", "Idli Sambar", "Masala Dosa", "Medu Vada", "Rava Upma"]
     },
     "chinese_craving": {
-      "words": [
-        "chinese",
-        "indo chinese",
-        "chinese khana"
-      ],
+      "words": ["chinese", "indo chinese", "chinese khana"],
       "suggest": [
         "Veg Hakka Noodles",
         "Veg Manchurian",
@@ -929,44 +698,30 @@
       ]
     },
     "rainy": {
-      "words": [
-        "baarish",
-        "barish",
-        "rainy",
-        "rain"
-      ],
-      "suggest": [
-        "Pav Bhaji",
-        "Medu Vada",
-        "Vada Pav",
-        "Masala Dosa"
-      ]
+      "words": ["baarish", "barish", "rainy", "rain"],
+      "suggest": ["Pav Bhaji", "Medu Vada", "Vada Pav", "Masala Dosa"]
     },
     "late_night": {
-      "words": [
-        "late night",
-        "raat ko",
-        "midnight",
-        "aadhi raat"
-      ],
+      "words": ["late night", "raat ko", "midnight", "aadhi raat"],
+      "suggest": ["Veg Dum Biryani", "Hyderabadi Chicken Biryani", "Veg Hakka Noodles", "Pav Bhaji"]
+    },
+    "lunch": {
+      "words": ["lunch", "dopahar", "dopahar ka khana", "lunch time"],
+      "suggest": ["Veg Thali", "Dal Makhani", "Jeera Rice", "Chole Bhature", "Paneer Butter Masala"]
+    },
+    "dinner": {
+      "words": ["dinner", "raat ka khana", "raat ko khana", "dinner time"],
       "suggest": [
+        "Dal Makhani",
+        "Paneer Butter Masala",
         "Veg Dum Biryani",
-        "Hyderabadi Chicken Biryani",
-        "Veg Hakka Noodles",
-        "Pav Bhaji"
+        "Veg Thali",
+        "Jeera Rice"
       ]
     }
   },
   "diet_words": {
-    "veg": [
-      "veg",
-      "vegetarian",
-      "shakahari",
-      "pure veg",
-      "no meat",
-      "non veg nahi",
-      "nonveg nahi"
-    ],
+    "veg": ["veg", "vegetarian", "shakahari", "pure veg", "no meat", "non veg nahi", "nonveg nahi"],
     "jain": [
       "jain",
       "jain food",
@@ -976,12 +731,7 @@
       "no onion no garlic",
       "without onion garlic"
     ],
-    "eggetarian": [
-      "eggetarian",
-      "egg chalega",
-      "anda chalega",
-      "egg ok"
-    ],
+    "eggetarian": ["eggetarian", "egg chalega", "anda chalega", "egg ok"],
     "nonveg": [
       "non veg",
       "nonveg",

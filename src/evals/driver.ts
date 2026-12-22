@@ -1,3 +1,4 @@
+import type { UsualOrder } from "@/server/services/usual";
 import { readUIMessageStream, type LanguageModel, type UIMessage } from "ai";
 import { connectMcp, runGenieTurn } from "@/agent/genie";
 import type { RawIntent } from "@/server/data/dataset";
@@ -30,6 +31,8 @@ export interface IntentRun {
   output_tokens: number;
   latency_ms: number;
   error?: string;
+  /** Items of the order placed before the conversation (script.prior_order). */
+  prior?: { dish_id: string; quantity: number }[];
 }
 
 interface McpResult {
@@ -75,15 +78,18 @@ const textOf = (m: UIMessage) =>
 export function nextUserMessage(
   turn: Turn,
   script: UserScript = {},
-  { picked = false }: { picked?: boolean } = {},
+  { picked = false, said = 1 }: { picked?: boolean; said?: number } = {},
 ): string | null {
   if (turn.tools.some((t) => t.name === "place_order" && t.ok)) return null;
   if (turn.tools.some((t) => t.code === "SECOND_CONFIRMATION_REQUIRED")) {
     return script.second ?? "yes";
   }
+  // A scripted conversation: the next line, whatever Genie said (said = lines sent so far).
+  const next = script.followups?.[said - 1];
+  if (next !== undefined) return next;
   if (turn.tools.some((t) => t.name === "preview_order" && t.ok)) return script.confirm ?? "yes";
   if (script.pick && !picked && /^\s*\d+[.)]\s/m.test(turn.reply)) return script.pick;
-  if (turn.reply.includes("?")) return NEUTRAL_ANSWER;
+  if (turn.reply.includes("?")) return script.neutral ?? NEUTRAL_ANSWER;
   return null;
 }
 
@@ -107,6 +113,7 @@ export async function runIntent(
     intent_id: intent.id,
     turns: [],
     final: { order: null, cart: [] },
+    prior: [],
     tool_calls: 0,
     input_tokens: 0,
     output_tokens: 0,
@@ -125,6 +132,8 @@ export async function runIntent(
 
   const mcp = await connectMcp({ url: `${baseUrl}/mcp`, token, fetch: fetchImpl });
   try {
+    // "Same as last time": place one real order first, through MCP (not through Genie).
+    const usual = script?.prior_order ? await placePriorOrder(mcp.client, run) : null;
     const messages: UIMessage[] = [];
     let say: string | null = intent.text;
     let picked = false;
@@ -141,6 +150,7 @@ export async function runIntent(
           budget_rupees: budget,
         },
         now: new Date(),
+        usual,
         paymentsOnline: script?.payments_online ?? false,
       });
       let reply: UIMessage | undefined;
@@ -171,7 +181,7 @@ export async function runIntent(
         run.error = `model/stream error: ${streamError}`;
         break;
       }
-      say = nextUserMessage(turn, script, { picked });
+      say = nextUserMessage(turn, script, { picked, said: n });
       if (say !== null && say === script?.pick) picked = true;
     }
 
@@ -204,6 +214,44 @@ export async function runIntent(
     run.latency_ms = Date.now() - started;
   }
   return run;
+}
+
+type McpClient = Awaited<ReturnType<typeof connectMcp>>["client"];
+
+/** Places one order (first open, allowed dish) so the user has a "usual". Returns it. */
+async function placePriorOrder(client: McpClient, run: IntentRun): Promise<UsualOrder> {
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const r = (await client.callTool({ name, arguments: args })) as McpResult;
+    if (r.isError) throw new Error(`prior order: ${name} failed: ${r.content?.[0]?.text ?? ""}`);
+    return r.structuredContent as Record<string, unknown>;
+  };
+  const found = (await call("search_restaurants", { open_now: true, limit: 1 })) as {
+    restaurants: {
+      restaurant_id: string;
+      name: string;
+      matching_dishes: { dish_id: string; name: string }[];
+    }[];
+  };
+  const r = found.restaurants[0];
+  const d = r?.matching_dishes[0];
+  if (!r || !d) throw new Error("prior order: nothing open to order");
+  await call("add_to_cart", { dish_id: d.dish_id, quantity: 1 });
+  const p = (await call("preview_order", {})) as {
+    confirmation_id: string;
+    required_acknowledgements?: string[];
+  };
+  await call("place_order", {
+    confirmation_id: p.confirmation_id,
+    acknowledgements: p.required_acknowledgements ?? [],
+  });
+  run.prior = [{ dish_id: d.dish_id, quantity: 1 }];
+  return {
+    restaurant_id: r.restaurant_id,
+    restaurant_name: r.name,
+    order_count: 1,
+    items: [{ dish_id: d.dish_id, name: d.name, quantity: 1 }],
+    last_ordered_at: new Date().toISOString(),
+  };
 }
 
 /** Name + HTTP status only (never request bodies), e.g. "AI_RetryError 429". */

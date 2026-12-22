@@ -48,6 +48,14 @@ describe("systemPrompt", () => {
     expect(p).toMatch(/CART_RESTAURANT_CONFLICT.*only after the user agrees/s);
     expect(p).toMatch(/what should I eat\?.*suggest: true/s);
     expect(p).toMatch(/`why` field/);
+    // Brief 2: honest, not human; short; mirrors the user; safety stays plain.
+    expect(p).toMatch(/You are Twiggy's AI assistant, not a person/);
+    expect(p).toMatch(/Never claim to be human/);
+    expect(p).toMatch(/1–3 short sentences, plus at most 3 numbered options/);
+    expect(p).toMatch(/Never in warnings, errors, allergen or diet blocks/);
+    expect(p).toMatch(/Friendliness never softens safety/);
+    // Six short few-shot exchanges.
+    expect(p.match(/^User: /gm)).toHaveLength(6);
   });
 
   it("mentions the usual only when there is one", () => {
@@ -75,6 +83,10 @@ describe("systemPrompt", () => {
     expect(hi).toContain("COD se order place karoon?");
     expect(hi).not.toContain("Reply in English.");
     expect(systemPrompt({ profile, now: NOW })).toContain("Reply in English.");
+    // English users get English openers and questions, not the Hinglish examples (seen live).
+    expect(systemPrompt({ profile, now: NOW })).toMatch(
+      /English only, including the opener and the question/,
+    );
     expect(systemPrompt({ profile, now: NOW, language: "hindi" })).toContain("Devanagari");
   });
 

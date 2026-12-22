@@ -73,7 +73,8 @@ test("host shares a link; a guest joins and adds within their allergy; host plac
   await page.getByRole("button", { name: "Review order" }).click();
   await expect(page.getByTestId("group-preview")).toContainText("3× Idli Sambar");
   await page.getByRole("button", { name: /^Place order/ }).click();
-  await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
+  // Placing compiles /orders/[id] on first use under next dev: allow for it.
+  await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/, { timeout: 20_000 });
 
   await expect(guest.getByTestId("group-status")).toHaveText("Ordered", { timeout: 10_000 });
   await guestCtx.close();

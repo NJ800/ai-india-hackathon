@@ -115,8 +115,9 @@ export function matchDish(query: string[], dishName: string, context = ""): Dish
     }
   }
 
-  // A typo of the dish name's own words: "biryni", "panner tikka".
-  const nameWords = searchWords(`${name} ${context}`);
+  // A typo of the dish name's own words: "biryni", "panner tikka". Never of the
+  // restaurant name or cuisine: "spicy" must not find "Spice Junction" (seen live).
+  const nameWords = searchWords(name);
   const typo = query.filter((w) => !hay.includes(w));
   if (typo.every((w) => nameWords.some((n) => nearWord(w, n)))) {
     return { rank: "fuzzy", matched_alias: typo.join(" ") };

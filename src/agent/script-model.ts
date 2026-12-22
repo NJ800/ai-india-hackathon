@@ -93,6 +93,22 @@ function naturalReply(prompt: Prompt, toolName: string, output: unknown): string
       hinglish ? "In mein se kaunsa add karoon?" : "Which one should I add?"
     }`;
   }
+  if (toolName === "get_menu") {
+    const d = (
+      (
+        data as {
+          dishes?: { name: string; price_rupees: number; spice_level: number; allowed: boolean }[];
+        }
+      ).dishes ?? []
+    ).find((x) => x.allowed);
+    if (!d)
+      return hinglish
+        ? "Yahan kam teekha kuch nahi mila. Kuch aur dikhaun?"
+        : "Nothing milder here. Shall I look elsewhere?";
+    return hinglish
+      ? `Haan, ${d.name} (spice ${d.spice_level}/5) hai, ₹${d.price_rupees}. Wahi le loon?`
+      : `Yes: ${d.name} (spice ${d.spice_level}/5), ₹${d.price_rupees}. Swap to that?`;
+  }
   if (toolName === "preview_order") {
     const p = data as PreviewOut;
     if (!p.restaurant || p.total_rupees === undefined) return null;
@@ -150,11 +166,25 @@ function systemText(prompt: Prompt): string {
 }
 
 /** Commands derived from natural language, for the Hinglish regression path. */
+const sys0 = (prompt: Prompt) => systemText(prompt);
+
 function naturalCommands(prompt: Prompt, text: string): string[] | null {
   const picked = /picked option \d+ from your last list: .*?\(dish_id (\S+)\)/.exec(
     systemText(prompt),
   )?.[1];
   if (picked) return [`add ${picked}`, "preview"];
+  // Context references resolved in code (context.ts): follow the note exactly.
+  const swap = /Swap: set .*? \(dish_id (\S+)\) to 0 and add .*? with quantity (\d+)/.exec(
+    sys0(prompt),
+  );
+  const that = /"That" = .*? \(dish_id (\S+)\)/.exec(sys0(prompt));
+  if (swap && that) return [`set ${swap[1]} 0`, `add ${swap[2]} ${that[1]}`, "preview"];
+  const qty = /Quantity change: set .*? \(dish_id (\S+)\) to (\d+) with update_cart_item/.exec(
+    sys0(prompt),
+  );
+  if (qty) return [`set ${qty[1]} ${qty[2]}`, "preview"];
+  const mild = /less spicy than .*?\(get_menu (\S+)\) with spice_max (\d+)/.exec(sys0(prompt));
+  if (mild) return [`menu-mild ${mild[1]} ${mild[2]}`];
   if (/only \d+ options\. Don't guess/.test(systemText(prompt))) return ["ask-which"];
   // Limits and understanding come from code notes (limits.ts, understand.ts).
   const sys = systemText(prompt);
@@ -191,6 +221,12 @@ function decide(prompt: Prompt, text: string): Call | string {
   if (c === "preview") return { toolName: "preview_order", input: {} };
   if (c === "spicy") {
     return { toolName: "search_restaurants", input: { spice_min: 3, open_now: true, limit: 5 } };
+  }
+  if (c === "menu-mild") {
+    return {
+      toolName: "get_menu",
+      input: { restaurant_id: rest[0] ?? "", spice_max: Number(rest[1]) },
+    };
   }
   if (c === "browse") {
     return { toolName: "search_restaurants", input: { open_now: true, limit: 5 } };
