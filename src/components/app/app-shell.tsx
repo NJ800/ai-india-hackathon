@@ -179,9 +179,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>
             Twiggy · a hackathon demo. Prices include ₹20 delivery and 5% GST at checkout.
           </span>
-          <Link href="/credits" className="underline underline-offset-2 hover:text-foreground">
-            Photo credits
-          </Link>
+          <span className="flex gap-4">
+            <Link href="/evals" className="underline underline-offset-2 hover:text-foreground">
+              How Genie scores
+            </Link>
+            <Link href="/credits" className="underline underline-offset-2 hover:text-foreground">
+              Photo credits
+            </Link>
+          </span>
         </div>
       </footer>
     </div>

@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Newsreader } from "next/font/google";
+import { ServiceWorkerRegister } from "@/components/app/sw-register";
 import { ThemeProvider } from "@/components/app/theme";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -11,6 +12,16 @@ const display = Newsreader({ subsets: ["latin"], variable: "--font-display" });
 export const metadata: Metadata = {
   title: "Twiggy",
   description: "Food ordering with Genie, Twiggy's ordering assistant",
+  applicationName: "Twiggy",
+  appleWebApp: { capable: true, title: "Twiggy", statusBarStyle: "default" },
+  icons: { apple: "/icons/192" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#C2410C" },
+    { media: "(prefers-color-scheme: dark)", color: "#1C1917" },
+  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -20,6 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ThemeProvider>
           {children}
           <Toaster position="bottom-center" />
+          <ServiceWorkerRegister />
         </ThemeProvider>
       </body>
     </html>

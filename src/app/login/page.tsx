@@ -73,6 +73,10 @@ export default function LoginPage() {
           </div>
           <p className="mt-8 text-xs text-muted-foreground">
             Photos are illustrative.{" "}
+            <Link href="/evals" className="underline underline-offset-2 hover:text-foreground">
+              How Genie scores
+            </Link>
+            {" · "}
             <Link href="/credits" className="underline underline-offset-2 hover:text-foreground">
               Photo credits
             </Link>

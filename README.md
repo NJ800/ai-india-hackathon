@@ -104,6 +104,11 @@ Restaurant descriptions are untrusted, so they only appear as `untrusted_descrip
 
 Search and menu dishes also have a `why` line, written by the server from facts only (diet, allergens avoided, limits met, budget, speed, rating). Blocked dishes never get one.
 
+## Install and evals page
+
+- Twiggy is installable (manifest + icons). When the network is down, page loads show an offline page. Nothing else is cached: menus, carts and orders always come from the server.
+- [/evals](https://twiggy-genie-silk.vercel.app/evals) is public. It shows the latest full and Hinglish eval runs (per-request checks and transcripts) and every committed run.
+
 ## Resources and prompts
 
 All of them read the token user's own data. None of them can place an order.

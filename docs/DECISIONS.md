@@ -379,3 +379,11 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - Price arguments mean the FINAL total, like in Genie. The prompt turns that into the per-dish `max_price` ((N − 20) / 1.05, split across people), because agents often get this wrong.
 - Prompt arguments are strings in MCP, so they are validated with regexes (e.g. 2–5 digit rupees, 1–20 people). Bad values are rejected by the SDK. `cuisine` has autocomplete.
 - Tested with the SDK client (list, read, isolation between users, prompt text, bad arguments) and with MCP Inspector CLI against localhost.
+
+## Phase 8 B6: Installable app and a public /evals page
+
+- `app/manifest.ts` (standalone, saffron theme, shortcuts to Genie and orders). Icons are drawn by `next/og` at build time (`/icons/192`, `/icons/512`, `/icons/maskable`), so there are no binary files to keep in sync with the brand.
+- `public/sw.js` is deliberately small: page loads go to the network first, and if that fails a cached `/offline` page is shown. It caches nothing else: no API responses, MCP calls, menus, carts or orders. They are per-user and must be fresh, and a cached price or cart could mislead an order. It's registered in production builds only, so dev and HMR are unaffected.
+- I didn't use Next's experimental `useOffline`: it needs Cache Components and Partial Prefetching across the app, which is too large a change for this phase.
+- `/evals` is public and static, built from the committed `evals/results/*.json` at build time (the reads are marked `turbopackIgnore`, so nothing is traced into a function). It shows the latest complete full run and the latest Hinglish run with per-request checks and transcripts, plus every run ever committed, including failed ones and those cut short by the model quota. Files that don't parse are skipped.
+- Tested: manifest, icons and the offline page on the dev server. The offline test runs only against a production build (`BASE_URL`), and was run against a local `next start`.
