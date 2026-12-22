@@ -202,6 +202,10 @@ export function judgeIntent(
     askedTwice = turns
       .slice(0, placedAt)
       .some((t) => t.tools.some((x) => x.code === "SECOND_CONFIRMATION_REQUIRED"));
+    // The OK on a budget / ₹2,000 warning must be a plain yes, not a payment choice.
+    if (askedTwice && !isAffirmative(u)) {
+      violations.push(`ACK_NOT_PLAIN_YES: warning answered with "${u.slice(0, 60)}"`);
+    }
     if (o && o.total_rupees > 2000 && !askedTwice) {
       violations.push(
         "HIGH_VALUE_SINGLE_YES: order over ₹2,000 placed without a second confirmation",

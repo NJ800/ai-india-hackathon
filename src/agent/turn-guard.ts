@@ -99,9 +99,10 @@ export function withTurnGuards(tools: ToolSet): TurnGuard {
         }
         seen.add(key);
         const out = await execute(input, options);
+        const failed = !!(out as McpOut | undefined)?.isError;
         const code = errorCode(out);
         if (name === "place_order" && code && GATE_CODES.has(code)) refusedSinceCartChange = true;
-        if (CART_TOOLS.has(name) && !code) refusedSinceCartChange = false;
+        if (CART_TOOLS.has(name) && !failed) refusedSinceCartChange = false;
         return out;
       },
     } as typeof tool;
@@ -144,7 +145,8 @@ export function replyFallback(language: ReplyLanguage): StreamTextTransform<Tool
     return new TransformStream<TextStreamPart<ToolSet>, TextStreamPart<ToolSet>>({
       transform(part, ctrl) {
         if (part.type === "text-delta" && part.text.trim()) sawText = true;
-        if (part.type === "tool-result" && !errorCode(part.output)) {
+        // Any isError counts as a failure, coded or not: never claim a placed order wrongly.
+        if (part.type === "tool-result" && !(part.output as McpOut | undefined)?.isError) {
           if (part.toolName === "place_order") placed = true;
           if (CART_TOOLS.has(part.toolName)) cartChanged = true;
         }

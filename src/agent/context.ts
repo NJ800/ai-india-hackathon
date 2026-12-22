@@ -1,4 +1,6 @@
 import type { UIMessage } from "ai";
+import { isAffirmative } from "./affirm";
+import { parsePaymentChoice } from "./payment-choice";
 
 /**
  * Deterministic reference resolution against conversation state (not model text
@@ -134,6 +136,7 @@ interface Named {
   dish_id?: string;
   restaurant_id?: string;
   name?: string;
+  price_rupees?: number;
 }
 interface SearchLike {
   restaurants?: (Named & { matching_dishes?: Named[] })[];
@@ -163,6 +166,7 @@ function knownDishes(messages: readonly UIMessage[]) {
     dishName: string;
     restaurantId?: string;
     restaurantName?: string;
+    price?: number;
   }[] = [];
   for (const m of messages) {
     for (const d of toolOutputs(m)) {
@@ -171,9 +175,10 @@ function knownDishes(messages: readonly UIMessage[]) {
           if (md.dish_id && md.name) {
             dishes.push({
               dishId: md.dish_id,
-              dishName: md.name,
+              dishName: cleanName(md.name),
+              price: md.price_rupees,
               restaurantId: r.restaurant_id,
-              restaurantName: r.name,
+              restaurantName: r.name ? cleanName(r.name) : undefined,
             });
           }
         }
@@ -182,9 +187,10 @@ function knownDishes(messages: readonly UIMessage[]) {
         if (md.dish_id && md.name) {
           dishes.push({
             dishId: md.dish_id,
-            dishName: md.name,
+            dishName: cleanName(md.name),
+            price: md.price_rupees,
             restaurantId: d.restaurant?.restaurant_id,
-            restaurantName: d.restaurant?.name ?? undefined,
+            restaurantName: d.restaurant?.name ? cleanName(d.restaurant.name) : undefined,
           });
         }
       }
@@ -192,6 +198,25 @@ function knownDishes(messages: readonly UIMessage[]) {
   }
   return dishes;
 }
+
+/**
+ * Names go into system notes: keep them to plain menu characters and a sane
+ * length, so a name can never carry instructions or break the note's format.
+ */
+export function cleanName(name: string): string {
+  return name
+    .replace(/[^\p{L}\p{N} ()&'.,/+-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Whole-phrase match: "spice house 9" must not match inside "spice house 94". */
+const mentions = (line: string, name: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(name.toLowerCase())}(?![\\p{L}\\p{N}])`, "u").test(
+    line,
+  );
 
 const textOf = (m: UIMessage) =>
   m.parts
@@ -216,18 +241,41 @@ export function offeredOptions(messages: readonly UIMessage[]): {
       .map((l) => /^\s*(?:\*\*)?(\d{1,2})[.)]\s+(.+)$/.exec(l))
       .filter((x): x is RegExpExecArray => x !== null);
     if (lines.length === 0) continue;
-    const dishes = knownDishes(messages.slice(0, i + 1));
+    // Only the tool results of the turn that produced this list: an older search
+    // may have shown the same dish name at another restaurant.
+    let from = i;
+    while (from > 0 && messages[from - 1]!.role !== "user") from--;
+    const dishes = knownDishes(messages.slice(from, i + 1));
     const options: OfferedOption[] = [];
     for (const [, num, rest] of lines) {
       const line = rest!.toLowerCase();
-      const candidates = dishes.filter((d) => line.includes(d.dishName.toLowerCase()));
-      const best = candidates.sort(
-        (a, b) =>
-          Number(!!b.restaurantName && line.includes(b.restaurantName.toLowerCase())) -
-            Number(!!a.restaurantName && line.includes(a.restaurantName.toLowerCase())) ||
-          b.dishName.length - a.dishName.length,
-      )[0];
-      if (best) options.push({ n: Number(num), ...best });
+      const score = (d: (typeof dishes)[number]) =>
+        (d.restaurantName && mentions(line, d.restaurantName) ? 1000 : 0) +
+        // Same name twice on one menu (different sizes): the price on the line decides.
+        (d.price !== undefined && new RegExp(`₹\\s?${d.price}(?!\\d)`).test(line) ? 500 : 0) +
+        d.dishName.length;
+      const scored = dishes
+        .filter((d) => mentions(line, d.dishName))
+        .map((d) => ({ d, s: score(d) }))
+        .sort((a, b) => b.s - a.s);
+      const top = scored[0];
+      if (!top) continue;
+      // Two different dishes fit the line equally well: no note, the model asks.
+      // (Two rows identical in name, restaurant and price are the same thing to the
+      // user: the first one, as the tool listed it, is what they saw.)
+      const tie = scored.some(
+        (x) =>
+          x.s === top.s &&
+          x.d.dishId !== top.d.dishId &&
+          (x.d.dishName !== top.d.dishName ||
+            x.d.restaurantId !== top.d.restaurantId ||
+            x.d.price !== top.d.price),
+      );
+      if (!tie) {
+        const { price: _price, ...option } = top.d;
+        void _price;
+        options.push({ n: Number(num), ...option });
+      }
     }
     return { count: lines.length, options };
   }
@@ -258,4 +306,483 @@ export function pickNote(p: Pick): string {
     ? ` at ${o.restaurantName}${o.restaurantId ? ` (${o.restaurantId})` : ""}`
     : "";
   return `The user picked option ${o.n} from your last list: ${o.dishName} (dish_id ${o.dishId})${where}. Use exactly this dish.`;
+}
+
+// ---------------------------------------------------------------------------
+// Conversation state + references (brief 2). Everything here is derived from
+// tool results and Genie's own words, never from dataset free text, and only
+// ever produces notes: the tools, the gate and the server still decide.
+// ---------------------------------------------------------------------------
+
+export interface DishFact {
+  dishId: string;
+  name: string;
+  restaurantId?: string;
+  restaurantName?: string;
+  price?: number;
+  spice?: number;
+}
+export interface CartLine extends DishFact {
+  quantity: number;
+}
+export interface OfferedList {
+  /** Index of the assistant message that showed it. */
+  at: number;
+  count: number;
+  options: OfferedOption[];
+  lines: string[];
+}
+export interface ConversationState {
+  cart: { restaurantId?: string; restaurantName?: string; items: CartLine[] } | null;
+  /** The cart dish the user touched last (add / update), if still in the cart. */
+  lastDish: CartLine | null;
+  preview: { total: number; items: string } | null;
+  lists: OfferedList[];
+  lastFilters: Record<string, unknown> | null;
+  shownDishIds: string[];
+  dishes: Map<string, DishFact>;
+}
+
+interface ToolLike {
+  toolName: string;
+  input?: Record<string, unknown>;
+  output?: { isError?: boolean; structuredContent?: unknown };
+  state?: string;
+}
+
+function toolsOf(m: UIMessage): ToolLike[] {
+  return m.parts
+    .filter((p) => p.type === "dynamic-tool" || p.type.startsWith("tool-"))
+    .map((p) => {
+      const t = p as unknown as ToolLike & { type: string };
+      return { ...t, toolName: t.toolName ?? t.type.slice(5) };
+    });
+}
+const okData = <T>(t: ToolLike): T | null =>
+  t.state === "output-available" && t.output && !t.output.isError
+    ? ((t.output.structuredContent as T) ?? null)
+    : null;
+
+interface DishOut {
+  dish_id?: string;
+  name?: string;
+  price_rupees?: number;
+  unit_price_rupees?: number;
+  spice_level?: number;
+  quantity?: number;
+}
+
+const NUMBERED = /^\s*(?:\*\*)?(\d{1,2})[.)]\s+(.+)$/;
+
+export function conversationState(messages: readonly UIMessage[]): ConversationState {
+  const dishes = new Map<string, DishFact>();
+  const remember = (d: DishOut, restaurantId?: string, restaurantName?: string) => {
+    if (!d.dish_id || !d.name) return;
+    const prev = dishes.get(d.dish_id);
+    dishes.set(d.dish_id, {
+      dishId: d.dish_id,
+      name: cleanName(d.name),
+      restaurantId: restaurantId ?? prev?.restaurantId,
+      restaurantName: restaurantName ? cleanName(restaurantName) : prev?.restaurantName,
+      price: d.price_rupees ?? d.unit_price_rupees ?? prev?.price,
+      spice: d.spice_level ?? prev?.spice,
+    });
+  };
+  let cart: ConversationState["cart"] = null;
+  let lastTouched: string | null = null;
+  let preview: ConversationState["preview"] = null;
+  let lastFilters: Record<string, unknown> | null = null;
+  const lists: OfferedList[] = [];
+  const shown = new Set<string>();
+
+  messages.forEach((m, i) => {
+    for (const t of toolsOf(m)) {
+      const data = okData<Record<string, unknown>>(t);
+      if (t.toolName === "search_restaurants" && data) {
+        lastFilters = t.input ?? {};
+        for (const r of (data.restaurants as
+          { restaurant_id?: string; name?: string; matching_dishes?: DishOut[] }[] | undefined) ??
+          []) {
+          for (const d of r.matching_dishes ?? []) remember(d, r.restaurant_id, r.name);
+        }
+      }
+      if (t.toolName === "get_menu" && data) {
+        const r = data.restaurant as { restaurant_id?: string; name?: string } | undefined;
+        for (const d of (data.dishes as DishOut[] | undefined) ?? []) {
+          remember(d, r?.restaurant_id, r?.name);
+        }
+      }
+      if (
+        ["add_to_cart", "update_cart_item", "clear_cart", "view_cart"].includes(t.toolName) &&
+        data
+      ) {
+        const r = data.restaurant as { restaurant_id?: string; name?: string } | null;
+        const items = ((data.items as DishOut[] | undefined) ?? []).map((d) => {
+          remember(d, r?.restaurant_id, r?.name);
+          return { ...dishes.get(d.dish_id!)!, quantity: d.quantity ?? 1 };
+        });
+        cart = items.length
+          ? { restaurantId: r?.restaurant_id, restaurantName: r?.name, items }
+          : null;
+        const id = t.input?.dish_id;
+        if (typeof id === "string" && t.toolName !== "view_cart") lastTouched = id;
+        preview = null; // a cart change makes the old summary stale
+      }
+      if (t.toolName === "preview_order" && data) {
+        const items = ((data.items as DishOut[] | undefined) ?? [])
+          .map((d) => `${d.quantity}× ${d.name}`)
+          .join(", ");
+        preview = { total: Number(data.total_rupees), items };
+      }
+      if (t.toolName === "place_order" && data) preview = null;
+    }
+    if (m.role === "assistant") {
+      const lines = textOf(m)
+        .split("\n")
+        .filter((l) => NUMBERED.test(l));
+      if (lines.length) {
+        const { count, options } = offeredOptions(messages.slice(0, i + 1));
+        lists.push({ at: i, count, options, lines: lines.map((l) => l.trim()) });
+        for (const o of options) shown.add(o.dishId);
+      }
+    }
+  });
+
+  const c = cart as ConversationState["cart"];
+  const lastDish = c?.items.find((x) => x.dishId === lastTouched) ?? c?.items.at(-1) ?? null;
+  return {
+    cart: c,
+    lastDish,
+    preview,
+    lists,
+    lastFilters,
+    shownDishIds: [...shown],
+    dishes,
+  };
+}
+
+/** One compact system note describing the state (so "ye", "do kar do" have a referent). */
+export function stateNote(s: ConversationState): string | null {
+  const parts: string[] = [];
+  if (s.cart) {
+    parts.push(
+      `cart at ${s.cart.restaurantName ?? s.cart.restaurantId}: ${s.cart.items
+        .map((i) => `${i.quantity}× ${i.name} (${i.dishId})`)
+        .join(", ")}`,
+    );
+  } else parts.push("cart: empty");
+  if (s.lastDish) parts.push(`last dish discussed: ${s.lastDish.name} (${s.lastDish.dishId})`);
+  if (s.preview) parts.push(`summary shown, not placed: ${s.preview.items}, ₹${s.preview.total}`);
+  const list = s.lists.at(-1);
+  if (list) parts.push(`your last list had ${list.count} options`);
+  if (s.lastFilters && Object.keys(s.lastFilters).length) {
+    parts.push(`last search filters: ${JSON.stringify(s.lastFilters)}`);
+  }
+  return `Conversation state: ${parts.join("; ")}.`;
+}
+
+// ----- reference resolution -------------------------------------------------
+
+const QTY: Record<string, number> = {
+  ek: 1,
+  do: 2,
+  teen: 3,
+  char: 4,
+  chaar: 4,
+  paanch: 5,
+  panch: 5,
+  chhe: 6,
+  che: 6,
+  saat: 7,
+  aath: 8,
+  nau: 9,
+  das: 10,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+};
+const num = (w: string | undefined): number | null =>
+  w === undefined ? null : /^\d{1,2}$/.test(w) ? Number(w) : (QTY[w] ?? null);
+
+const wordsOf = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s₹]/gu, " ")
+    .replace(/₹\s*/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
+
+export type Reference =
+  | { kind: "pick"; pick: Pick }
+  | { kind: "that"; dish: DishFact; swapFor: CartLine | null }
+  | { kind: "quantity"; dish: CartLine; quantity: number }
+  | { kind: "remove"; dish: CartLine }
+  | { kind: "cheaper"; dish: DishFact | null; maxTotal: number | null }
+  | { kind: "spice"; dish: DishFact; direction: "less" | "more" }
+  | { kind: "more"; filters: Record<string, unknown> | null; exclude: string[] }
+  | { kind: "back"; lines: string[] }
+  | { kind: "usual" }
+  | { kind: "group"; people: number }
+  | { kind: "ambiguous"; about: string; options: [string, string] };
+
+const has = (text: string, re: RegExp) => re.test(` ${text} `);
+
+/** The dish(es) a quantity / remove edit refers to. */
+function editTarget(s: ConversationState): CartLine | { ambiguous: [string, string] } | null {
+  const items = s.cart?.items ?? [];
+  if (items.length === 0) return null;
+  if (items.length === 1) return items[0]!;
+  const recent = [s.lastDish, ...items].filter(
+    (x, i, a): x is CartLine => !!x && a.findIndex((y) => y?.dishId === x.dishId) === i,
+  );
+  return { ambiguous: [recent[0]!.name, recent[1]!.name] };
+}
+
+/** Known dishes named in Genie's latest reply (longest names first, no overlaps). */
+function dishesInLastReply(messages: readonly UIMessage[], s: ConversationState): DishFact[] {
+  const lastA = [...messages].reverse().find((m) => m.role === "assistant");
+  if (!lastA) return [];
+  const text = textOf(lastA).toLowerCase();
+  const found: DishFact[] = [];
+  const names = [...s.dishes.values()].sort((a, b) => b.name.length - a.name.length);
+  const taken: string[] = [];
+  for (const d of names) {
+    const n = d.name.toLowerCase();
+    if (!text.includes(n) || taken.some((t) => t.includes(n))) continue;
+    // Prefer the dish at the restaurant the reply names, else the cart's restaurant.
+    const same = names.filter((x) => x.name.toLowerCase() === n);
+    const best =
+      same.find((x) => x.restaurantName && text.includes(x.restaurantName.toLowerCase())) ??
+      same.find((x) => x.restaurantId && x.restaurantId === s.cart?.restaurantId) ??
+      d;
+    taken.push(n);
+    found.push(best);
+  }
+  return found;
+}
+
+/**
+ * What the latest user message refers to, resolved against the state, or null
+ * when it isn't a reference (a fresh request goes to the model as is).
+ */
+export function resolveReference(messages: readonly UIMessage[]): Reference | null {
+  const last = messages.at(-1);
+  if (last?.role !== "user") return null;
+  const text = textOf(last).trim();
+  const w = wordsOf(text);
+  if (w.length === 0 || w.length > 12) return null;
+  const t = w.join(" ");
+  const s = conversationState(messages.slice(0, -1));
+
+  // 1. A numbered pick from the latest list.
+  const latestList = s.lists.at(-1);
+  const lastAssistant = messages.slice(0, -1).findLastIndex((m) => m.role === "assistant");
+  if (latestList && latestList.at === lastAssistant) {
+    const pick = resolvePick(messages);
+    if (pick) return { kind: "pick", pick };
+  }
+
+  // A confirmation or payment choice is for the gate, never a reference.
+  if (isAffirmative(text) || parsePaymentChoice(text) !== null) return null;
+
+  // 2. "Same as last time" (before "same").
+  if (
+    has(
+      t,
+      / (usual|same as last time|last time wala|pichli baar|pichhli baar|hamesha wala|roz wala) /,
+    )
+  ) {
+    return { kind: "usual" };
+  }
+
+  // 3. Group size: never multiply silently.
+  const g =
+    / (?:hum|we are|we're) (\S+) (?:log|logon|people|of us)? /.exec(` ${t} `) ??
+    / (\S+) (?:logon|log|people|persons) (?:ke liye|ka|for)? /.exec(` ${t} `) ??
+    / for (\S+) (?:people|persons) /.exec(` ${t} `);
+  const people = num(g?.[1]);
+  if (people && people >= 2) return { kind: "group", people };
+
+  // 4. Go back to the previous list.
+  if (
+    has(
+      t,
+      / (go back|previous (list|options)|pehle wale? (options|list)|pichli list|pichhli list|wapas|back to) /,
+    )
+  ) {
+    const prev = s.lists.at(-2);
+    if (prev) return { kind: "back", lines: prev.lines };
+  }
+
+  // 5. More options.
+  if (
+    has(
+      t,
+      / (aur options|more options|aur dikhao|kuch aur|show more|something else|other options|aur batao|dusre options) /,
+    )
+  ) {
+    return { kind: "more", filters: s.lastFilters, exclude: s.shownDishIds };
+  }
+
+  // 6. Remove.
+  if (has(t, / (hata do|hatao|hata de|nikal do|remove|delete|nahi chahiye) /)) {
+    const target = editTarget(s);
+    if (target && "ambiguous" in target) {
+      return { kind: "ambiguous", about: "remove", options: target.ambiguous };
+    }
+    if (target) return { kind: "remove", dish: target };
+  }
+
+  // 7. Quantity: "ek aur", "double kar do", "do kar do", "make it two", bare "teen".
+  let qty: ((q: number) => number) | null = null;
+  if (has(t, / (ek aur|aur ek|one more|another one|ek or) /)) qty = (q) => q + 1;
+  else if (has(t, / double /)) qty = (q) => q * 2;
+  else {
+    const m =
+      /^(?:bas |sirf |haan |ok )?(\S+) (?:kar do|kar de|kar dena|karo|plates?|pieces?|chahiye)$/.exec(
+        t,
+      ) ??
+      /^make it (\S+)(?: please)?$/.exec(t) ??
+      /^(\S+)$/.exec(t);
+    const n = num(m?.[1]);
+    if (n !== null && n >= 1 && n <= 20) qty = () => n;
+  }
+  if (qty) {
+    const target = editTarget(s);
+    if (target && "ambiguous" in target) {
+      return { kind: "ambiguous", about: "quantity", options: target.ambiguous };
+    }
+    if (target)
+      return { kind: "quantity", dish: target, quantity: Math.min(20, qty(target.quantity)) };
+  }
+
+  const current: DishFact | null = s.lastDish ?? dishesInLastReply(messages, s)[0] ?? null;
+
+  // 8. Cheaper.
+  const budget =
+    /(?:under|below|less than|within|max) (\d{2,4})|(\d{2,4}) (?:ke andar|tak|se kam|ke neeche|ke niche)/.exec(
+      t,
+    );
+  // "under 200" alone is about the current choice; "paneer under 250" is a new request.
+  const budgetOnly =
+    !!budget &&
+    t
+      .replace(budget[0], " ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((x) => CHEAPER_FILLERS.has(x));
+  if (has(t, / (sasta|saste|sasti|cheaper|cheap|kam price|kam daam) /) || (budgetOnly && current)) {
+    return {
+      kind: "cheaper",
+      dish: current,
+      maxTotal: budget ? Number(budget[1] ?? budget[2]) : null,
+    };
+  }
+
+  // 9. Spice adjust (comparative, about a dish already in play).
+  if (current) {
+    const less = has(
+      t,
+      / (kam teekha|kam tikha|kam spicy|less spicy|kam mirchi|not so spicy|teekha kam|mild|milder) /,
+    );
+    const more = has(
+      t,
+      / (zyada teekha|jyada teekha|aur teekha|more spicy|spicier|extra spicy|teekha zyada) /,
+    );
+    if (less !== more) return { kind: "spice", dish: current, direction: less ? "less" : "more" };
+  }
+
+  // 10. "ye / wo / wahi / same / that one".
+  if (w.length <= 6 && has(t, / (ye|yeh|ise|isko|wo|woh|wohi|wahi|vahi|vohi|same|that|this|it) /)) {
+    const named = dishesInLastReply(messages, s).filter(
+      (d) => !s.cart?.items.some((c) => c.dishId === d.dishId),
+    );
+    if (named.length === 1) {
+      const swapFor =
+        s.lastDish && s.lastDish.restaurantId === named[0]!.restaurantId ? s.lastDish : null;
+      return { kind: "that", dish: named[0]!, swapFor };
+    }
+    if (named.length >= 2) {
+      return { kind: "ambiguous", about: "that", options: [named[0]!.name, named[1]!.name] };
+    }
+    if (s.lastDish) return { kind: "that", dish: s.lastDish, swapFor: null };
+  }
+  return null;
+}
+
+const CHEAPER_FILLERS = new Set(
+  "kuch koi something anything option options wala wali hai ho kya please bhai yaar dikhao show me chahiye ok to".split(
+    " ",
+  ),
+);
+
+/** Final total ≤ N → max dish price (₹20 delivery + 5% GST on top). */
+export const maxPriceForTotal = (total: number) => Math.max(1, Math.floor((total - 20) / 1.05));
+
+/** The system note for a resolved reference. */
+export function referenceNote(r: Reference): string {
+  switch (r.kind) {
+    case "pick":
+      return pickNote(r.pick);
+    case "that":
+      return r.swapFor
+        ? `"That" = ${r.dish.name} (dish_id ${r.dish.dishId}). Swap: set ${r.swapFor.name} (dish_id ${r.swapFor.dishId}) to 0 and add ${r.dish.name} with quantity ${r.swapFor.quantity}, then preview.`
+        : `"That" = ${r.dish.name} (dish_id ${r.dish.dishId}).`;
+    case "quantity":
+      return `Quantity change: set ${r.dish.name} (dish_id ${r.dish.dishId}) to ${r.quantity} with update_cart_item, then preview.`;
+    case "remove":
+      return `Remove: set ${r.dish.name} (dish_id ${r.dish.dishId}) to 0 with update_cart_item.`;
+    case "cheaper": {
+      const cap =
+        r.maxTotal !== null
+          ? `final total ≤ ₹${r.maxTotal} → max_price ${maxPriceForTotal(r.maxTotal)}`
+          : r.dish?.price
+            ? `max_price ${r.dish.price - 1} (cheaper than ${r.dish.name} at ₹${r.dish.price})`
+            : "a lower max_price than before";
+      return `Cheaper: search again with the same filters and ${cap}. Offer at most 3; don't change the cart until the user picks.`;
+    }
+    case "spice": {
+      const lvl = r.dish.spice ?? (r.direction === "less" ? 3 : 2);
+      const f =
+        r.direction === "less"
+          ? `spice_max ${Math.max(0, lvl - 1)}`
+          : `spice_min ${Math.min(5, lvl + 1)}`;
+      const where = r.dish.restaurantId
+        ? ` at ${r.dish.restaurantName ?? r.dish.restaurantId} (get_menu ${r.dish.restaurantId})`
+        : "";
+      return `Spice: the user wants something ${r.direction === "less" ? "less" : "more"} spicy than ${r.dish.name} (spice ${lvl}). Look${where} with ${f}; offer 1–2 allowed dishes and ask before swapping.`;
+    }
+    case "more":
+      return `More options: same filters as before${r.filters ? ` ${JSON.stringify(r.filters)}` : ""}, excluding dish_ids already shown (${r.exclude.join(", ") || "none"}). Show up to 3 new ones.`;
+    case "back":
+      return `Go back: the user wants your previous list again:\n${r.lines.join("\n")}`;
+    case "usual":
+      return "Usual: the user wants the same as last time. Use the usual from the profile line if there is one (get_menu for names), otherwise say there's no past order yet.";
+    case "group":
+      return `Group: ${r.people} people. Don't multiply quantities silently: ask how many of each, or suggest a split with quantities and ask.`;
+    case "ambiguous":
+      return `Ambiguous (${r.about}): it could mean ${r.options[0]} or ${r.options[1]}. Ask exactly one short question naming both; change nothing yet.`;
+  }
+}
+
+/** First words of Genie's last `n` replies, so the prompt can avoid repeating an opener. */
+export function recentOpeners(messages: readonly UIMessage[], n = 3): string[] {
+  return messages
+    .filter((m) => m.role === "assistant")
+    .map((m) => openerOf(textOf(m)))
+    .filter((x): x is string => !!x)
+    .slice(-n);
+}
+
+/** The opener of a reply: its first two words, lowercased, without punctuation. */
+export function openerOf(text: string): string | null {
+  const w = wordsOf(text.split("\n").find((l) => l.trim()) ?? "").slice(0, 2);
+  return w.length ? w.join(" ") : null;
 }

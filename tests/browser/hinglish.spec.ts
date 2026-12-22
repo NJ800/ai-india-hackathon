@@ -100,3 +100,22 @@ test("a stream that never ends times out into an error with Retry", async ({ pag
   await expect(page.getByTestId("genie-status")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
 });
+
+test("after an over-budget warning the one-tap COD button is gone: the OK must be typed", async ({
+  page,
+}) => {
+  await signUp(page, 100);
+  await say(page, "add D0001");
+  await say(page, "preview");
+  await page
+    .getByTestId("payment-choice")
+    .getByRole("button", { name: "Cash on delivery" })
+    .click();
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[data-tool="place_order"]').last()).toHaveAttribute(
+    "data-status",
+    "error",
+  );
+  await expect(page.getByTestId("payment-choice")).toHaveCount(0);
+  await expect(page.getByTestId("order-card")).toHaveCount(0);
+});

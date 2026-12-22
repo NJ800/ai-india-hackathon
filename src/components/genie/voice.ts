@@ -7,6 +7,7 @@
 // The same matcher the server-side gate uses (pure, no server imports).
 import { isAffirmative } from "@/agent/affirm";
 import { replyLanguage } from "@/agent/language";
+import { parsePaymentChoice } from "@/agent/payment-choice";
 
 export type VoiceLang = "en-IN" | "hi-IN";
 
@@ -56,7 +57,13 @@ export function shouldAutoSend(
   { autoSend, pendingAcknowledgement }: { autoSend: boolean; pendingAcknowledgement: boolean },
 ): boolean {
   if (!autoSend || !transcript.trim()) return false;
-  if (pendingAcknowledgement && isAffirmative(transcript)) return false;
+  // Hold anything the gate could read as a yes, including "cash on delivery".
+  if (
+    pendingAcknowledgement &&
+    (isAffirmative(transcript) || parsePaymentChoice(transcript) === "COD")
+  ) {
+    return false;
+  }
   return true;
 }
 

@@ -153,6 +153,28 @@ describe("checkPlaceOrder", () => {
     expect(second).toEqual({ ok: true, acknowledgements: ["over_budget"] });
   });
 
+  it.each(["cash on delivery", "Yes, cash on delivery", "cod karna", "cash", "haan cod"])(
+    "a payment choice is not the OK on an over-budget / ₹2,000 warning: %s",
+    (answer) => {
+      // First answer: a COD choice is fine as the reply to the summary.
+      const msgs = [preview(C, ["high_value", "over_budget"]), user("cash on delivery")];
+      expect(checkPlaceOrder(msgs, { confirmation_id: C })).toMatchObject({
+        ok: false,
+        code: "SECOND_CONFIRMATION_REQUIRED",
+      });
+      // Second answer (to the warning) must be a plain yes.
+      const r = checkPlaceOrder([...msgs, gateRefusal(C), user(answer)], { confirmation_id: C });
+      expect(r.ok).toBe(false);
+      expect(r).toMatchObject({ code: "SECOND_CONFIRMATION_REQUIRED" });
+      expect(
+        checkPlaceOrder([...msgs, gateRefusal(C), user("haan")], { confirmation_id: C }),
+      ).toMatchObject({
+        ok: true,
+        acknowledgements: expect.arrayContaining(["high_value", "over_budget"]),
+      });
+    },
+  );
+
   it("a second yes that doesn't answer the gate's warning is not enough", () => {
     // The model asked something else instead of relaying the warning.
     const r = checkPlaceOrder(

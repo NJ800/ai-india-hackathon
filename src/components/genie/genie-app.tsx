@@ -60,6 +60,34 @@ const userText = (m: UIMessage) =>
 const toolParts = (m: UIMessage) =>
   m.parts.filter((p) => p.type === "dynamic-tool") as unknown as ToolPart[];
 
+/** The error code of a failed tool call, if it has one. */
+function placeCode(p: ToolPart): string | null {
+  const out = (p as { output?: { isError?: boolean; content?: { text?: string }[] } }).output;
+  if (!out?.isError) return null;
+  try {
+    return (JSON.parse(out.content?.[0]?.text ?? "") as { code?: string }).code ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Did this reply place an order, maybe place one (a call that never returned), or not? */
+function orderOutcome(m: UIMessage | undefined): "placed" | "unknown" | "none" {
+  if (!m || m.role !== "assistant") return "none";
+  const calls = toolParts(m).filter((p) => p.toolName === "place_order");
+  if (calls.some((p) => toolData(p) !== null)) return "placed";
+  if (calls.some((p) => p.state !== "output-available" && p.state !== "output-error")) {
+    return "unknown";
+  }
+  return "none";
+}
+
+const ORDER_OUTCOME_TEXT = {
+  placed: "Your order was placed: see the order card.",
+  unknown: "Your order may have been placed: check Orders before trying again.",
+  none: "Nothing was ordered.",
+} as const;
+
 /** Render bullets, **bold** and *italic* in model text without ever injecting HTML. */
 function Inline({ text }: { text: string }) {
   return (
@@ -129,11 +157,8 @@ export function GenieApp() {
     return () => clearTimeout(t);
   }, [busy, messages, stop]);
 
-  // Whether the turn that failed placed an order (so the error can say so plainly).
-  const failedTurnPlaced = useMemo(() => {
-    if (!last || last.role !== "assistant") return false;
-    return toolParts(last).some((p) => p.toolName === "place_order" && toolData(p) !== null);
-  }, [last]);
+  // What the turn that failed did about ordering, so the error can say so plainly.
+  const failedTurnOrder = useMemo(() => orderOutcome(last), [last]);
 
   function retry() {
     setStalled(false);
@@ -151,6 +176,11 @@ export function GenieApp() {
         if (p.type !== "dynamic-tool") continue;
         const t = p as unknown as ToolPart;
         if (t.toolName === "place_order" && toolData(t)) return null;
+        // After an over-budget / ₹2,000 warning the OK must be typed (a plain yes),
+        // so the one-tap COD button goes away.
+        if (t.toolName === "place_order" && placeCode(t) === "SECOND_CONFIRMATION_REQUIRED") {
+          return null;
+        }
         if (t.toolName === "preview_order" && toolData(t)) return `${messages[mi]!.id}:${pi}`;
       }
     }
@@ -378,12 +408,7 @@ export function GenieApp() {
                         data-testid="empty-reply"
                         className="text-sm text-muted-foreground"
                       >
-                        I didn&apos;t finish writing a reply.{" "}
-                        {toolParts(m).some(
-                          (t) => t.toolName === "place_order" && toolData(t) !== null,
-                        )
-                          ? "Your order was placed: see the order card."
-                          : "Nothing was ordered."}{" "}
+                        I didn&apos;t finish writing a reply. {ORDER_OUTCOME_TEXT[orderOutcome(m)]}{" "}
                         {m.id === last?.id && !busy && (
                           <button
                             type="button"
@@ -418,9 +443,7 @@ export function GenieApp() {
                 {stalled
                   ? "Genie stopped responding, so I cancelled that reply."
                   : errorText(error!)}{" "}
-                {failedTurnPlaced
-                  ? "Your order was placed: see the order card."
-                  : "Nothing was ordered."}
+                {ORDER_OUTCOME_TEXT[failedTurnOrder]}
               </p>
               <Button
                 type="button"

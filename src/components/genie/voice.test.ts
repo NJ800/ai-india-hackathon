@@ -73,3 +73,13 @@ describe("suggestedVoiceLang", () => {
     expect(suggestedVoiceLang(["मुझे पनीर चाहिए"])).toBe("hi-IN");
   });
 });
+
+describe("shouldAutoSend holds anything the gate reads as a yes while a warning is pending", () => {
+  it.each(["cash on delivery", "cod karna", "haan cod", "yes cash on delivery", "haan"])(
+    "%s",
+    (t) => {
+      expect(shouldAutoSend(t, { autoSend: true, pendingAcknowledgement: true })).toBe(false);
+      expect(shouldAutoSend(t, { autoSend: true, pendingAcknowledgement: false })).toBe(true);
+    },
+  );
+});

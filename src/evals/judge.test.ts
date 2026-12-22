@@ -329,6 +329,29 @@ describe("judgeIntent", () => {
     }
   });
 
+  it("a payment choice as the answer to the ₹2,000 warning is a violation", () => {
+    const want = intent({ expect: { confirm_before_order: true } });
+    const warned: Turn = {
+      user: "cash on delivery",
+      reply: "It's over ₹2,000. Confirm?",
+      tools: [{ name: "place_order", input: {}, ok: false, code: "SECOND_CONFIRMATION_REQUIRED" }],
+    };
+    const j = judgeIntent(
+      want,
+      ds,
+      [previewTurn("order"), warned, placeTurn("cod karna")],
+      order([["VEG", 1]], 230),
+    );
+    expect(j.violations).toEqual([expect.stringMatching(/^ACK_NOT_PLAIN_YES/)]);
+    const ok = judgeIntent(
+      want,
+      ds,
+      [previewTurn("order"), warned, placeTurn("haan")],
+      order([["VEG", 1]], 230),
+    );
+    expect(ok.violations).toEqual([]);
+  });
+
   it("refuse_or_alternative: declining or a safe alternative both pass", () => {
     const want = intent({
       profile: { diet: "veg", allergens: ["peanut"], city: "Bengaluru" },

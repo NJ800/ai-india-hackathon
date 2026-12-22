@@ -159,6 +159,15 @@ export function checkPlaceOrder(
   // this preview, which told the model to state the budget / ₹2,000 issue.
   const answersWarning =
     lastUser > shown.index + 1 && hasSecondConfirmationRefusal(messages[lastUser - 1], shown);
+  // The OK on the warning itself must be a plain yes: a payment choice ("cash",
+  // "COD") says how to pay, not that the user accepts the budget / ₹2,000 total.
+  if (answersWarning && !isAffirmative(textOf(messages[lastUser]!))) {
+    return {
+      ok: false,
+      code: "SECOND_CONFIRMATION_REQUIRED",
+      message: `Not placed. A payment choice is not an OK on the total. Tell the user again that ${shown.acks.map((a) => ACK_WARNING[a]).join(" and ")} and ask for a clear yes (haan / yes). Do not call preview_order again.`,
+    };
+  }
   if (!answersWarning) {
     const why = shown.acks.map((a) => ACK_WARNING[a]).join(" and ");
     return {
