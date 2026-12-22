@@ -23,6 +23,7 @@ const PHRASES: readonly string[][] = [
   "theek hai",
   "thik hai",
   "haan ji",
+  "bilkul",
   "ji haan",
   "thank you",
   "yes",
@@ -49,6 +50,34 @@ const PHRASES: readonly string[][] = [
   .map((p) => p.split(" "))
   .sort((a, b) => b.length - a.length);
 
+/**
+ * Negation and hesitation words, English and Hinglish. Checked FIRST: any of
+ * them makes the message a "no", whatever else it says ("haan, ruko" → no).
+ * "na" is included on purpose: "kar do na" is usually a nudge, but it is
+ * ambiguous, and ambiguity must not place an order.
+ */
+const NEGATIONS = new Set([
+  "no",
+  "nope",
+  "not",
+  "dont",
+  "don't",
+  "never",
+  "cancel",
+  "stop",
+  "wait",
+  "hold",
+  "nahi",
+  "nahin",
+  "nai",
+  "na",
+  "mat",
+  "ruko",
+  "ruk",
+  "rukiye",
+  "mana",
+]);
+
 /** Words that only pad a confirmation; a message made only of these is not a yes. */
 const FILLERS = new Set(["please", "pls", "thanks", "thank", "you", "ji"]);
 
@@ -64,6 +93,7 @@ export function isAffirmative(text: string): boolean {
     .split(/\s+/)
     .filter(Boolean);
   if (words.length === 0) return false;
+  if (words.some((w) => NEGATIONS.has(w))) return false;
 
   let i = 0;
   let sawYes = false;

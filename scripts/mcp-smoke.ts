@@ -383,7 +383,11 @@ async function main() {
     record(
       slowP.name,
       `cancel after ${status} (prep ${fast.prep_minutes} min)`,
-      status === "OUT_FOR_DELIVERY" && !cancel.ok && cancel.err.code === "CANNOT_CANCEL",
+      // OUT_FOR_DELIVERY or later (a fast simulator can reach DELIVERED between polls):
+      // either way the cancel must be refused.
+      (status === "OUT_FOR_DELIVERY" || status === "DELIVERED") &&
+        !cancel.ok &&
+        cancel.err.code === "CANNOT_CANCEL",
       brief(cancel),
     );
   })().catch((e: unknown) =>

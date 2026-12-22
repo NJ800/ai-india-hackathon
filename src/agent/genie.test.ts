@@ -207,6 +207,34 @@ describe("POST /api/chat", () => {
   });
 });
 
+describe("one-off allergies said in chat (code, not prompt)", () => {
+  it("'mungfali allergy hai' filters searches and blocks adding an unchecked dish", async () => {
+    const { cookie, id } = await signup({ diet: "veg" });
+    const chat = conversation(cookie);
+    await chat.say("mungfali allergy hai");
+    // Search: the server got extra_allergens_to_avoid, so Lemon Rice (peanut) is not offered.
+    const found = toolOutput(await chat.say("search lemon rice"), "search_restaurants");
+    const dishes = JSON.stringify(found.structuredContent);
+    expect(dishes).not.toContain("D0010");
+    // Adding it anyway is refused before reaching the server.
+    expect(errorCode(await chat.say("add D0010"), "add_to_cart")).toMatch(
+      /^ALLERGEN_(UNVERIFIED|CONFLICT)$/,
+    );
+    const { viewCart } = await import("@/server/services/cart");
+    const { serviceCtx } = await import("@/server/services/config");
+    expect((await viewCart(db, id, serviceCtx())).item_count).toBe(0);
+  });
+
+  it("a dish added before the allergy was mentioned blocks the preview", async () => {
+    const { cookie, id } = await signup({ diet: "veg", budget: 1000 });
+    const chat = conversation(cookie);
+    expect(toolOutput(await chat.say("add D0010"), "add_to_cart").isError).toBeFalsy();
+    await chat.say("wait, mungfali allergy hai");
+    expect(errorCode(await chat.say("preview"), "preview_order")).toBe("ALLERGEN_CONFLICT");
+    expect(await orderCount(id)).toBe(0);
+  });
+});
+
 describe("confirmation gate (code, not prompt)", () => {
   it("refuses place_order when no preview was shown, even with a valid confirmation id", async () => {
     const { cookie, id } = await signup({ diet: "veg" });

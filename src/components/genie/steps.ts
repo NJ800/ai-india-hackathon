@@ -235,6 +235,7 @@ function blockedParts(message: string): { name?: string; reason: string } {
 
 const ERROR_RESULT: Record<string, string> = {
   RESTAURANT_CLOSED: "Restaurant is closed right now",
+  ALLERGEN_UNVERIFIED: "Held: checking allergens first",
   CART_RESTAURANT_CONFLICT: "Cart has another restaurant's items",
   CART_CHANGED: "Cart changed after the preview",
   CART_EMPTY: "Cart is empty",

@@ -10,6 +10,7 @@ import {
 import type { UsualOrder } from "@/server/services/usual";
 import { checkPlaceOrder } from "./gate";
 import { systemPrompt, type PromptProfile } from "./prompt";
+import { withRequestAllergens } from "./request-allergens";
 
 /** Upper bound on model steps (tool calls + replies) per user message. */
 export const GENIE_MAX_STEPS = 10;
@@ -97,7 +98,11 @@ export interface GenieTurn {
 
 /** One Genie turn. Shared by the chat route (streamed to the UI) and the eval runner (headless). */
 export async function runGenieTurn(turn: GenieTurn) {
-  const tools = withConfirmationGate(turn.tools, turn.messages);
+  // One-off allergens said in the chat are enforced in code, then the place_order gate.
+  const tools = withConfirmationGate(
+    withRequestAllergens(turn.tools, turn.messages),
+    turn.messages,
+  );
   return streamText({
     model: turn.model,
     instructions: systemPrompt({ profile: turn.profile, now: turn.now, usual: turn.usual }),

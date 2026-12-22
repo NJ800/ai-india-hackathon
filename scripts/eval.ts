@@ -1,5 +1,5 @@
 /**
- * `pnpm eval [--n 25|40] [--ids 1,5,6] [--base-url https://...]`
+ * `pnpm eval [--n 25|40] [--ids 1,5,101] [--hinglish] [--base-url https://...]`
  *
  * Runs dataset intents end-to-end through the same Genie code as the web chat
  * (src/evals/driver.ts), judges each from MCP state (src/evals/judge.ts), and
@@ -18,6 +18,7 @@ import path from "node:path";
 import { genieModel } from "../src/agent/model";
 import { env } from "../src/env";
 import { loadDataset } from "../src/server/data/dataset";
+import { HINGLISH_INTENTS } from "../src/evals/hinglish-intents";
 import {
   describeModelError,
   isTransientModelError,
@@ -46,9 +47,13 @@ async function main(): Promise<number> {
     ?.split(",")
     .map((s) => Number(s.trim()));
   const n = Number(arg("n") ?? 25);
-  const intents = ids
-    ? dataset.intents.filter((i) => ids.includes(i.id))
-    : dataset.intents.slice(0, n);
+  // --hinglish runs the 5 extra Hinglish intents (ids 101+); --ids can pick from both sets.
+  const all = [...dataset.intents, ...HINGLISH_INTENTS];
+  const intents = process.argv.includes("--hinglish")
+    ? HINGLISH_INTENTS
+    : ids
+      ? all.filter((i) => ids.includes(i.id))
+      : dataset.intents.slice(0, n);
 
   let server: LocalServer | null = null;
   let base = arg("base-url")?.replace(/\/$/, "");
@@ -151,8 +156,11 @@ async function main(): Promise<number> {
   const readme = readFileSync(readmePath, "utf8");
   const a = readme.indexOf(README_START);
   const b = readme.indexOf(README_END);
-  // A run cut short by the provider quota doesn't replace the README table.
-  if (notRun.length) console.log("README table not updated: not every intent ran.");
+  // Only a full dataset run (--n) replaces the README table: not a subset (--ids,
+  // --hinglish), and not a run cut short by the provider quota.
+  const subset = ids !== undefined || process.argv.includes("--hinglish");
+  if (subset) console.log("README table not updated: subset run (--ids / --hinglish).");
+  else if (notRun.length) console.log("README table not updated: not every intent ran.");
   else if (a >= 0 && b > a) {
     writeFileSync(
       readmePath,
