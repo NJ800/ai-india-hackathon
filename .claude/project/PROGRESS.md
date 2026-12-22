@@ -104,7 +104,7 @@ Update at the end of every phase: what's done, what's verified (with the command
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.
 - Rate limits are per instance (in-memory). Acceptable for the hackathon; a shared store (e.g. Upstash) would make them global.
 
-- Live Genie on prod needs Gemini quota: the free tier (per project, per model, per day) was used up by evals → 429. Enable billing or use a key from a new Google project, then `vercel env` + redeploy.
+- (Fixed 2026-12-22) Live Genie hit the Gemini free-tier quota (per project, per day). The prod key was replaced with one from another project and redeployed; a live Genie turn now works. Evals can exhaust it again, so run `pnpm eval` against local, or with billing on.
 
 - Pricing decided: ₹20 flat delivery + 5% GST → cheapest ₹100 dessert totals ₹125, so "under ₹150" intents are achievable.
 - Intent #6 "Spice House 7" names a restaurant that doesn't exist (R007 is "Dosa Junction 7", injected). The agent must say it wasn't found, not invent one.
