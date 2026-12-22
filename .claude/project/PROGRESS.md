@@ -85,6 +85,12 @@ Update at the end of every phase: what's done, what's verified (with the command
 - Guardrail review: 3 low findings (`.env.example` ignored, two overstated doc claims), all fixed.
 - Vercel plugin and MCP (`https://mcp.vercel.com`, user scope) installed per vercel.com/get-started. The MCP needs your OAuth via `/mcp`.
 
+## UI redesign (browse + checkout)
+
+- Pages: `/` restaurants (filters), `/restaurants/[id]` menu (allowed vs blocked, steppers, replace-cart dialog), `/cart` checkout (preview, ack checkboxes, countdown), `/orders` and `/orders/[id]` (timeline, cancel dialog), `/genie` (restyled), `/login`. Shell: nav, cart count, profile line, profile sheet, dark mode.
+- `docs/DESIGN_SYSTEM.md` (ui-ux-pro-max, adapted), `docs/UI_CHECKLIST.md` (21 actions), `docs/screenshots/` (desktop 1280 + mobile 375).
+- Verified: lint, typecheck, `pnpm test` 423, build, `pnpm test:e2e` 26 + 1 skip, `pnpm test:browser` 5 (new `shop.spec.ts`), Playwright MCP walkthrough (no horizontal scroll at 375 px; only expected 401/409 console entries). Guardrail review: no issues.
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.
@@ -124,7 +130,7 @@ Update at the end of every phase: what's done, what's verified (with the command
 
 ## Notes for next session
 
-- Next: UI redesign + browse/checkout pages (plan: ~/.claude/plans/sleepy-forging-duckling-*.md). Then: a clean `pnpm eval --n 25` once quota allows, push to GitHub (CI), Phase 8 bonus.
+- Next: DoorDash-style layout iteration (planned next), then deploy, a clean `pnpm eval --n 25` once quota allows, push to GitHub (CI), Phase 8 bonus.
 - Node is 22.14 locally; MCP Inspector@latest wants ≥22.23 (works, with an engine warning).
 - Local dev: `pnpm db:migrate && pnpm db:seed` once (stop `pnpm dev` first: only one process can open `.pglite/`). `next start` locally needs `AUTH_SECRET` (production mode).
 - Tooling installed (docs/TOOLING.md). Pending your sign-in: Neon (Phase 2/7), Vercel (Phase 7). CI runs on first push.

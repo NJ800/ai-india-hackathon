@@ -1,0 +1,251 @@
+"use client";
+
+import { AlertCircle, Minus, Plus } from "lucide-react";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { ORDER_STATUS_LABEL } from "./format";
+
+/**
+ * The Indian veg / non-veg mark: a square outline with a dot (veg, green) or
+ * triangle (non-veg, brown-red). Egg uses an amber dot. Labelled for screen readers.
+ */
+export function VegMark({ type, className }: { type: string; className?: string }) {
+  const color = type === "veg" ? "text-veg" : type === "egg" ? "text-egg" : "text-nonveg";
+  const label = type === "veg" ? "Vegetarian" : type === "egg" ? "Contains egg" : "Non-vegetarian";
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn(
+        "inline-flex size-3.5 shrink-0 items-center justify-center rounded-[2px] border-[1.5px] border-current",
+        color,
+        className,
+      )}
+    >
+      {type === "nonveg" ? (
+        <svg viewBox="0 0 10 10" className="size-2" aria-hidden>
+          <path d="M5 1.5 9 8.5H1z" fill="currentColor" />
+        </svg>
+      ) : (
+        <span className="size-1.5 rounded-full bg-current" aria-hidden />
+      )}
+    </span>
+  );
+}
+
+const STATUS_TONE: Record<string, string> = {
+  PLACED: "bg-muted text-foreground",
+  ACCEPTED: "bg-muted text-foreground",
+  PREPARING: "bg-warning-soft text-warning",
+  OUT_FOR_DELIVERY: "bg-warning-soft text-warning",
+  DELIVERED: "bg-success-soft text-success",
+  CANCELLED: "bg-muted text-muted-foreground line-through decoration-1",
+};
+
+export function StatusBadge({ status, ...rest }: { status: string; "data-testid"?: string }) {
+  return (
+    <span
+      {...rest}
+      className={cn(
+        "inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap",
+        STATUS_TONE[status] ?? "bg-muted",
+      )}
+    >
+      {ORDER_STATUS_LABEL[status] ?? status}
+    </span>
+  );
+}
+
+export function OpenBadge({ open }: { open: boolean }) {
+  return (
+    <span
+      data-testid="open-badge"
+      className={cn(
+        "inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap",
+        open ? "bg-success-soft text-success" : "bg-muted text-muted-foreground",
+      )}
+    >
+      <span
+        className={cn("size-1.5 rounded-full", open ? "bg-success" : "bg-muted-foreground")}
+        aria-hidden
+      />
+      {open ? "Open" : "Closed"}
+    </span>
+  );
+}
+
+export function PageHeader({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3 pb-5">
+      <div className="min-w-0">
+        <h1 className="text-3xl leading-tight font-medium">{title}</h1>
+        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function EmptyState({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-dashed px-6 py-10 text-center">
+      <p className="font-medium">{title}</p>
+      {children && (
+        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{children}</p>
+      )}
+      {action && <div className="mt-4 flex justify-center">{action}</div>}
+    </div>
+  );
+}
+
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-danger-soft px-4 py-3 text-sm"
+    >
+      <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+      <p className="flex-1 text-foreground">{message}</p>
+      {onRetry && (
+        <Button size="sm" variant="outline" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Rows of placeholder lines shaped like the list that is loading. */
+export function ListSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="divide-y rounded-lg border bg-card">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-4 px-4 py-4">
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+          <Skeleton className="h-8 w-16" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function QuantityStepper({
+  name,
+  quantity,
+  onChange,
+  disabled,
+  max = 20,
+}: {
+  name: string;
+  quantity: number;
+  onChange: (q: number) => void;
+  disabled?: boolean;
+  max?: number;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={`Quantity of ${name}`}
+      className="inline-flex h-8 items-center rounded-lg border border-primary/40 bg-card"
+    >
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        className="text-primary hover:text-primary"
+        aria-label={quantity === 1 ? `Remove ${name}` : `One less ${name}`}
+        disabled={disabled}
+        onClick={() => onChange(quantity - 1)}
+      >
+        <Minus />
+      </Button>
+      <span className="num w-6 text-center text-sm font-medium" aria-live="polite">
+        {quantity}
+      </span>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        className="text-primary hover:text-primary"
+        aria-label={`One more ${name}`}
+        disabled={disabled || quantity >= max}
+        onClick={() => onChange(quantity + 1)}
+      >
+        <Plus />
+      </Button>
+    </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  cancelLabel = "Keep it",
+  destructive,
+  busy,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  title: string;
+  description: ReactNode;
+  confirmLabel: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+  busy?: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle className="font-heading text-lg font-medium">{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+            {cancelLabel}
+          </Button>
+          <Button
+            variant={destructive ? "destructive" : "default"}
+            onClick={onConfirm}
+            disabled={busy}
+          >
+            {busy ? "Please wait…" : confirmLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

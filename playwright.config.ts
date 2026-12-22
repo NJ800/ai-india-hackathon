@@ -27,7 +27,8 @@ export default defineConfig({
           PGLITE_DIR: ".pglite-browser",
           // Deterministic scripted model: drives the real tools without an API key.
           LLM_PROVIDER: "script",
-          SIM_SPEED: "100",
+          // 5×: accepted after 4 s, preparing after 12 s (the cancel window).
+          SIM_SPEED: "5",
         },
       },
 });

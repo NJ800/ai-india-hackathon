@@ -1,6 +1,12 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ALLERGENS, CITIES, DIETS } from "@/lib/vocab";
+import { allergenLabel, DIET_LABEL } from "./app/format";
+
+export { allergenLabel };
 
 export interface ProfileDraft {
   diet: string;
@@ -9,30 +15,31 @@ export interface ProfileDraft {
   budget: number;
 }
 
-const DIET_LABEL: Record<string, string> = {
-  veg: "Vegetarian",
-  jain: "Jain",
-  eggetarian: "Eggetarian",
-  nonveg: "Non-vegetarian",
-};
-
-export const allergenLabel = (a: string) => a.replace("_", " ");
+/**
+ * Native <select> styled like the Input: keyboard, screen reader and mobile
+ * pickers work as the platform expects.
+ */
+export const selectClass =
+  "h-9 w-full rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** Diet, allergens, city and budget inputs, shared by signup and the profile editor. */
 export function ProfileFields({
   value,
   onChange,
+  idPrefix = "pf",
 }: {
   value: ProfileDraft;
   onChange: (v: ProfileDraft) => void;
+  idPrefix?: string;
 }) {
-  const field = "mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm";
+  const id = (s: string) => `${idPrefix}-${s}`;
   return (
-    <div className="space-y-3">
-      <label className="block text-sm font-medium">
-        Diet
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <Label htmlFor={id("diet")}>Diet</Label>
         <select
-          className={field}
+          id={id("diet")}
+          className={selectClass}
           value={value.diet}
           onChange={(e) => onChange({ ...value, diet: e.target.value })}
         >
@@ -42,41 +49,40 @@ export function ProfileFields({
             </option>
           ))}
         </select>
-      </label>
-      <fieldset>
-        <legend className="text-sm font-medium">Allergens</legend>
-        <div className="mt-1 flex flex-wrap gap-2">
+      </div>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Allergens to avoid</legend>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
           {ALLERGENS.map((a) => {
             const on = value.allergens.includes(a);
             return (
-              <label
-                key={a}
-                className={`cursor-pointer rounded-full border px-3 py-1 text-xs ${on ? "border-orange-500 bg-orange-50 text-orange-800" : "border-neutral-300"}`}
-              >
-                <input
-                  type="checkbox"
-                  className="sr-only"
+              <div key={a} className="flex items-center gap-2">
+                <Checkbox
+                  id={id(`allergen-${a}`)}
                   checked={on}
-                  onChange={() =>
+                  onCheckedChange={(c) =>
                     onChange({
                       ...value,
-                      allergens: on
-                        ? value.allergens.filter((x) => x !== a)
-                        : [...value.allergens, a],
+                      allergens: c
+                        ? [...value.allergens.filter((x) => x !== a), a]
+                        : value.allergens.filter((x) => x !== a),
                     })
                   }
                 />
-                {allergenLabel(a)}
-              </label>
+                <Label htmlFor={id(`allergen-${a}`)} className="font-normal capitalize">
+                  {allergenLabel(a)}
+                </Label>
+              </div>
             );
           })}
         </div>
       </fieldset>
       <div className="grid grid-cols-2 gap-3">
-        <label className="block text-sm font-medium">
-          City
+        <div className="space-y-1.5">
+          <Label htmlFor={id("city")}>City</Label>
           <select
-            className={field}
+            id={id("city")}
+            className={selectClass}
             value={value.city}
             onChange={(e) => onChange({ ...value, city: e.target.value })}
           >
@@ -84,18 +90,20 @@ export function ProfileFields({
               <option key={c}>{c}</option>
             ))}
           </select>
-        </label>
-        <label className="block text-sm font-medium">
-          Budget per order (₹)
-          <input
-            className={field}
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={id("budget")}>Budget per order (₹)</Label>
+          <Input
+            id={id("budget")}
+            className="num h-9 bg-card"
             type="number"
+            inputMode="numeric"
             min={1}
             step={1}
             value={value.budget}
             onChange={(e) => onChange({ ...value, budget: Number(e.target.value) })}
           />
-        </label>
+        </div>
       </div>
     </div>
   );

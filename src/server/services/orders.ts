@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, gt, isNull, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client";
 import {
@@ -35,6 +35,7 @@ export const placeOrderSchema = z.object({
 });
 export const trackOrderSchema = z.object({ order_id: z.string().max(100).optional() });
 export const cancelOrderSchema = z.object({ order_id: z.string().max(100) });
+export const listOrdersSchema = z.object({ limit: z.number().int().min(1).max(50).default(20) });
 
 /**
  * Validate the whole cart against every rule and price it. Shared by
@@ -337,4 +338,45 @@ export async function cancelOrder(db: Db, userId: string, input: unknown, ctx: S
     });
   }
   return presentOrder(db, done[0]!, ctx);
+}
+
+/**
+ * The caller's recent orders, newest first, as short summaries (read-only).
+ * Status is derived from time exactly as in trackOrder; nothing is written.
+ * Two queries regardless of the number of orders.
+ */
+export async function listOrders(db: Db, userId: string, input: unknown, ctx: ServiceCtx) {
+  const f = parseOrThrow(listOrdersSchema, input);
+  const rows = await db
+    .select({ order: orders, restaurantName: restaurants.name })
+    .from(orders)
+    .leftJoin(restaurants, eq(restaurants.id, orders.restaurantId))
+    .where(eq(orders.userId, userId))
+    .orderBy(desc(orders.placedAt), desc(orders.id))
+    .limit(f.limit);
+  if (rows.length === 0) return { orders: [] };
+  const items = await db
+    .select()
+    .from(orderItems)
+    .where(
+      inArray(
+        orderItems.orderId,
+        rows.map((r) => r.order.id),
+      ),
+    )
+    .orderBy(asc(orderItems.dishId));
+  return {
+    orders: rows.map(({ order: o, restaurantName }) => {
+      const mine = items.filter((i) => i.orderId === o.id);
+      return {
+        order_id: o.id,
+        status: statusAt(o, o.cancelledAt, ctx.now),
+        restaurant: { restaurant_id: o.restaurantId, name: restaurantName ?? o.restaurantId },
+        items: mine.map((i) => ({ dish_id: i.dishId, name: i.name, quantity: i.quantity })),
+        item_count: mine.reduce((n, i) => n + i.quantity, 0),
+        total_rupees: rupees(o.totalPaise),
+        placed_at: o.placedAt.toISOString(),
+      };
+    }),
+  };
 }

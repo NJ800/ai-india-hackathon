@@ -12,6 +12,7 @@ import {
 } from "./cart/route";
 import { POST as cancel } from "./orders/[id]/cancel/route";
 import { GET as track } from "./orders/[id]/route";
+import { GET as history } from "./orders/history/route";
 import { POST as preview } from "./orders/preview/route";
 import { GET as latest, POST as place } from "./orders/route";
 import { GET as menu } from "./restaurants/[id]/menu/route";
@@ -120,6 +121,14 @@ describe("REST commerce flow", () => {
     );
     expect(c.status).toBe(200);
     expect(((await c.json()) as { status: string }).status).toBe("CANCELLED");
+
+    const h = await history(req("/api/orders/history", { cookie }));
+    expect(h.status).toBe(200);
+    expect(await h.json()).toMatchObject({
+      orders: [
+        { order_id: order.order_id, status: "CANCELLED", restaurant: { restaurant_id: "R001" } },
+      ],
+    });
   });
 
   it("every commerce route is 401 without a session", async () => {
@@ -132,6 +141,7 @@ describe("REST commerce flow", () => {
       await preview(req("/api/orders/preview", { method: "POST" })),
       await place(req("/api/orders", { method: "POST", body: { confirmation_id: "x" } })),
       await latest(req("/api/orders")),
+      await history(req("/api/orders/history")),
     ];
     expect(r.map((x) => x.status)).toEqual(Array(r.length).fill(401));
   });
@@ -163,6 +173,16 @@ describe("REST commerce flow", () => {
       params(ob.order_id),
     );
     expect(cx.status).toBe(404);
+
+    const ha = (await (await history(req("/api/orders/history", { cookie: a }))).json()) as {
+      orders: { order_id: string }[];
+    };
+    expect(ha.orders.map((o) => o.order_id)).not.toContain(ob.order_id);
+    const hb = (await (await history(req("/api/orders/history", { cookie: b }))).json()) as {
+      orders: { order_id: string }[];
+    };
+    expect(hb.orders.map((o) => o.order_id)).toEqual([ob.order_id]);
+    expect((await history(req("/api/orders/history?limit=abc", { cookie: a }))).status).toBe(400);
   });
 
   it("query-string validation: bad numbers are a 400, not ignored", async () => {

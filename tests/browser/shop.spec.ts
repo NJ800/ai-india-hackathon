@@ -1,0 +1,96 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Browse + checkout without Genie: restaurants → menu (guardrails visible) →
+ * cart conflict → checkout with both acknowledgements → tracking → cancel.
+ * No LLM involved, so it also runs against a deployment (BASE_URL). R001's
+ * hours are 10:00–23:00 IST, so a deployment run must be inside them.
+ */
+
+async function signUp(page: Page) {
+  await page.goto("/login");
+  await page.getByRole("tab", { name: "Create account" }).click();
+  await page
+    .getByLabel("Email")
+    .fill(`shop${Date.now()}${Math.floor(Math.random() * 1e6)}@test.dev`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Diet").selectOption("veg");
+  await page.getByLabel("Peanut").check();
+  await page.getByLabel("City").selectOption("Bengaluru");
+  await page.getByLabel("Budget per order (₹)").fill("400");
+  await page.getByRole("button", { name: "Create account" }).last().click();
+  await expect(page.getByRole("heading", { name: "Restaurants in Bengaluru" })).toBeVisible();
+}
+
+const dish = (page: Page, id: string) =>
+  page.locator(`[data-testid="dish-row"][data-dish="${id}"]`);
+
+test("browse, guardrails, checkout with acknowledgements, track and cancel", async ({ page }) => {
+  await signUp(page);
+  await expect(page.getByTestId("profile")).toContainText("peanut");
+
+  // Closed restaurants are listed (last) with a Closed badge.
+  const closed = page.getByTestId("restaurant-row").filter({ hasText: "Spice Junction 13" });
+  await expect(closed.getByTestId("open-badge")).toHaveText("Closed");
+
+  // Menu: the peanut dish is shown as blocked, with the reason and no Add button.
+  await page.locator(`a[href="/restaurants/R001"]`).click();
+  await expect(page).toHaveURL(/\/restaurants\/R001$/);
+  await expect(dish(page, "D0010")).toContainText("Contains peanut");
+  await expect(dish(page, "D0010").getByRole("button")).toHaveCount(0);
+  await expect(page.getByText("From the restaurant")).toBeVisible();
+
+  // Add an allowed dish: the nav count updates.
+  await dish(page, "D0001").getByRole("button", { name: "Add Mysore Masala Dosa" }).click();
+  await expect(page.getByTestId("cart-count")).toHaveText("1");
+
+  // A dish from another restaurant asks before replacing the cart; keep it.
+  await page.goto("/restaurants/R019");
+  await page.getByTestId("menu-allowed").getByRole("button", { name: /^Add / }).first().click();
+  await expect(page.getByRole("dialog")).toContainText("Your cart has items from Chaat Hub 1");
+  await page.getByRole("button", { name: "Keep current cart" }).click();
+  await expect(page.getByTestId("cart-count")).toHaveText("1");
+
+  // Checkout: 6 × ₹343 = ₹2,058 + ₹20 delivery + ₹102.90 GST = ₹2,180.90 → over the ₹400 budget and over ₹2,000.
+  await page.getByRole("link", { name: /^Cart/ }).click();
+  await expect(page).toHaveURL(/\/cart$/);
+  const more = page.getByRole("button", { name: "One more Mysore Masala Dosa" });
+  for (let q = 2; q <= 6; q++) {
+    await more.click();
+    await expect(page.getByTestId("cart-items")).toContainText(String(q));
+    await expect(more).toBeEnabled();
+  }
+  await expect(page.getByTestId("cart-count")).toHaveText("6");
+  await page.getByRole("button", { name: "Review order" }).click();
+
+  const place = page.getByRole("button", { name: /^Place order/ });
+  await expect(page.getByTestId("preview")).toContainText("₹2,180.90");
+  await expect(page.getByTestId("acks").getByRole("checkbox")).toHaveCount(2);
+  await expect(place).toBeDisabled();
+  await expect(page.getByText("Tick both boxes above to place this order.")).toBeVisible();
+  await page.getByLabel(/over my ₹400 budget/).check();
+  await expect(place).toBeDisabled();
+  await page.getByLabel("I understand this order is over ₹2,000.").check();
+  await expect(place).toBeEnabled();
+  await place.click();
+
+  // Order page: tracking, then cancel through the confirmation dialog.
+  await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("cart-count")).toHaveText("0");
+  await expect(page.getByText("You confirmed this order was over ₹2,000.")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByTestId("order-status")).toHaveText("Cancelled");
+
+  // History lists it.
+  await page.getByRole("link", { name: "Orders", exact: true }).first().click();
+  await expect(page.getByTestId("order-list")).toContainText("Chaat Hub 1");
+  await expect(page.getByTestId("order-list")).toContainText("Cancelled");
+});
+
+test("signed-in pages redirect to sign-in when signed out", async ({ page }) => {
+  for (const path of ["/cart", "/orders", "/restaurants/R001", "/genie"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login$/);
+  }
+});

@@ -81,24 +81,26 @@ export function ToolCall({ part }: { part: ToolPart }) {
   const out = part.output as McpResult | undefined;
   return (
     <details
-      className={`my-1 rounded-md border text-xs ${err ? "border-red-200 bg-red-50" : "border-neutral-200 bg-neutral-50"}`}
+      className={`my-1.5 rounded-md border text-xs ${err ? "border-destructive/30 bg-danger-soft" : "bg-muted/50"}`}
       data-testid="tool-call"
       data-tool={part.toolName}
       data-status={running ? "running" : err ? "error" : "ok"}
     >
-      <summary className="cursor-pointer px-2 py-1 font-mono">
-        <span className={err ? "text-red-700" : running ? "text-neutral-500" : "text-green-700"}>
+      <summary className="cursor-pointer px-2.5 py-1.5 font-mono">
+        <span
+          className={err ? "text-destructive" : running ? "text-muted-foreground" : "text-success"}
+        >
           {err ? "✕" : running ? "…" : "✓"}
         </span>{" "}
         <span className="font-semibold">{part.toolName}</span>{" "}
-        <span className="text-neutral-600">{summarize(part)}</span>
+        <span className="text-muted-foreground">{summarize(part)}</span>
       </summary>
-      <div className="space-y-1 border-t border-neutral-200 px-2 py-1">
-        <div className="text-neutral-500">args</div>
+      <div className="space-y-1 border-t px-2.5 py-1.5">
+        <div className="text-muted-foreground">args</div>
         <pre className="overflow-x-auto whitespace-pre-wrap">{short(part.input ?? {})}</pre>
         {!running && (
           <>
-            <div className="text-neutral-500">result</div>
+            <div className="text-muted-foreground">result</div>
             <pre className="max-h-64 overflow-auto whitespace-pre-wrap">
               {short(err ?? out?.structuredContent ?? out ?? part.errorText)}
             </pre>
@@ -127,7 +129,7 @@ export function PreviewNotice({ part }: { part: ToolPart }) {
     <p
       role="note"
       data-testid="ack-notice"
-      className="my-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+      className="my-1.5 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-xs text-foreground"
     >
       This order ({rupees(d.total_rupees)}) is {acks.map((a) => ACK_TEXT[a] ?? a).join(" and ")}.
       You&apos;ll be asked to confirm twice before it is placed.

@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "./api";
 import { ProfileFields, type ProfileDraft } from "./profile-fields";
 
@@ -43,38 +47,31 @@ export function AuthForm() {
     router.refresh();
   }
 
-  const field = "mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm";
   return (
-    <form onSubmit={submit} className="mt-8 space-y-4">
-      <div role="tablist" className="flex gap-1 rounded-lg bg-neutral-100 p-1 text-sm">
-        {(["login", "signup"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="tab"
-            aria-selected={mode === m}
-            onClick={() => setMode(m)}
-            className={`flex-1 rounded-md py-1.5 ${mode === m ? "bg-white font-medium shadow-sm" : "text-neutral-600"}`}
-          >
-            {m === "login" ? "Sign in" : "Create account"}
-          </button>
-        ))}
-      </div>
-      <label className="block text-sm font-medium">
-        Email
-        <input
-          className={field}
+    <form onSubmit={submit} className="space-y-5">
+      <Tabs value={mode} onValueChange={(v) => setMode(v as "login" | "signup")}>
+        <TabsList className="w-full">
+          <TabsTrigger value="login">Sign in</TabsTrigger>
+          <TabsTrigger value="signup">Create account</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <div className="space-y-1.5">
+        <Label htmlFor="email">Email</Label>
+        <Input
+          id="email"
+          className="h-9 bg-card"
           type="email"
           autoComplete="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-      </label>
-      <label className="block text-sm font-medium">
-        Password
-        <input
-          className={field}
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="password">Password</Label>
+        <Input
+          id="password"
+          className="h-9 bg-card"
           type="password"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
@@ -82,20 +79,26 @@ export function AuthForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-      </label>
-      {mode === "signup" && <ProfileFields value={profile} onChange={setProfile} />}
+        {mode === "signup" && (
+          <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+        )}
+      </div>
+      {mode === "signup" && (
+        <div className="space-y-3 border-t pt-5">
+          <p className="text-sm text-muted-foreground">
+            Your diet, allergens and budget are checked on every order, by this site and by Genie.
+          </p>
+          <ProfileFields value={profile} onChange={setProfile} idPrefix="signup" />
+        </div>
+      )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="w-full rounded-md bg-orange-600 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-60"
-      >
+      <Button type="submit" disabled={busy} className="h-10 w-full">
         {busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -1,1 +1,134 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Tokens: docs/DESIGN_SYSTEM.md. Colour carries meaning only (accent = primary action). */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  /* Meaning colours */
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-veg: var(--veg);
+  --color-egg: var(--egg);
+  --color-nonveg: var(--nonveg);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: oklch(0.982 0.006 85); /* warm off-white, #FBF8F3 */
+  --foreground: oklch(0.216 0.006 56); /* near-black, #1C1917 */
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.553 0.195 38.4); /* saffron, #C2410C, 5.2:1 on white */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.955 0.008 80);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.955 0.008 80);
+  --muted-foreground: oklch(0.47 0.012 60); /* ≥ 5.5:1 on background */
+  --accent: oklch(0.945 0.01 80); /* hover surfaces, not the brand accent */
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.505 0.213 27.5); /* #B91C1C */
+  --danger-soft: oklch(0.971 0.013 17.4);
+  --success: oklch(0.527 0.154 150); /* #15803D */
+  --success-soft: oklch(0.962 0.044 156.7);
+  --warning: oklch(0.555 0.163 48.998); /* #B45309 */
+  --warning-soft: oklch(0.987 0.022 95.3);
+  --veg: oklch(0.527 0.154 150);
+  --egg: oklch(0.666 0.179 58.3);
+  --nonveg: oklch(0.444 0.177 26.9);
+  --border: oklch(0.905 0.01 80);
+  --input: oklch(0.87 0.012 80);
+  --ring: oklch(0.553 0.195 38.4);
+}
+
+.dark {
+  --background: oklch(0.19 0.006 56);
+  --foreground: oklch(0.955 0.006 85);
+  --card: oklch(0.225 0.006 56);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.225 0.006 56);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.705 0.187 47.6); /* lighter saffron on dark */
+  --primary-foreground: oklch(0.19 0.006 56);
+  --secondary: oklch(0.27 0.006 56);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.27 0.006 56);
+  --muted-foreground: oklch(0.74 0.01 70);
+  --accent: oklch(0.29 0.006 56);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.704 0.191 22.2);
+  --danger-soft: oklch(0.28 0.06 25);
+  --success: oklch(0.792 0.209 151.7);
+  --success-soft: oklch(0.27 0.05 150);
+  --warning: oklch(0.828 0.189 84.4);
+  --warning-soft: oklch(0.29 0.05 70);
+  --veg: oklch(0.792 0.209 151.7);
+  --egg: oklch(0.828 0.189 84.4);
+  --nonveg: oklch(0.704 0.191 22.2);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.705 0.187 47.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading tracking-tight;
+  }
+  /* Prices, totals, ETAs and ratings line up in columns. */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

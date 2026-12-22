@@ -20,6 +20,8 @@ async function signUp(page: Page, budget: number) {
   await page.getByLabel("City").selectOption("Bengaluru");
   await page.getByLabel("Budget per order (₹)").fill(String(budget));
   await page.getByRole("button", { name: "Create account" }).last().click();
+  await expect(page.getByRole("heading", { name: /^Restaurants in/ })).toBeVisible();
+  await page.getByRole("link", { name: "Genie", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Genie" })).toBeVisible();
 }
 
@@ -71,7 +73,7 @@ test("order flow with trace, live cart, gate and tracking", async ({ page }) => 
   const card = page.getByTestId("order-card");
   await expect(card).toBeVisible();
   await expect(card).toContainText("Mysore Masala");
-  // SIM_SPEED=100 on the test server: accepted after ~0.2 s, preparing after ~0.6 s.
+  // SIM_SPEED=5 on the test server: accepted after ~4 s.
   await expect(page.getByTestId("order-status")).not.toHaveText("Placed", { timeout: 15_000 });
 });
 

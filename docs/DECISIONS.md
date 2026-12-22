@@ -304,3 +304,14 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - `pnpm mcp:smoke-live`: four grader-style profiles, each with an order and all traps (see PROGRESS for the table).
 - Vercel request logs: no 5xx. The 4xx responses are the tests' deliberate negative cases.
 - Genie in the browser on production returned Gemini 429: the free tier's daily per-project quota was used up by the evals. The deployment works; the key needs billing or a new project.
+
+## UI: browse + checkout pages and redesign
+
+- **Restaurants are the home page; Genie moved to `/genie`.** Judges and users expect to browse and order without chatting, and Genie stays one click away. Every signed-in page lives in the `(app)` route group, whose server layout checks the session before rendering.
+- **Design system from ui-ux-pro-max, adapted** (`docs/DESIGN_SYSTEM.md`). Its "Swiss minimal" style, editorial serif pairing and checklist are used. Its funnel pattern and red palette are rejected: red means "blocked / allergen" here.
+- **shadcn/ui (radix, nova preset), dependencies pinned exactly.** Licences checked: all new dependencies are MIT, ISC or Apache-2.0. `shadcn` is a devDependency (only its CSS is used at build time). The `cn` package is shadcn's own clsx + tailwind-merge replacement.
+- **Native `<select>`, not a custom listbox.** Platform pickers work better on mobile and with screen readers, and tests can drive them.
+- **Checkout is the REST version of the MCP flow, with no new rules.** Review calls `POST /api/orders/preview`; each required acknowledgement is a separate checkbox; Place stays disabled until they are ticked. The server still enforces everything (confirmation id, cart hash, expiry, acknowledgements). The UI only sends what the user ticked.
+- **One server addition:** `listOrders` + `GET /api/orders/history` (read-only, scoped by `user_id`, limit 1–50, status derived like `trackOrder`, 2 queries). Written test-first. The Genie order card uses it to find the latest order, so a new user no longer causes a 404.
+- **Browser tests use `SIM_SPEED=5`** (was 100). At 100 the cancel window is 0.6 s, too short to test cancelling through a dialog.
+- Guardrail review of the history route and the checkout and menu flows: no issues found.
