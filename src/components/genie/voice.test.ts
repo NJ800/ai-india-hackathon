@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { pickVoice, shouldAutoSend, speakableText, voiceErrorMessage } from "./voice";
+import {
+  pickVoice,
+  shouldAutoSend,
+  speakableText,
+  suggestedVoiceLang,
+  voiceErrorMessage,
+} from "./voice";
 
 describe("shouldAutoSend", () => {
   it("never sends when auto-send is off (the default)", () => {
@@ -29,7 +35,9 @@ describe("voiceErrorMessage", () => {
   it("explains denied permission, silence and network errors", () => {
     expect(voiceErrorMessage("not-allowed")).toMatch(/blocked/);
     expect(voiceErrorMessage("no-speech")).toMatch(/didn't hear/);
-    expect(voiceErrorMessage("network")).toMatch(/network/);
+    expect(voiceErrorMessage("network")).toBe(
+      "Voice input isn't available right now. You can type instead.",
+    );
     expect(voiceErrorMessage("aborted")).toBeNull();
     expect(voiceErrorMessage("something-new")).toMatch(/stopped/);
   });
@@ -53,5 +61,15 @@ describe("pickVoice", () => {
 describe("speakableText", () => {
   it("drops Markdown symbols", () => {
     expect(speakableText("* **Pani Puri** – ₹92\n*(note)*")).toBe("Pani Puri – ₹92 (note)");
+  });
+});
+
+describe("suggestedVoiceLang", () => {
+  it("hi-IN after Hinglish or Hindi, else en-IN", () => {
+    expect(suggestedVoiceLang([])).toBe("en-IN");
+    expect(suggestedVoiceLang(["paneer under 250 please"])).toBe("en-IN");
+    expect(suggestedVoiceLang(["kuch teekha khana hai"])).toBe("hi-IN");
+    expect(suggestedVoiceLang(["kuch teekha khana hai", "5"])).toBe("hi-IN");
+    expect(suggestedVoiceLang(["मुझे पनीर चाहिए"])).toBe("hi-IN");
   });
 });

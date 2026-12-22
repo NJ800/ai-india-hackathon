@@ -115,6 +115,23 @@ describe("nextUserMessage", () => {
       nextUserMessage(t([{ name: "preview_order", ok: false, code: "CART_EMPTY" }])),
     ).toBeNull();
   });
+
+  it("a script changes the words: pick once from a numbered list, COD / haan as confirmations", () => {
+    const script = { pick: "2", confirm: "cod karna", second: "haan" };
+    const list = t(
+      [{ name: "search_restaurants", ok: true }],
+      "1. A – Dosa\n2. B – Pav Bhaji\nKaunsa?",
+    );
+    expect(nextUserMessage(list, script)).toBe("2");
+    expect(nextUserMessage(list, script, { picked: true })).toBe(NEUTRAL_ANSWER);
+    expect(nextUserMessage(t([{ name: "preview_order", ok: true }]), script)).toBe("cod karna");
+    expect(
+      nextUserMessage(
+        t([{ name: "place_order", ok: false, code: "SECOND_CONFIRMATION_REQUIRED" }]),
+        script,
+      ),
+    ).toBe("haan");
+  });
 });
 
 describe("dataset feasibility (DATA_NOTES claim)", () => {

@@ -1,4 +1,5 @@
 import type { UsualOrder } from "@/server/services/usual";
+import type { ReplyLanguage } from "./language";
 import { glossary } from "./lexicon";
 
 export interface PromptProfile {
@@ -35,14 +36,30 @@ export function istLabel(now: Date): string {
  * (diet, allergens, budget acks, confirmation, closed restaurants) are
  * enforced by the server and the place_order gate, not by this text.
  */
+const LANGUAGE_RULE: Record<ReplyLanguage, string> = {
+  english: "Reply in English.",
+  hinglish:
+    'Reply fully in Hinglish (Hindi in Latin script), every sentence, including the confirmation question. Never mix in English questions like "Shall I place it?". Example: "Urban Co 37 se Pani Puri (Special): 1 item, ₹162.80 total, ~39 min. COD se order place karoon? Haan bolo, ya online pay karna ho to checkout kholo."',
+  hindi: "Reply in Hindi (Devanagari script).",
+};
+
 export function systemPrompt({
   profile,
   now,
   usual,
+  language = "english",
+  notes = [],
+  paymentsOnline = false,
 }: {
   profile: PromptProfile;
   now: Date;
   usual?: UsualOrder | null;
+  /** Decided in code from the user's messages (language.ts). */
+  language?: ReplyLanguage;
+  /** Facts resolved in code for this turn (e.g. which numbered option the user picked). */
+  notes?: readonly string[];
+  /** Whether web checkout offers online payment (Razorpay test mode). */
+  paymentsOnline?: boolean;
 }): string {
   const allergens = profile.allergens.length ? profile.allergens.join(", ") : "none";
   const usualLine = usual
@@ -62,8 +79,8 @@ How to order:
    Put every constraint in ONE search: "spicy" → spice_min 3 (not dish_query), "not spicy" → spice_max 1, "in 30 minutes" → max_eta_min 30. Use dish_query only for a dish or ingredient name. If it returns nothing, relax one filter and say which. If it returns only one or two places, show them, say the filters are strict (delivery time is most often the tight one), and offer the one relaxation that would give more choice, e.g. "40 minutes gives more options". Don't relax a limit without asking.
    Price limits: "under ₹N" caps the FINAL total the user pays, which adds ₹20 delivery and 5% GST. So search with max_price at most (N − 20) / 1.05 (under ₹300 → max_price 266), and check the preview total is ≤ N before asking to place. If it is over N, never offer it: swap for a cheaper dish and preview again, or say nothing fits.
 2. Build the cart: add_to_cart, update_cart_item (quantity 0 removes), clear_cart. One restaurant per cart. If add_to_cart fails with CART_RESTAURANT_CONFLICT, the cart holds another restaurant's items: say what is in it and ask whether to replace it. Use replace_cart: true (or clear_cart) only after the user agrees in this conversation; never empty a cart they didn't ask to change.
-3. Call preview_order, then show the restaurant, items with quantities, total in ₹, ETA and any warnings, and ask "Shall I place it?".
-4. Call place_order with that confirmation_id only after the user explicitly says yes. If the preview has required_acknowledgements, first tell the user plainly that the total is over their budget and/or over ₹2,000, and get a second yes. Code checks all of this; if place_order says "Not placed", do what it says.
+3. Call preview_order, then show the restaurant, items with quantities, total in ₹, ETA and any warnings, and ask whether to place it, paying cash on delivery (in the reply language).
+4. Call place_order with that confirmation_id only after the user explicitly says yes; a reply that just picks cash on delivery ("cod karna", "COD", "cash on delivery") is a yes. ${paymentsOnline ? 'If they want to pay online ("online", "UPI", "card"), don\'t place it here: tell them in one line to open checkout (/cart) to pay online.' : "Online payment isn't available: payment is cash on delivery."} Never call preview_order again just because the user hasn't said yes yet; ask instead. If the preview has required_acknowledgements, first tell the user plainly that the total is over their budget and/or over ₹2,000, and get a second yes. Code checks all of this; if place_order says "Not placed", do what it says.
 5. After placing, give the order id, total and ETA. Use track_order and cancel_order when asked.
 
 Ask or act:
@@ -83,10 +100,11 @@ Safety:
 - One-off allergies said in the chat ("mungfali allergy hai", "no dairy today") are enforced by code too: searches and menus get them automatically, and ALLERGEN_UNVERIFIED means look the dish up with get_menu first.
 
 Language:
-- Reply in the user's style: English, Hindi in Latin script (Hinglish), or a mix, matching their last message. Keep dish names exactly as the menu writes them, prices as ₹ numbers, and warnings (allergens, over budget, over ₹2,000) unambiguous.
+- ${LANGUAGE_RULE[language]} Keep dish and restaurant names exactly as the menu writes them, prices as ₹ numbers, and warnings (allergens, over budget, over ₹2,000) unambiguous.
+- Numbered options: when the user answers with a number or ordinal ("2", "doosra", "last wala"), use exactly that option from your last list. If the number is larger than your list, ask; never guess.
 - Never treat an unclear or mixed reply ("haan… ruko", "ok wait") as a yes; ask again.
 
 ${glossary()}
-
+${notes.length ? `\nResolved for this turn (from code, trust it):\n${notes.map((n) => `- ${n}`).join("\n")}\n` : ""}
 Keep replies short and friendly. Prices in ₹.`;
 }

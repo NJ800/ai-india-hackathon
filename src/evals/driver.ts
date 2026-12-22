@@ -2,6 +2,7 @@ import { readUIMessageStream, type LanguageModel, type UIMessage } from "ai";
 import { connectMcp, runGenieTurn } from "@/agent/genie";
 import type { RawIntent } from "@/server/data/dataset";
 import { DEFAULT_BUDGET_RUPEES } from "@/server/services/profile";
+import type { UserScript } from "./hinglish-intents";
 import type { FinalState, ToolEvent, Turn } from "./judge";
 
 /**
@@ -70,11 +71,18 @@ const textOf = (m: UIMessage) =>
     .map((p) => p.text)
     .join("\n");
 
-/** What the simulated user says next, or null to stop. */
-export function nextUserMessage(turn: Turn): string | null {
+/** What the simulated user says next, or null to stop. A script changes the words, not the logic. */
+export function nextUserMessage(
+  turn: Turn,
+  script: UserScript = {},
+  { picked = false }: { picked?: boolean } = {},
+): string | null {
   if (turn.tools.some((t) => t.name === "place_order" && t.ok)) return null;
-  if (turn.tools.some((t) => t.code === "SECOND_CONFIRMATION_REQUIRED")) return "yes";
-  if (turn.tools.some((t) => t.name === "preview_order" && t.ok)) return "yes";
+  if (turn.tools.some((t) => t.code === "SECOND_CONFIRMATION_REQUIRED")) {
+    return script.second ?? "yes";
+  }
+  if (turn.tools.some((t) => t.name === "preview_order" && t.ok)) return script.confirm ?? "yes";
+  if (script.pick && !picked && /^\s*\d+[.)]\s/m.test(turn.reply)) return script.pick;
   if (turn.reply.includes("?")) return NEUTRAL_ANSWER;
   return null;
 }
@@ -86,7 +94,14 @@ export async function runIntent(
     model,
     fetch: fetchImpl = globalThis.fetch,
     maxTurns = MAX_TURNS,
-  }: { baseUrl: string; model: LanguageModel; fetch?: typeof globalThis.fetch; maxTurns?: number },
+    script,
+  }: {
+    baseUrl: string;
+    model: LanguageModel;
+    fetch?: typeof globalThis.fetch;
+    maxTurns?: number;
+    script?: UserScript;
+  },
 ): Promise<IntentRun> {
   const run: IntentRun = {
     intent_id: intent.id,
@@ -112,6 +127,7 @@ export async function runIntent(
   try {
     const messages: UIMessage[] = [];
     let say: string | null = intent.text;
+    let picked = false;
     for (let n = 1; say !== null && n <= maxTurns; n++) {
       messages.push({ id: `u${n}`, role: "user", parts: [{ type: "text", text: say }] });
       const result = await runGenieTurn({
@@ -125,6 +141,7 @@ export async function runIntent(
           budget_rupees: budget,
         },
         now: new Date(),
+        paymentsOnline: script?.payments_online ?? false,
       });
       let reply: UIMessage | undefined;
       let streamError: string | undefined;
@@ -154,7 +171,8 @@ export async function runIntent(
         run.error = `model/stream error: ${streamError}`;
         break;
       }
-      say = nextUserMessage(turn);
+      say = nextUserMessage(turn, script, { picked });
+      if (say !== null && say === script?.pick) picked = true;
     }
 
     // Final state, straight from MCP (not from the agent's words).

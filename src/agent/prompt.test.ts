@@ -65,4 +65,29 @@ describe("systemPrompt", () => {
     expect(p).not.toContain("Idli Sambar");
     expect(p).not.toContain("Dosa Corner");
   });
+
+  it("passes the reply language decided in code, with a Hinglish confirmation example", () => {
+    const hi = systemPrompt({ profile, now: NOW, language: "hinglish" });
+    expect(hi).toContain("Reply fully in Hinglish");
+    expect(hi).toContain("COD se order place karoon?");
+    expect(hi).not.toContain("Reply in English.");
+    expect(systemPrompt({ profile, now: NOW })).toContain("Reply in English.");
+    expect(systemPrompt({ profile, now: NOW, language: "hindi" })).toContain("Devanagari");
+  });
+
+  it("treats a COD choice as a yes, and sends online payment to checkout only when it exists", () => {
+    const on = systemPrompt({ profile, now: NOW, paymentsOnline: true });
+    expect(on).toMatch(/"cod karna"/);
+    expect(on).toContain("open checkout (/cart) to pay online");
+    const off = systemPrompt({ profile, now: NOW });
+    expect(off).toContain("Online payment isn't available");
+    expect(off).not.toContain("/cart");
+  });
+
+  it("includes code-resolved notes for the turn", () => {
+    const p = systemPrompt({ profile, now: NOW, notes: ["The user picked option 2"] });
+    expect(p).toContain("Resolved for this turn");
+    expect(p).toContain("- The user picked option 2");
+    expect(systemPrompt({ profile, now: NOW })).not.toContain("Resolved for this turn");
+  });
 });

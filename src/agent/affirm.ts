@@ -83,17 +83,29 @@ const FILLERS = new Set(["please", "pls", "thanks", "thank", "you", "ji"]);
 
 const MAX_LENGTH = 60;
 
-export function isAffirmative(text: string): boolean {
-  const raw = text.trim();
-  if (!raw || raw.length > MAX_LENGTH || raw.includes("?")) return false;
-
-  const words = raw
+/** Lower-cased words, punctuation removed (apostrophes kept). */
+export function normalizeWords(text: string): string[] {
+  return text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s']/gu, " ")
     .split(/\s+/)
     .filter(Boolean);
+}
+
+export const hasNegation = (words: readonly string[]) => words.some((w) => NEGATIONS.has(w));
+
+/** Length of the yes phrase (or filler) starting at words[i], or 0. */
+export function affirmPhraseAt(words: readonly string[], i: number): number {
+  return PHRASES.find((p) => p.every((w, k) => words[i + k] === w))?.length ?? 0;
+}
+
+export function isAffirmative(text: string): boolean {
+  const raw = text.trim();
+  if (!raw || raw.length > MAX_LENGTH || raw.includes("?")) return false;
+
+  const words = normalizeWords(raw);
   if (words.length === 0) return false;
-  if (words.some((w) => NEGATIONS.has(w))) return false;
+  if (hasNegation(words)) return false;
 
   let i = 0;
   let sawYes = false;

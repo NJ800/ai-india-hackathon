@@ -137,9 +137,11 @@ test("a status line while Genie works, a collapsed trace after, and a note for a
     /Found \d+ restaurants?|No matches/,
   );
 
-  // A model that returns no text after a tool still leaves a readable message.
+  // A model that returns no text after a tool still leaves a readable, honest message.
   await say(page, "search dosa; silent");
-  await expect(page.getByTestId("empty-reply").last()).toBeVisible();
+  await expect(page.getByTestId("msg-assistant").last()).toContainText(
+    "Sorry, I couldn't finish that. Nothing was ordered",
+  );
   await expect(
     page
       .getByTestId("msg-assistant")

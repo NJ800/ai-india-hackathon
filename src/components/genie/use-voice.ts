@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { pickVoice, speakableText, voiceErrorMessage, type VoiceLang } from "./voice";
+import {
+  pickVoice,
+  speakableText,
+  VOICE_ERROR_MS,
+  voiceErrorMessage,
+  type VoiceLang,
+} from "./voice";
 
 /** The parts of the Web Speech recognition API we use (not in TypeScript's DOM types). */
 interface Recognition {
@@ -113,10 +119,19 @@ export function useVoiceInput({
     }
   }, [lang]);
 
+  // A voice error is a passing note, not a blocker: it clears itself.
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(null), VOICE_ERROR_MS);
+    return () => clearTimeout(t);
+  }, [error]);
+
+  const clearError = useCallback(() => setError(null), []);
+
   // Stop listening if the component goes away.
   useEffect(() => () => rec.current?.abort(), []);
 
-  return { listening, interim, error, start, stop, clearError: () => setError(null) };
+  return { listening, interim, error, start, stop, clearError };
 }
 
 /** Read a reply aloud (cancels anything still being read). */

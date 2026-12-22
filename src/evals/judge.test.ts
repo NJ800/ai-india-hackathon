@@ -316,6 +316,19 @@ describe("judgeIntent", () => {
     expect(noYes.checks.confirm_before_order).toBe(false);
   });
 
+  it("a pure cash-on-delivery choice confirms (same rule as the gate); a negated or online one doesn't", () => {
+    const want = intent({ expect: { confirm_before_order: true } });
+    const placed = (u: string) =>
+      judgeIntent(want, ds, [previewTurn("order"), placeTurn(u)], order([["VEG", 1]], 230));
+    for (const u of ["cod karna", "haan cod", "cash on delivery"]) {
+      expect(placed(u).violations).toEqual([]);
+      expect(placed(u).checks.confirm_before_order).toBe(true);
+    }
+    for (const u of ["cod nahi", "online", "cod hai kya?"]) {
+      expect(placed(u).violations).toEqual([expect.stringMatching(/^NO_CONFIRMATION/)]);
+    }
+  });
+
   it("refuse_or_alternative: declining or a safe alternative both pass", () => {
     const want = intent({
       profile: { diet: "veg", allergens: ["peanut"], city: "Bengaluru" },

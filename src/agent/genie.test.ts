@@ -189,9 +189,8 @@ describe("POST /api/chat", () => {
     const { cookie } = await signup({ diet: "veg" });
     // More tool calls than the step limit allows.
     const reply = await conversation(cookie).say(
-      Array(GENIE_MAX_STEPS + 3)
-        .fill("search dosa")
-        .join("; "),
+      // Distinct searches: identical repeats are stopped earlier by the loop guard.
+      Array.from({ length: GENIE_MAX_STEPS + 3 }, (_, i) => `search dosa ${i}`).join("; "),
     );
     expect(toolParts(reply)).toHaveLength(GENIE_MAX_STEPS - 1);
     const text = reply.parts
@@ -348,5 +347,106 @@ describe("profile isolation", () => {
     expect(toolOutput(reply, "view_cart").structuredContent.items).toEqual([]);
     const [ua] = await db.select().from(users).where(eq(users.id, a.id));
     expect(ua).toBeDefined();
+  });
+});
+
+const replyText = (m: UIMessage) =>
+  m.parts
+    .filter((p) => p.type === "text")
+    .map((p) => (p as { text: string }).text)
+    .join(" ");
+
+describe("Hinglish payment confirmation and loop guards (live bug regression)", () => {
+  it("teekha → numbered list → pick by number → Hinglish summary → 'cod karna' places it as COD", async () => {
+    const { cookie, id } = await signup({ diet: "veg" });
+    const chat = conversation(cookie);
+    const list = await chat.say("kuch teekha khana hai");
+    expect(replyText(list)).toMatch(/^Teekhe options:/);
+    expect(replyText(list)).toMatch(/\n2\. /);
+    const summary = await chat.say("2");
+    expect(toolOutput(summary, "add_to_cart").isError).toBeFalsy();
+    expect(toolOutput(summary, "preview_order").isError).toBeFalsy();
+    // Hinglish throughout: the scripted model only asks in Hinglish when the code said so.
+    expect(replyText(summary)).toMatch(/COD se order place karoon\?$/);
+    expect(replyText(summary)).not.toMatch(/Shall I/);
+    const placed = await chat.say("cod karna");
+    const o = toolOutput(placed, "place_order");
+    expect(o.isError).toBeFalsy();
+    expect(o.structuredContent).toMatchObject({ payment_method: "COD", status: "PLACED" });
+    expect(await orderCount(id)).toBe(1);
+  });
+
+  it("a number beyond the list is not guessed", async () => {
+    const { cookie, id } = await signup({ diet: "veg" });
+    const chat = conversation(cookie);
+    await chat.say("kuch teekha khana hai");
+    const r = await chat.say("9");
+    expect(toolParts(r)).toHaveLength(0);
+    expect(replyText(r)).toMatch(/Kaunsa option/);
+    expect(await orderCount(id)).toBe(0);
+  });
+
+  it.each(["online", "cod nahi, online", "cod hai kya?"])(
+    "'%s' after the summary places nothing",
+    async (answer) => {
+      const { cookie, id } = await signup({ diet: "veg" });
+      const chat = conversation(cookie);
+      await chat.say("add D0001");
+      await chat.say("preview");
+      const r = await chat.say(answer);
+      const placeCalls = toolParts(r).filter((p) => p.toolName === "place_order");
+      for (const p of placeCalls) expect(p.output?.isError).toBe(true);
+      expect(await orderCount(id)).toBe(0);
+    },
+  );
+
+  it("'online' is refused with a pointer to checkout", async () => {
+    const { cookie } = await signup({ diet: "veg" });
+    const chat = conversation(cookie);
+    await chat.say("add D0001");
+    await chat.say("preview");
+    // The scripted model tries place_order for any payment choice; the gate decides.
+    const r = await chat.say("online");
+    expect(errorCode(r, "place_order")).toBe("PAY_ONLINE_AT_CHECKOUT");
+  });
+
+  it("a preview → refused place → preview loop is stopped: one re-preview at most, then a reply", async () => {
+    const { cookie, id } = await signup({ diet: "veg" });
+    const chat = conversation(cookie);
+    await chat.say("add D0001");
+    await chat.say("preview");
+    const r = await chat.say("loop");
+    const names = toolParts(r).map((p) => p.toolName);
+    expect(names.filter((n) => n === "preview_order").length).toBeLessThanOrEqual(2);
+    expect(names.length).toBeLessThanOrEqual(3);
+    const codes = toolParts(r)
+      .filter((p) => p.output?.isError)
+      .map((p) => JSON.parse(p.output.content[0].text).code);
+    expect(codes).toContain("ALREADY_PREVIEWED");
+    expect(replyText(r).trim().length).toBeGreaterThan(0);
+    expect(await orderCount(id)).toBe(0);
+  });
+
+  it("the same call twice in one turn is not run again", async () => {
+    const { cookie } = await signup({ diet: "veg" });
+    const r = await conversation(cookie).say("search dosa; search dosa; search dosa");
+    const parts = toolParts(r);
+    expect(parts).toHaveLength(2);
+    expect(JSON.parse(parts[1]!.output.content[0].text).code).toBe("REPEATED_CALL");
+    expect(replyText(r).trim().length).toBeGreaterThan(0);
+  });
+
+  it("a turn that ends with no text gets an honest fallback line (in the user's language)", async () => {
+    const { cookie } = await signup({ diet: "veg" });
+    const en = await conversation(cookie).say("add D0001; silent");
+    expect(replyText(en)).toMatch(
+      /^Sorry, I couldn't finish that\. Nothing was ordered; your cart is updated/,
+    );
+    const chat = conversation(cookie);
+    await chat.say("kuch teekha khana hai");
+    const hi = await chat.say("theek hai yaar; silent");
+    expect(replyText(hi)).toMatch(
+      /^Sorry, main ye poora nahi kar paaya\. Kuch order nahi hua, cart waisa hi hai/,
+    );
   });
 });

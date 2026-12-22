@@ -218,3 +218,74 @@ describe("checkPlaceOrder", () => {
     expect(checkPlaceOrder([], { confirmation_id: C })).toMatchObject({ ok: false });
   });
 });
+
+describe("payment choice as the answer to 'Shall I place it?'", () => {
+  it.each(["cod karna", "COD", "haan cod", "cash on delivery", "cod kar do"])(
+    "'%s' confirms the newest preview",
+    (t) => {
+      const r = checkPlaceOrder([user("kuch teekha"), preview(C), user(t)], { confirmation_id: C });
+      expect(r).toEqual({ ok: true, acknowledgements: [] });
+    },
+  );
+
+  it.each(["cod nahi", "cod hai kya?", "cod, aur ek add karo", "cod nahi, online"])(
+    "'%s' does not confirm",
+    (t) => {
+      const r = checkPlaceOrder([user("x"), preview(C), user(t)], { confirmation_id: C });
+      expect(r.ok).toBe(false);
+    },
+  );
+
+  it("'cod karna' with no preview shown does not place", () => {
+    expect(checkPlaceOrder([user("cod karna")], { confirmation_id: C })).toMatchObject({
+      ok: false,
+      code: "PREVIEW_NOT_SHOWN",
+    });
+  });
+
+  it("'cod karna' after a newer message (not a direct reply) does not place", () => {
+    const r = checkPlaceOrder([user("x"), preview(C), say("Anything else?"), user("cod karna")], {
+      confirmation_id: C,
+    });
+    expect(r.ok).toBe(false);
+  });
+
+  it("'cod karna' after an earlier non-yes reply does not place", () => {
+    const r = checkPlaceOrder(
+      [user("x"), preview(C), user("ek aur add karo"), say("Sure?"), user("cod karna")],
+      { confirmation_id: C },
+    );
+    expect(r.ok).toBe(false);
+  });
+
+  it.each(["online", "upi", "online karna", "haan, card se"])(
+    "'%s' never places in chat: pay online at checkout",
+    (t) => {
+      expect(
+        checkPlaceOrder([user("x"), preview(C), user(t)], { confirmation_id: C }),
+      ).toMatchObject({
+        ok: false,
+        code: "PAY_ONLINE_AT_CHECKOUT",
+      });
+    },
+  );
+
+  it("over ₹2,000: 'cod karna' is the first yes; the second, separate confirmation is still required", () => {
+    const conv = [user("x"), preview(C, ["high_value"]), user("cod karna")];
+    expect(checkPlaceOrder(conv, { confirmation_id: C })).toMatchObject({
+      ok: false,
+      code: "SECOND_CONFIRMATION_REQUIRED",
+    });
+  });
+
+  it("refusals never tell the model to preview again", () => {
+    const r1 = checkPlaceOrder([user("x"), preview(C), user("hmm")], { confirmation_id: C });
+    const r2 = checkPlaceOrder([user("x"), preview(C), user("haan")], {
+      confirmation_id: "b".repeat(32),
+    });
+    for (const r of [r1, r2]) {
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.message).toMatch(/Do not call preview_order/);
+    }
+  });
+});

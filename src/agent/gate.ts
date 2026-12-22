@@ -1,5 +1,6 @@
 import type { UIMessage } from "ai";
 import { isAffirmative } from "./affirm";
+import { parsePaymentChoice } from "./payment-choice";
 
 /**
  * Genie's code-level confirmation gate for place_order (BUILD_PROMPT §9).
@@ -10,7 +11,9 @@ import { isAffirmative } from "./affirm";
  *  (a) a successful preview_order result was shown to the user in an earlier
  *      turn, and the call uses that preview's confirmation_id;
  *  (b) the user's reply directly to that preview is an explicit affirmative,
- *      and so is every user message since (isAffirmative, not the LLM);
+ *      and so is every user message since (isAffirmative, or a pure "cash on
+ *      delivery" choice such as "cod karna": parsePaymentChoice, not the LLM).
+ *      Choosing to pay ONLINE never places an order here: that's web checkout;
  *  (c) no acknowledgements: that direct reply is the latest message.
  *      Acknowledgements (over_budget / high_value): the latest yes directly
  *      answers this gate's own SECOND_CONFIRMATION_REQUIRED refusal for the
@@ -31,6 +34,7 @@ export type GateResult =
         | "PREVIEW_NOT_SHOWN"
         | "PREVIEW_MISMATCH"
         | "USER_NOT_CONFIRMED"
+        | "PAY_ONLINE_AT_CHECKOUT"
         | "SECOND_CONFIRMATION_REQUIRED";
       message: string;
     };
@@ -73,6 +77,11 @@ function latestPreview(messages: readonly UIMessage[], end: number): ShownPrevie
   return null;
 }
 
+/** A reply that confirms: a strict yes, or a pure cash-on-delivery choice ("cod karna"). */
+export function confirmsOrder(text: string): boolean {
+  return isAffirmative(text) || parsePaymentChoice(text) === "COD";
+}
+
 function textOf(m: UIMessage): string {
   return m.parts
     .filter((p): p is { type: "text"; text: string } => p.type === "text")
@@ -112,7 +121,17 @@ export function checkPlaceOrder(
       ok: false,
       code: "PREVIEW_MISMATCH",
       message:
-        "Not placed. Use the confirmation_id of the latest preview the user saw, or preview again if the cart changed.",
+        "Not placed. This preview was not shown to the user before their reply. Do not call preview_order or place_order again in this turn: show the order summary and ask them to confirm.",
+    };
+  }
+
+  // "online" / "upi": they want to pay online, which happens at web checkout, never in chat.
+  if (lastUser !== -1 && parsePaymentChoice(textOf(messages[lastUser]!)) === "ONLINE") {
+    return {
+      ok: false,
+      code: "PAY_ONLINE_AT_CHECKOUT",
+      message:
+        "Not placed. The user wants to pay online. Do not call preview_order or place_order again: tell them in one line to open checkout (/cart) to pay online, or say COD to pay on delivery.",
     };
   }
 
@@ -120,14 +139,14 @@ export function checkPlaceOrder(
     ok: false,
     code: "USER_NOT_CONFIRMED",
     message:
-      "Not placed. The user has not explicitly confirmed this preview. Apply any changes they asked for, preview again, and ask for a clear yes.",
+      "Not placed. The user has not clearly confirmed this preview. Do not call preview_order or place_order again in this turn unless you first changed the cart as they asked. Ask one short question: should you place it (yes / haan, or cash on delivery)?",
   };
 
   // The first yes must answer the preview itself (not some later question),
   // and nothing the user said since the preview may be anything but a yes.
   const firstReply = messages[shown.index + 1];
   const replies = messages.slice(shown.index + 1).filter((m) => m.role === "user");
-  if (firstReply?.role !== "user" || !replies.every((m) => isAffirmative(textOf(m)))) {
+  if (firstReply?.role !== "user" || !replies.every((m) => confirmsOrder(textOf(m)))) {
     return notConfirmed;
   }
 
@@ -145,7 +164,7 @@ export function checkPlaceOrder(
     return {
       ok: false,
       code: "SECOND_CONFIRMATION_REQUIRED",
-      message: `Not placed yet. Tell the user clearly that ${why} (state the total), and ask them to confirm once more. Place the order only after a second explicit yes.`,
+      message: `Not placed yet. Tell the user clearly that ${why} (state the total), and ask them to confirm once more. Do not call preview_order again. Place the order only after a second explicit yes.`,
     };
   }
 

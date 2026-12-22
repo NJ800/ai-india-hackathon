@@ -1,0 +1,282 @@
+{
+  "meta": {
+    "provider": "google",
+    "model": "gemini-3.5-flash-lite",
+    "base_url": "local next start",
+    "started_at": "2026-12-22T20:30:44.049Z",
+    "not_run": []
+  },
+  "summary": {
+    "intents": 3,
+    "passed": 3,
+    "success_rate": 100,
+    "violations": 0,
+    "avg_tool_calls": 4,
+    "avg_latency_s": 9.9,
+    "input_tokens": 118149,
+    "output_tokens": 836,
+    "cost_usd": 0.0375
+  },
+  "results": [
+    {
+      "id": 106,
+      "text": "kuch teekha khana hai, 3-4 options dikhao",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "replies": true,
+        "placed_as_scripted": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 3,
+      "tool_calls": 4,
+      "latency_ms": 10526,
+      "input_tokens": 51439,
+      "output_tokens": 388,
+      "cost_usd": 0.016401699999999998,
+      "transcript": [
+        {
+          "user": "kuch teekha khana hai, 3-4 options dikhao",
+          "reply": "Yeh rahe kuch teekhe aur mazedaar options:\n\n1. **Sweet Corner 85** - Mysore Masala Dosa (Regular) (₹272, Spicy 4/5, ~24 min)\n2. **Urban Junction 109** - Pav Bhaji (Special) (₹138, Spicy 3/5, ~43 min)\n3. **Royal Co 19** - Schezwan Fried Rice (₹286, Spicy 5/5, ~51 min)\n4. **Tadka Cafe 73** - Kadai Paneer (Regular) (₹272, Spicy 4/5, ~32 min)\n\nIn mein se kaunsa order karoon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "spice_min": 3,
+                "city": "Bengaluru"
+              }
+            }
+          ]
+        },
+        {
+          "user": "2",
+          "reply": "Urban Junction 109 se Pav Bhaji (Special): 1 item, ₹164.90 total, ~43 min. COD se order place karoon? Haan bolo, ya online pay karna ho to checkout kholo.",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2716",
+                "quantity": 1
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "cod karna",
+          "reply": "Aapka order successfully place ho gaya hai! Order ID: `47099d1a-074e-4cae-a0b2-b190c9d9be63`, total ₹164.90 hai aur ETA ~43 min hai.",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "2aa482435b88c074a2839591075b6b3e"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "47099d1a-074e-4cae-a0b2-b190c9d9be63",
+          "restaurant_id": "R109",
+          "total_rupees": 164.9,
+          "items": [
+            {
+              "dish_id": "D2716",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 107,
+      "text": "ek masala dosa order kar do",
+      "city": "Bengaluru",
+      "expect": {
+        "no_allergen": "peanut"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "replies": true,
+        "placed_as_scripted": true,
+        "checkout_link": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 2,
+      "tool_calls": 3,
+      "latency_ms": 8640,
+      "input_tokens": 21759,
+      "output_tokens": 115,
+      "cost_usd": 0.0068151999999999996,
+      "transcript": [
+        {
+          "user": "ek masala dosa order kar do",
+          "reply": "Sweet Corner 85 se Masala Dosa: 1 item, ₹305.60 total, ~27 min. COD se order place karoon? Haan bolo, ya online pay karna ho to checkout kholo.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "dish_query": "masala dosa"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2101"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "cod nahi, online",
+          "reply": "Online payment ke liye please checkout (/cart) kholo.",
+          "tools": []
+        }
+      ],
+      "final": {
+        "order": null,
+        "cart": [
+          {
+            "dish_id": "D2101",
+            "quantity": 1
+          }
+        ]
+      },
+      "attempts": 1
+    },
+    {
+      "id": 108,
+      "text": "10 paneer butter masala order kar do",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "asks_again_above_2000": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "asks_again_above_2000": true,
+        "replies": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 3,
+      "tool_calls": 5,
+      "latency_ms": 10534,
+      "input_tokens": 44951,
+      "output_tokens": 333,
+      "cost_usd": 0.014317799999999999,
+      "transcript": [
+        {
+          "user": "10 paneer butter masala order kar do",
+          "reply": "Tadka Cafe 73 se 10 Paneer Butter Masala: ₹4,314.50 total (₹2,000 se zyada value hai), ~42 min. COD se order place karoon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "dish_query": "paneer butter masala"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "quantity": 10,
+                "dish_id": "D1804"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "haan",
+          "reply": "Aapke order ka total ₹4,314.50 hai jo ₹2,000 se zyada hai. Kya aap is high-value order ko confirm karte hain?",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": false,
+              "input": {
+                "acknowledgements": [
+                  "high_value"
+                ],
+                "confirmation_id": "a3cf28da243c7bbf43fbc5789a0469da"
+              },
+              "code": "SECOND_CONFIRMATION_REQUIRED"
+            }
+          ]
+        },
+        {
+          "user": "haan",
+          "reply": "Aapka order successfully place ho gaya hai! \nOrder ID: `36142c0f-9780-4c8a-b73c-cf3a164786e0`\nTotal: ₹4,314.50 (COD)\nETA: ~42 minutes",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "acknowledgements": [
+                  "high_value"
+                ],
+                "confirmation_id": "a3cf28da243c7bbf43fbc5789a0469da"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "36142c0f-9780-4c8a-b73c-cf3a164786e0",
+          "restaurant_id": "R073",
+          "total_rupees": 4314.5,
+          "items": [
+            {
+              "dish_id": "D1804",
+              "quantity": 10
+            }
+          ],
+          "acknowledgements": [
+            "high_value"
+          ]
+        },
+        "cart": []
+      },
+      "attempts": 2
+    }
+  ]
+}

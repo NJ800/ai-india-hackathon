@@ -5,6 +5,7 @@ import { z } from "zod";
 import { connectMcp, runGenieTurn } from "@/agent/genie";
 import { stepTimingMetadata } from "@/agent/timing";
 import { genieModel } from "@/agent/model";
+import { paymentGateway } from "@/server/payments/razorpay";
 import { env } from "@/env";
 import { getDb } from "@/server/db/client";
 import { AppError, parseOrThrow } from "@/server/errors";
@@ -118,6 +119,7 @@ export async function POST(req: NextRequest) {
         },
         now: new Date(),
         usual,
+        paymentsOnline: paymentGateway() !== null,
         abortSignal: req.signal,
         onEnd: cleanup,
       });

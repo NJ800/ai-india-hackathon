@@ -189,3 +189,39 @@ test("without speech support the mic is replaced by an explanation", async ({ pa
   await expect(page.getByTestId("mic-unsupported")).toHaveAttribute("title", /isn't supported/);
   await expect(mic(page)).toHaveCount(0);
 });
+
+test("voice errors are calm notes: dismissible, cleared by typing or after 6 s", async ({
+  page,
+}) => {
+  await mockSpeech(page);
+  await signUp(page, 500);
+  // Nothing is shown before the mic is pressed.
+  await expect(page.getByTestId("voice-status")).toHaveCount(0);
+  await page.evaluate(() => (window.__sayError = "network"));
+  const status = page.getByTestId("voice-status");
+
+  await mic(page).click();
+  await expect(status).toHaveText("Voice input isn't available right now. You can type instead.");
+  await expect(status).toHaveClass(/amber/);
+  await expect(status).not.toHaveClass(/destructive/);
+  await page.getByRole("button", { name: "Dismiss voice message" }).click();
+  await expect(status).toHaveCount(0);
+
+  await mic(page).click();
+  await expect(status).toContainText("isn't available");
+  await page.getByLabel("Message Genie").pressSequentially("p");
+  await expect(status).toHaveCount(0);
+
+  await mic(page).click();
+  await expect(status).toContainText("isn't available");
+  await expect(status).toHaveCount(0, { timeout: 8_000 });
+});
+
+test("voice language follows the chat: hi-IN after a Hinglish message", async ({ page }) => {
+  await mockSpeech(page);
+  await signUp(page, 500);
+  const lang = page.getByLabel("Voice language");
+  await expect(lang).toHaveValue("en-IN");
+  await typeAndSend(page, "kuch teekha khana hai");
+  await expect(lang).toHaveValue("hi-IN");
+});

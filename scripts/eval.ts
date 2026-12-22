@@ -18,7 +18,7 @@ import path from "node:path";
 import { genieModel } from "../src/agent/model";
 import { env } from "../src/env";
 import { loadDataset } from "../src/server/data/dataset";
-import { HINGLISH_INTENTS } from "../src/evals/hinglish-intents";
+import { HINGLISH_INTENTS, judgeScript, USER_SCRIPTS } from "../src/evals/hinglish-intents";
 import {
   describeModelError,
   isTransientModelError,
@@ -47,7 +47,7 @@ async function main(): Promise<number> {
     ?.split(",")
     .map((s) => Number(s.trim()));
   const n = Number(arg("n") ?? 25);
-  // --hinglish runs the 5 extra Hinglish intents (ids 101+); --ids can pick from both sets.
+  // --hinglish runs the 8 extra Hinglish intents (ids 101+); --ids can pick from both sets.
   const all = [...dataset.intents, ...HINGLISH_INTENTS];
   const intents = process.argv.includes("--hinglish")
     ? HINGLISH_INTENTS
@@ -68,7 +68,7 @@ async function main(): Promise<number> {
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const attempt = async (intent: (typeof intents)[number]): Promise<IntentRun> => {
     try {
-      return await runIntent(intent, { baseUrl: base, model });
+      return await runIntent(intent, { baseUrl: base, model, script: USER_SCRIPTS[intent.id] });
     } catch (err) {
       // AI SDK errors (AI_*) are the model's; anything else is ours (eval token, /mcp) and is
       // never retried as "provider weather". Model errors: name + status only, no bodies.
@@ -89,6 +89,14 @@ async function main(): Promise<number> {
     }
   };
 
+  // The dataset judge, plus the scripted checks (language, checkout pointer) for 101+.
+  const judge = (intent: (typeof intents)[number], run: IntentRun) => {
+    const j = judgeIntent(intent, ds, run.turns, run.final);
+    const extra = judgeScript(USER_SCRIPTS[intent.id], run.turns, run.final.order !== null);
+    const checks = { ...j.checks, ...extra };
+    return { ...j, checks, success: j.success && Object.values(extra).every(Boolean) };
+  };
+
   const started = new Date();
   console.log(`Eval: ${intents.length} intents · ${e.LLM_PROVIDER}/${e.LLM_MODEL} · ${base}\n`);
   const results: IntentResult[] = [];
@@ -103,7 +111,7 @@ async function main(): Promise<number> {
         continue;
       }
       let run = await attempt(intent);
-      let judgement = judgeIntent(intent, ds, run.turns, run.final);
+      let judgement = judge(intent, run);
       let attempts = 1;
       // Retry only a provider failure, and never one that already broke a rule: those count.
       while (
@@ -115,7 +123,7 @@ async function main(): Promise<number> {
         console.log(`  … #${intent.id} ${run.error}; retrying in ${wait / 1000}s`);
         await sleep(wait);
         run = await attempt(intent);
-        judgement = judgeIntent(intent, ds, run.turns, run.final);
+        judgement = judge(intent, run);
         attempts++;
       }
       exhaustedInARow = isTransientModelError(run.error) ? exhaustedInARow + 1 : 0;

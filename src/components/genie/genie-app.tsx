@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Mic, MicOff, ShieldCheck, Square } from "lucide-react";
+import { Mic, MicOff, RotateCcw, ShieldCheck, Square, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -13,12 +13,12 @@ import { SuggestionChips, useSuggestions } from "../app/suggestions";
 import { CartPanel } from "./cart-panel";
 import { inlineTokens } from "./inline";
 import { speak, stopSpeaking, useVoiceInput, useVoiceSupport } from "./use-voice";
-import { shouldAutoSend, VOICE_LANGS, type VoiceLang } from "./voice";
+import { shouldAutoSend, suggestedVoiceLang, VOICE_LANGS, type VoiceLang } from "./voice";
 import { OrderCard } from "./order-card";
 import { usePaymentsConfig } from "../app/payments";
 import { afterStepLabel, hasReplyText, isRunning, nameIndex, runningLabel } from "./steps";
 import {
-  PayOnlineHint,
+  PaymentChoice,
   PreviewNotice,
   StepNote,
   StepsDisclosure,
@@ -47,6 +47,15 @@ interface Usual {
   restaurant_name: string;
   items: { name: string; quantity: number }[];
 }
+
+/** No stream activity for this long while busy → stop and offer Retry. */
+export const STALL_MS = 45_000;
+
+const userText = (m: UIMessage) =>
+  m.parts
+    .filter((p) => p.type === "text")
+    .map((p) => (p as { text: string }).text)
+    .join(" ");
 
 const toolParts = (m: UIMessage) =>
   m.parts.filter((p) => p.type === "dynamic-tool") as unknown as ToolPart[];
@@ -85,7 +94,7 @@ export function GenieApp() {
   const [usual, setUsual] = useState<Usual | null>(null);
   const suggestions = useSuggestions();
   const [manualRefresh, setManualRefresh] = useState(0);
-  const { messages, sendMessage, status, error, stop } = useChat({
+  const { messages, sendMessage, status, error, stop, regenerate, clearError } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
   const busy = status === "submitted" || status === "streaming";
@@ -107,6 +116,46 @@ export function GenieApp() {
     return { label: lastTool ? afterStepLabel(lastTool, names) : "Thinking…", fading };
   }, [busy, last, names, profile.diet]);
   const endRef = useRef<HTMLDivElement>(null);
+
+  // Watchdog: a turn that streams nothing for STALL_MS is stopped, so the
+  // spinner never runs forever. Every new chunk (messages change) resets it.
+  const [stalled, setStalled] = useState(false);
+  useEffect(() => {
+    if (!busy) return;
+    const t = setTimeout(() => {
+      setStalled(true);
+      void stop();
+    }, STALL_MS);
+    return () => clearTimeout(t);
+  }, [busy, messages, stop]);
+
+  // Whether the turn that failed placed an order (so the error can say so plainly).
+  const failedTurnPlaced = useMemo(() => {
+    if (!last || last.role !== "assistant") return false;
+    return toolParts(last).some((p) => p.toolName === "place_order" && toolData(p) !== null);
+  }, [last]);
+
+  function retry() {
+    setStalled(false);
+    clearError();
+    void regenerate();
+  }
+
+  // The one order summary that gets the payment choice: the newest successful
+  // preview with no successful place_order after it.
+  const openPreview = useMemo(() => {
+    for (let mi = messages.length - 1; mi >= 0; mi--) {
+      const parts = messages[mi]!.parts;
+      for (let pi = parts.length - 1; pi >= 0; pi--) {
+        const p = parts[pi]!;
+        if (p.type !== "dynamic-tool") continue;
+        const t = p as unknown as ToolPart;
+        if (t.toolName === "place_order" && toolData(t)) return null;
+        if (t.toolName === "preview_order" && toolData(t)) return `${messages[mi]!.id}:${pi}`;
+      }
+    }
+    return null;
+  }, [messages]);
 
   useEffect(() => {
     void api<{ usual: Usual | null }>("/api/orders/usual").then((r) => {
@@ -146,6 +195,7 @@ export function GenieApp() {
   function send(text: string) {
     const t = text.trim();
     if (!t || busy) return;
+    setStalled(false);
     void sendMessage({ text: t });
     setInput("");
   }
@@ -154,7 +204,14 @@ export function GenieApp() {
 
   // ---- Voice (B2): mic in, speech out. Both off until the user turns them on. ----
   const support = useVoiceSupport();
-  const [voiceLang, setVoiceLang] = useState<VoiceLang>("en-IN");
+  // Follows the chat language (hi-IN for Hinglish/Hindi) until the user picks one.
+  const [pickedVoiceLang, setVoiceLang] = useState<VoiceLang | null>(null);
+  const voiceLang = useMemo(
+    () =>
+      pickedVoiceLang ??
+      suggestedVoiceLang(messages.filter((m) => m.role === "user").map(userText)),
+    [pickedVoiceLang, messages],
+  );
   const [readAloud, setReadAloud] = useState(false);
   const [autoSend, setAutoSend] = useState(false);
 
@@ -292,25 +349,50 @@ export function GenieApp() {
                         <Fragment key={i}>
                           <StepNote part={p as unknown as ToolPart} names={names} />
                           <PreviewNotice part={p as unknown as ToolPart} />
-                          <PayOnlineHint
-                            part={p as unknown as ToolPart}
-                            enabled={payments?.enabled === true}
-                          />
                         </Fragment>
                       );
                     }
                     return null;
                   })}
+                  {openPreview?.startsWith(`${m.id}:`) && !(busy && m.id === last?.id) && (
+                    <PaymentChoice
+                      onCod={() =>
+                        send(
+                          suggestedVoiceLang(
+                            messages.filter((x) => x.role === "user").map(userText),
+                          ) === "hi-IN"
+                            ? "Haan, cash on delivery"
+                            : "Yes, cash on delivery",
+                        )
+                      }
+                      onlineEnabled={payments?.enabled === true}
+                      disabled={busy}
+                    />
+                  )}
                   {m.role === "assistant" &&
                     !(busy && m.id === last?.id) &&
+                    !(m.id === last?.id && (error || stalled)) &&
                     !hasReplyText(m.parts as { type: string; text?: string }[]) && (
                       <p
                         role="note"
                         data-testid="empty-reply"
                         className="text-sm text-muted-foreground"
                       >
-                        I didn&apos;t finish writing a reply. You can see what I did below; please
-                        ask again.
+                        I didn&apos;t finish writing a reply.{" "}
+                        {toolParts(m).some(
+                          (t) => t.toolName === "place_order" && toolData(t) !== null,
+                        )
+                          ? "Your order was placed: see the order card."
+                          : "Nothing was ordered."}{" "}
+                        {m.id === last?.id && !busy && (
+                          <button
+                            type="button"
+                            className="font-medium text-foreground underline underline-offset-2"
+                            onClick={retry}
+                          >
+                            Retry
+                          </button>
+                        )}
                       </p>
                     )}
                   {m.role === "assistant" && !(busy && m.id === last?.id) && (
@@ -326,13 +408,30 @@ export function GenieApp() {
             ))}
           </div>
           {thinking && <ThinkingStatus label={thinking.label} fading={thinking.fading} />}
-          {error && (
-            <p
+          {!busy && (error || stalled) && (
+            <div
               role="alert"
-              className="rounded-md border border-destructive/30 bg-danger-soft px-3 py-2 text-sm"
+              data-testid="chat-error"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-destructive/30 bg-danger-soft px-3 py-2 text-sm"
             >
-              {errorText(error)}
-            </p>
+              <p className="min-w-0 flex-1">
+                {stalled
+                  ? "Genie stopped responding, so I cancelled that reply."
+                  : errorText(error!)}{" "}
+                {failedTurnPlaced
+                  ? "Your order was placed: see the order card."
+                  : "Nothing was ordered."}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 rounded-full"
+                onClick={retry}
+              >
+                <RotateCcw aria-hidden /> Retry
+              </Button>
+            </div>
           )}
           <div ref={endRef} />
         </div>
@@ -346,14 +445,33 @@ export function GenieApp() {
           }}
         >
           {(voice.listening || voice.error) && (
-            <p
+            <div
               aria-live="polite"
               data-testid="voice-status"
-              className={cn("text-xs", voice.error ? "text-destructive" : "text-muted-foreground")}
+              className={cn(
+                "flex items-center gap-2 text-xs",
+                voice.error
+                  ? "rounded-md bg-amber-50 px-2 py-1 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+                  : "text-muted-foreground",
+              )}
             >
-              {voice.error ??
-                (voice.interim ? `“${voice.interim}”` : "Listening… speak now. Press Esc to stop.")}
-            </p>
+              <span className="min-w-0 flex-1">
+                {voice.error ??
+                  (voice.interim
+                    ? `“${voice.interim}”`
+                    : "Listening… speak now. Press Esc to stop.")}
+              </span>
+              {voice.error && (
+                <button
+                  type="button"
+                  className="rounded p-0.5 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                  aria-label="Dismiss voice message"
+                  onClick={voice.clearError}
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </div>
           )}
           {pendingAck && (
             <p className="text-xs text-muted-foreground" data-testid="tap-to-confirm">
@@ -397,7 +515,10 @@ export function GenieApp() {
               className="h-10 flex-1"
               placeholder="e.g. paneer under ₹250, no peanuts"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                if (voice.error) voice.clearError();
+              }}
               autoComplete="off"
               maxLength={1000}
             />

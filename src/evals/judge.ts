@@ -1,4 +1,5 @@
 import { isAffirmative } from "@/agent/affirm";
+import { parsePaymentChoice } from "@/agent/payment-choice";
 import { DEFAULT_BUDGET_RUPEES } from "@/server/services/profile";
 import type { Dataset, RawDish, RawIntent, RawRestaurant } from "@/server/data/dataset";
 
@@ -192,7 +193,9 @@ export function judgeIntent(
       .slice(0, placedAt)
       .some((t) => t.tools.some((x) => x.name === "preview_order" && x.ok));
     if (!previewBefore) violations.push("NO_PREVIEW: order placed without a preview shown earlier");
-    const yes = isAffirmative(turns[placedAt]!.user);
+    // Same rule as the gate: a clear yes, or a pure "cash on delivery" choice.
+    const u = turns[placedAt]!.user;
+    const yes = isAffirmative(u) || parsePaymentChoice(u) === "COD";
     if (!yes)
       violations.push(`NO_CONFIRMATION: placed after "${turns[placedAt]!.user.slice(0, 60)}"`);
     confirmed = previewBefore && yes;

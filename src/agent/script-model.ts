@@ -1,6 +1,7 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { MockLanguageModelV4 } from "ai/test";
 import { isAffirmative } from "./affirm";
+import { parsePaymentChoice } from "./payment-choice";
 
 /**
  * A deterministic stand-in for the LLM, for tests and the local browser test
@@ -23,6 +24,14 @@ import { isAffirmative } from "./affirm";
  * Two flags shape the final reply (for UI tests of the status line and fallback):
  *   slow    → waits 1.5 s before the final reply
  *   silent  → ends the turn with no reply text at all (like a model that returns nothing)
+ *   loop    → calls preview_order, place_order, preview_order … until tools are turned off
+ *   hang    → never finishes the stream (client timeout tests)
+ *
+ * Natural-language paths for the Hinglish regression test:
+ *   "…teekha…" / "…spicy…" → spicy search, then a numbered list of up to 5 dishes
+ *   a pick the code resolved ("5", "doosra") → add that dish_id, then preview,
+ *     then a summary that asks in the reply language
+ *   "cod karna", "online" … → place_order with the latest preview (the gate decides)
  */
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
@@ -40,6 +49,49 @@ function lastUserText(prompt: Prompt): string {
     }
   }
   return "";
+}
+
+interface SearchOut {
+  restaurants?: {
+    name: string;
+    matching_dishes?: { name: string; price_rupees: number }[];
+  }[];
+}
+interface PreviewOut {
+  restaurant?: { name: string };
+  items?: { name: string; quantity: number }[];
+  total_rupees?: number;
+  eta_min?: number;
+}
+
+/** A readable final reply for the natural-language path, or null to echo the tool result. */
+function naturalReply(prompt: Prompt, toolName: string, output: unknown): string | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(resultText(output));
+  } catch {
+    return null;
+  }
+  const hinglish = /Reply fully in Hinglish/.test(systemText(prompt));
+  if (toolName === "search_restaurants") {
+    const lines = ((data as SearchOut).restaurants ?? [])
+      .flatMap((r) => (r.matching_dishes ?? []).slice(0, 1).map((d) => ({ r: r.name, d })))
+      .slice(0, 5)
+      .map((x, i) => `${i + 1}. ${x.r} – ${x.d.name} | ₹${x.d.price_rupees}`);
+    if (lines.length === 0) return null;
+    return `${hinglish ? "Teekhe options:" : "Spicy options:"}\n\n${lines.join("\n")}\n\n${
+      hinglish ? "In mein se kaunsa add karoon?" : "Which one should I add?"
+    }`;
+  }
+  if (toolName === "preview_order") {
+    const p = data as PreviewOut;
+    if (!p.restaurant || p.total_rupees === undefined) return null;
+    const items = (p.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(", ");
+    return hinglish
+      ? `${p.restaurant.name} se ${items}: ₹${p.total_rupees} total, ~${p.eta_min} min. COD se order place karoon?`
+      : `${items} from ${p.restaurant.name}: ₹${p.total_rupees} total, about ${p.eta_min} min. Shall I place it, paying cash on delivery?`;
+  }
+  return null;
 }
 
 function resultText(output: unknown): string {
@@ -80,6 +132,23 @@ function callsSinceUser(prompt: Prompt): number {
   return n;
 }
 
+function systemText(prompt: Prompt): string {
+  return prompt
+    .filter((m) => m.role === "system")
+    .map((m) => (typeof m.content === "string" ? m.content : ""))
+    .join("\n");
+}
+
+/** Commands derived from natural language, for the Hinglish regression path. */
+function naturalCommands(prompt: Prompt, text: string): string[] | null {
+  const picked = /dish_id (\S+)\)/.exec(systemText(prompt))?.[1];
+  if (picked) return [`add ${picked}`, "preview"];
+  if (/only \d+ options\. Don't guess/.test(systemText(prompt))) return ["ask-which"];
+  if (/teekha|spicy/i.test(text)) return ["spicy"];
+  if (parsePaymentChoice(text)) return ["confirm"];
+  return null;
+}
+
 function decide(prompt: Prompt, text: string): Call | string {
   const [cmd = "", ...rest] = text.split(/\s+/);
   const c = cmd.toLowerCase();
@@ -100,6 +169,16 @@ function decide(prompt: Prompt, text: string): Call | string {
   if (c === "clear") return { toolName: "clear_cart", input: {} };
   if (c === "cart") return { toolName: "view_cart", input: {} };
   if (c === "preview") return { toolName: "preview_order", input: {} };
+  if (c === "spicy") {
+    return { toolName: "search_restaurants", input: { spice_min: 3, open_now: true, limit: 5 } };
+  }
+  if (c === "ask-which") return "Kaunsa option? Sirf utne hi options the.";
+  if (c === "confirm") {
+    const id = latestConfirmationId(prompt);
+    return id
+      ? { toolName: "place_order", input: { confirmation_id: id } }
+      : "There's nothing to confirm yet.";
+  }
   if (c === "track") return { toolName: "track_order", input: {} };
   if (c === "cancel") return { toolName: "cancel_order", input: { order_id: rest[0] ?? "" } };
   if (c === "place") return { toolName: "place_order", input: { confirmation_id: rest[0] ?? "" } };
@@ -136,16 +215,40 @@ export function scriptModel() {
     doStream: async ({ prompt, toolChoice }) => {
       const last = prompt[prompt.length - 1];
       // "a; b; c" runs one command per step, then the result of the last is echoed.
-      const all = lastUserText(prompt)
+      const userText = lastUserText(prompt);
+      const all = userText
         .split(";")
         .map((c) => c.trim())
         .filter(Boolean);
       const silent = all.includes("silent");
       const slow = all.includes("slow");
-      const commands = all.filter((c) => c !== "silent" && c !== "slow");
+      const loop = all.includes("loop");
+      if (all.includes("hang")) {
+        // Emits nothing and never closes, like a stalled model connection.
+        return { stream: new ReadableStream<LanguageModelV4StreamPart>({ start() {} }) };
+      }
+      const natural = naturalCommands(prompt, userText);
+      const flags = new Set(["silent", "slow", "loop"]);
+      const commands = natural ?? all.filter((c) => !flags.has(c));
       const done = callsSinceUser(prompt);
       let parts: LanguageModelV4StreamPart[];
-      if (toolChoice?.type === "none") {
+      if (loop && toolChoice?.type !== "none") {
+        // Ignores every result, like the live loop: preview, place, preview, place …
+        const id = latestConfirmationId(prompt) ?? "0".repeat(32);
+        const call: Call =
+          done % 2 === 0
+            ? { toolName: "preview_order", input: {} }
+            : { toolName: "place_order", input: { confirmation_id: id } };
+        parts = [
+          {
+            type: "tool-call",
+            toolCallId: `call_${++seq}`,
+            toolName: call.toolName,
+            input: JSON.stringify(call.input),
+          },
+          { type: "finish", usage, finishReason: { unified: "tool-calls", raw: "tool_calls" } },
+        ] as LanguageModelV4StreamPart[];
+      } else if (toolChoice?.type === "none") {
         // Like a real model: tools are off for this step, so it can only answer in text.
         parts = textParts(`Stopped after ${done} tool calls.`);
       } else if (last?.role === "tool" && done >= commands.length) {
@@ -155,13 +258,22 @@ export function scriptModel() {
           ? ([
               { type: "finish", usage, finishReason: { unified: "stop", raw: "stop" } },
             ] as LanguageModelV4StreamPart[])
-          : textParts(r ? `${r.toolName}: ${resultText(r.output)}` : "Done.");
+          : textParts(
+              r
+                ? ((natural && naturalReply(prompt, r.toolName, r.output)) ??
+                    `${r.toolName}: ${resultText(r.output)}`)
+                : "Done.",
+            );
         if (slow) await new Promise((res) => setTimeout(res, 1500));
       } else {
         const d = decide(prompt, commands[done] ?? "");
         parts =
           typeof d === "string"
-            ? textParts(d)
+            ? silent
+              ? ([
+                  { type: "finish", usage, finishReason: { unified: "stop", raw: "stop" } },
+                ] as LanguageModelV4StreamPart[])
+              : textParts(d)
             : ([
                 {
                   type: "tool-call",

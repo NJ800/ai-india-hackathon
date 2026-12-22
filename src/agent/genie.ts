@@ -8,9 +8,12 @@ import {
   type UIMessage,
 } from "ai";
 import type { UsualOrder } from "@/server/services/usual";
+import { pickNote, resolvePick } from "./context";
 import { checkPlaceOrder } from "./gate";
+import { replyLanguage } from "./language";
 import { systemPrompt, type PromptProfile } from "./prompt";
 import { withRequestAllergens } from "./request-allergens";
+import { replyFallback, withTurnGuards } from "./turn-guard";
 
 /** Upper bound on model steps (tool calls + replies) per user message. */
 export const GENIE_MAX_STEPS = 10;
@@ -92,6 +95,8 @@ export interface GenieTurn {
   profile: PromptProfile;
   now: Date;
   usual?: UsualOrder | null;
+  /** Web checkout offers online payment (test keys configured). */
+  paymentsOnline?: boolean;
   abortSignal?: AbortSignal;
   onEnd?: () => void | Promise<void>;
 }
@@ -99,13 +104,32 @@ export interface GenieTurn {
 /** One Genie turn. Shared by the chat route (streamed to the UI) and the eval runner (headless). */
 export async function runGenieTurn(turn: GenieTurn) {
   // One-off allergens said in the chat are enforced in code, then the place_order gate.
-  const tools = withConfirmationGate(
-    withRequestAllergens(turn.tools, turn.messages),
-    turn.messages,
+  // Loop guards wrap everything, so they see the gate's refusals.
+  const guard = withTurnGuards(
+    withConfirmationGate(withRequestAllergens(turn.tools, turn.messages), turn.messages),
   );
+  const tools = guard.tools;
+  const language = replyLanguage(
+    turn.messages
+      .filter((m) => m.role === "user")
+      .map((m) =>
+        m.parts
+          .filter((p): p is { type: "text"; text: string } => p.type === "text")
+          .map((p) => p.text)
+          .join(" "),
+      ),
+  );
+  const pick = resolvePick(turn.messages);
   return streamText({
     model: turn.model,
-    instructions: systemPrompt({ profile: turn.profile, now: turn.now, usual: turn.usual }),
+    instructions: systemPrompt({
+      profile: turn.profile,
+      now: turn.now,
+      usual: turn.usual,
+      language,
+      notes: pick ? [pickNote(pick)] : [],
+      paymentsOnline: turn.paymentsOnline ?? false,
+    }),
     messages: await convertToModelMessages(turn.messages.slice(-MODEL_HISTORY), {
       tools,
       ignoreIncompleteToolCalls: true,
@@ -114,8 +138,13 @@ export async function runGenieTurn(turn: GenieTurn) {
     stopWhen: isStepCount(GENIE_MAX_STEPS),
     // The last step has no tools, so a turn that used up its steps still ends with a reply
     // instead of silence (seen in evals: 10 searches, then nothing). stepNumber counts from 0.
+    // A loop guard that fired also turns tools off: the model must now answer.
     prepareStep: ({ stepNumber }) =>
-      stepNumber >= GENIE_MAX_STEPS - 1 ? { toolChoice: "none" as const } : undefined,
+      stepNumber >= GENIE_MAX_STEPS - 1 || guard.stopTools
+        ? { toolChoice: "none" as const }
+        : undefined,
+    // Never end a turn without text (step limit, guard, or an empty model answer).
+    experimental_transform: replyFallback(language),
     temperature: 0,
     abortSignal: turn.abortSignal,
     // Replaces the SDK's default logging, which prints the whole failed request

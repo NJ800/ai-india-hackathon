@@ -6,6 +6,7 @@
  */
 // The same matcher the server-side gate uses (pure, no server imports).
 import { isAffirmative } from "@/agent/affirm";
+import { replyLanguage } from "@/agent/language";
 
 export type VoiceLang = "en-IN" | "hi-IN";
 
@@ -13,6 +14,14 @@ export const VOICE_LANGS: { value: VoiceLang; label: string }[] = [
   { value: "en-IN", label: "English" },
   { value: "hi-IN", label: "हिंदी / Hinglish" },
 ];
+
+/** Recognition language for the chat so far: hi-IN once the user writes Hinglish or Hindi. */
+export function suggestedVoiceLang(userTexts: readonly string[]): VoiceLang {
+  return userTexts.length && replyLanguage(userTexts) !== "english" ? "hi-IN" : "en-IN";
+}
+
+/** How long a voice error stays on screen (it also clears on the next keystroke). */
+export const VOICE_ERROR_MS = 6000;
 
 /** Recognition error codes (SpeechRecognitionErrorEvent.error) → what to tell the user. */
 export function voiceErrorMessage(code: string): string | null {
@@ -25,7 +34,9 @@ export function voiceErrorMessage(code: string): string | null {
     case "audio-capture":
       return "No microphone found. Check that one is connected, or type instead.";
     case "network":
-      return "Voice recognition needs a network connection. Check it, or type instead.";
+      // Chrome's recognition runs on a remote service; "network" usually means that
+      // service is unreachable, not that the user is offline.
+      return "Voice input isn't available right now. You can type instead.";
     case "language-not-supported":
       return "This browser can't recognise that language. Try English, or type instead.";
     case "aborted":
