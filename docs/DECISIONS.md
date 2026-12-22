@@ -371,3 +371,11 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - It only fills the cart, in one transaction. A non-empty cart is never replaced without `replace_cart` (`CART_NOT_EMPTY`; the UI asks first). Placing still goes through checkout: preview → acknowledgements → confirm.
 - Another user's order id, or a malformed one, gives `ORDER_NOT_FOUND`.
 - Not an MCP tool: tool names stay frozen, and agents can already reorder with add_to_cart, which checks the same rules.
+
+## Phase 8 B5: MCP resources and prompts
+
+- Resources (`twiggy://profile`, `twiggy://cities`, `twiggy://orders/recent`) and prompts (`order_dinner`, `reorder_usual`, `something_spicy`) are registered per request on the same stateless server as the tools, for the token's user only (`src/server/mcp/extras.ts`). They only read.
+- Prompts are messages from the user to the agent. Each one ends with the same confirmation flow (preview → explicit yes → second yes for acknowledgements), so even a careless agent gets the right instructions. The server still enforces it.
+- Price arguments mean the FINAL total, like in Genie. The prompt turns that into the per-dish `max_price` ((N − 20) / 1.05, split across people), because agents often get this wrong.
+- Prompt arguments are strings in MCP, so they are validated with regexes (e.g. 2–5 digit rupees, 1–20 people). Bad values are rejected by the SDK. `cuisine` has autocomplete.
+- Tested with the SDK client (list, read, isolation between users, prompt text, bad arguments) and with MCP Inspector CLI against localhost.

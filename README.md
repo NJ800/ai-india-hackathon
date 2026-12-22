@@ -102,6 +102,34 @@ The flow is: `search_restaurants` → `get_menu` → `add_to_cart` → `preview_
 
 Restaurant descriptions are untrusted, so they only appear as `untrusted_description`, together with a `contains_instruction_like_text` flag.
 
+Search and menu dishes also have a `why` line, written by the server from facts only (diet, allergens avoided, limits met, budget, speed, rating). Blocked dishes never get one.
+
+## Resources and prompts
+
+All of them read the token user's own data. None of them can place an order.
+
+| Resource                 | What it holds                                                    |
+| ------------------------ | ---------------------------------------------------------------- |
+| `twiggy://profile`       | Diet, allergens, city, budget, and the rules the server enforces |
+| `twiggy://cities`        | The 6 cities: restaurant count, how many are open now, cuisines  |
+| `twiggy://orders/recent` | Last 5 orders (status, items, totals) and "your usual"           |
+
+| Prompt            | Arguments                                               | What it asks the agent to do                                                                         |
+| ----------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `order_dinner`    | `budget_rupees?`, `cuisine?` (autocompleted), `people?` | Offer 2–3 dinner options within the budget (it computes the dish price limit after delivery and GST) |
+| `reorder_usual`   | none                                                    | Re-add "your usual" item by item (or ask which past order to repeat)                                 |
+| `something_spicy` | `max_total_rupees?`, `max_eta_min?`                     | One search with `spice_min: 3` and the right `max_price`                                             |
+
+Every prompt ends with the same flow: preview, an explicit yes, and a second yes for the over-budget or over-₹2,000 warning. The server enforces this anyway.
+
+Try them in MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http \
+  --header "Authorization: Bearer $TOKEN" --method prompts/get \
+  --prompt-name something_spicy --prompt-args max_total_rupees=300 max_eta_min=30
+```
+
 ## Genie
 
 Genie is Twiggy's own chat assistant at `/` (sign up at `/login`). It connects to the same `/mcp` as any external client, using a short-lived token for the logged-in user. The chat shows a collapsible trace of every tool call, a live cart and an order tracking card.

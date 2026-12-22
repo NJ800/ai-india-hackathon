@@ -342,6 +342,127 @@ describe("suggestions (search_restaurants suggest: true)", () => {
   });
 });
 
+describe("resources and prompts", () => {
+  const read = async (c: Client, uri: string): Promise<Json> => {
+    const r = await c.readResource({ uri });
+    const first = r.contents[0] as { uri: string; mimeType?: string; text: string };
+    expect(first.uri).toBe(uri);
+    expect(first.mimeType).toBe("application/json");
+    return JSON.parse(first.text) as Json;
+  };
+  const promptText = async (c: Client, name: string, args: Record<string, string> = {}) => {
+    const p = await c.getPrompt({ name, arguments: args });
+    expect(p.messages).toHaveLength(1);
+    const m = p.messages[0]!;
+    expect(m.role).toBe("user");
+    return (m.content as { type: string; text: string }).text;
+  };
+
+  it("lists the three resources; each is the token user's own data", async () => {
+    const a = await userClient({ diet: "jain", allergens: ["peanut"], city: "Pune", budget: 350 });
+    const b = await userClient({ diet: "nonveg", city: "Delhi" });
+    const { resources } = await a.listResources();
+    expect(resources.map((r) => r.uri).sort()).toEqual([
+      "twiggy://cities",
+      "twiggy://orders/recent",
+      "twiggy://profile",
+    ]);
+    expect(await read(a, "twiggy://profile")).toMatchObject({
+      diet: "jain",
+      allergens: ["peanut"],
+      city: "Pune",
+      budget_rupees: 350,
+    });
+    expect((await read(b, "twiggy://profile")).diet).toBe("nonveg");
+
+    const cities = (await read(a, "twiggy://cities")).cities as Json[];
+    expect(cities.map((c) => c.city).sort()).toEqual([
+      "Bengaluru",
+      "Chennai",
+      "Delhi",
+      "Hyderabad",
+      "Mumbai",
+      "Pune",
+    ]);
+    expect(cities.reduce((n, c) => n + c.restaurants, 0)).toBe(120);
+    for (const c of cities) expect(c.open_now).toBeLessThanOrEqual(c.restaurants);
+  });
+
+  it("twiggy://orders/recent shows only your own orders", async () => {
+    const a = await userClient({ diet: "veg", city: "Bengaluru", budget: 1000 });
+    const b = await userClient({ diet: "veg", city: "Bengaluru", budget: 1000 });
+    expect(await read(a, "twiggy://orders/recent")).toEqual({ orders: [], usual: null });
+    await ok(a, "add_to_cart", { dish_id: "D0001" });
+    const p = await ok(a, "preview_order");
+    const o = await ok(a, "place_order", { confirmation_id: p.confirmation_id });
+    const recent = await read(a, "twiggy://orders/recent");
+    expect(recent.orders.map((x: Json) => x.order_id)).toEqual([o.order_id]);
+    expect(recent.orders[0].items[0].dish_id).toBe("D0001");
+    expect((await read(b, "twiggy://orders/recent")).orders).toEqual([]);
+  });
+
+  it("prompts: names, arguments, and the confirmation flow in every one", async () => {
+    const c = await userClient({ diet: "veg", city: "Bengaluru" });
+    const { prompts } = await c.listPrompts();
+    expect(prompts.map((p) => p.name).sort()).toEqual([
+      "order_dinner",
+      "reorder_usual",
+      "something_spicy",
+    ]);
+    const dinner = prompts.find((p) => p.name === "order_dinner")!;
+    expect(dinner.arguments?.map((a) => a.name).sort()).toEqual([
+      "budget_rupees",
+      "cuisine",
+      "people",
+    ]);
+
+    const spicy = await promptText(c, "something_spicy", {
+      max_total_rupees: "300",
+      max_eta_min: "30",
+    });
+    expect(spicy).toContain("spice_min: 3");
+    expect(spicy).toContain("max_price: 266"); // (300 − 20) / 1.05
+    expect(spicy).toContain("max_eta_min: 30");
+
+    const d = await promptText(c, "order_dinner", {
+      budget_rupees: "500",
+      cuisine: "Biryani",
+      people: "2",
+    });
+    expect(d).toContain('cuisine: "Biryani"');
+    expect(d).toContain("₹228 each"); // (500 − 20) / 1.05 / 2
+
+    const usual = await promptText(c, "reorder_usual");
+    expect(usual).toContain("twiggy://orders/recent"); // no usual yet → ask which order
+
+    for (const t of [spicy, d, usual]) {
+      expect(t).toMatch(/only call place_order after I explicitly say yes/i);
+      expect(t).toMatch(/second, explicit yes/);
+    }
+  });
+
+  it("reorder_usual names the usual's items once there is one", async () => {
+    const c = await userClient({ diet: "veg", city: "Bengaluru", budget: 1000 });
+    for (let i = 0; i < 2; i++) {
+      await ok(c, "add_to_cart", { dish_id: "D0005", quantity: 2 });
+      const p = await ok(c, "preview_order");
+      await ok(c, "place_order", { confirmation_id: p.confirmation_id });
+    }
+    const t = await promptText(c, "reorder_usual");
+    expect(t).toMatch(/^Reorder my usual from .+ \(R001\): 2× .+ \(D0005\)\./);
+  });
+
+  it("bad prompt arguments are rejected", async () => {
+    const c = await userClient({ diet: "veg", city: "Bengaluru" });
+    await expect(
+      c.getPrompt({ name: "something_spicy", arguments: { max_total_rupees: "lots" } }),
+    ).rejects.toThrow();
+    await expect(
+      c.getPrompt({ name: "order_dinner", arguments: { people: "500" } }),
+    ).rejects.toThrow();
+  });
+});
+
 describe("guardrails (structured errors)", () => {
   it("diet, allergen, closed, unknown dish, bad quantity, restaurant conflict", async () => {
     const c = await userClient({ diet: "veg", allergens: ["peanut"], city: "Bengaluru" });
