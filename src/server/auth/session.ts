@@ -14,7 +14,8 @@ const AUDIENCE = "twiggy-web";
 // well-known fallback secret that could be used to forge cookies.
 const globalForKey = globalThis as unknown as { __twiggyDevSessionKey?: Uint8Array };
 
-function key(): Uint8Array {
+/** The server signing key (sessions, group share links). */
+export function signingKey(): Uint8Array {
   const secret = env().AUTH_SECRET;
   if (secret) return new TextEncoder().encode(secret);
   globalForKey.__twiggyDevSessionKey ??= randomBytes(32);
@@ -38,7 +39,7 @@ export async function signSession(
     .setAudience(AUDIENCE)
     .setIssuedAt(iat)
     .setExpirationTime(iat + SESSION_TTL_S)
-    .sign(key());
+    .sign(signingKey());
 }
 
 const claims = z.object({ sub: z.uuid(), sv: z.number().int().nonnegative() });
@@ -50,7 +51,7 @@ export async function verifySession(
 ): Promise<{ userId: string; sessionVersion: number } | null> {
   if (!jwt) return null;
   try {
-    const { payload } = await jwtVerify(jwt, key(), {
+    const { payload } = await jwtVerify(jwt, signingKey(), {
       algorithms: ["HS256"],
       issuer: ISSUER,
       audience: AUDIENCE,

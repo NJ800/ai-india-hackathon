@@ -109,6 +109,10 @@ Search and menu dishes also have a `why` line, written by the server from facts 
 - Twiggy is installable (manifest + icons). When the network is down, page loads show an offline page. Nothing else is cached: menus, carts and orders always come from the server.
 - [/evals](https://twiggy-genie-silk.vercel.app/evals) is public. It shows the latest full and Hinglish eval runs (per-request checks and transcripts) and every committed run.
 
+## Group orders
+
+On a restaurant page, **Start a group order** creates a share link (it expires after 2 hours). Friends open it, enter a name, diet and allergies, and add their own dishes. They only see dishes that suit them and the host. Everyone sees each person's lines and subtotal live. Only the host reviews and places the order, with the usual preview, confirmation and acknowledgements. If someone changes their items after the host's review, placing is refused (`CART_CHANGED`) until the host reviews again.
+
 ## Resources and prompts
 
 All of them read the token user's own data. None of them can place an order.

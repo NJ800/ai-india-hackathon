@@ -205,6 +205,80 @@ export const orderItems = pgTable(
   (t) => [primaryKey({ columns: [t.orderId, t.dishId] })],
 );
 
+/**
+ * Group orders (B7). The owner (a signed-in user) shares a link; guests join with
+ * a name, diet and allergens and add their own items. Only the owner previews and
+ * places, through their own cart and the normal preview → confirm → place flow.
+ * The share token is an HMAC of the id (never stored); guests hold a per-member
+ * secret cookie, stored here only as a SHA-256 hash.
+ */
+export const groupOrders = pgTable(
+  "group_orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    /** open | locked | placed */
+    status: text("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    /** After this the link stops working for joins and guest edits. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** Hash of the owner's cart right after the last sync, to tell the owner's own edits apart. */
+    syncedCartHash: text("synced_cart_hash"),
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+    /** Bumped on every change, so clients can poll cheaply. */
+    version: integer("version").notNull().default(0),
+  },
+  (t) => [index("group_orders_owner_idx").on(t.ownerId)],
+);
+
+export const groupMembers = pgTable(
+  "group_members",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Null for the owner: their live profile is used instead. */
+    diet: text("diet").$type<Diet>(),
+    allergens: text("allergens")
+      .array()
+      .$type<Allergen[]>()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    isOwner: boolean("is_owner").notNull().default(false),
+    secretHash: text("secret_hash"),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("group_members_group_idx").on(t.groupId)],
+);
+
+export const groupItems = pgTable(
+  "group_items",
+  {
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => groupMembers.id, { onDelete: "cascade" }),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer("quantity").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.memberId, t.dishId] }),
+    index("group_items_group_idx").on(t.groupId),
+    check("group_items_qty", sql`${t.quantity} between 1 and 20`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type Restaurant = typeof restaurants.$inferSelect;

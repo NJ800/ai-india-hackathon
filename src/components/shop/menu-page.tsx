@@ -17,6 +17,7 @@ import {
 } from "../app/bits";
 import { allergenLabel, rupees } from "../app/format";
 import { useSession } from "../app/session";
+import { StartGroupButton } from "../group/start-group";
 import { CuisinePhoto } from "./restaurant-card";
 
 type MenuDish = MenuView["dishes"][number];
@@ -139,6 +140,11 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-fluid-h1 font-medium">{r.name}</h1>
           <OpenBadge open={r.is_open} />
+          {r.is_open && (
+            <div className="ml-auto">
+              <StartGroupButton restaurantId={r.restaurant_id} />
+            </div>
+          )}
         </div>
         <p className="num mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span>{r.cuisine}</span>

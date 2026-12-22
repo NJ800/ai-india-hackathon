@@ -387,3 +387,16 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - I didn't use Next's experimental `useOffline`: it needs Cache Components and Partial Prefetching across the app, which is too large a change for this phase.
 - `/evals` is public and static, built from the committed `evals/results/*.json` at build time (the reads are marked `turbopackIgnore`, so nothing is traced into a function). It shows the latest complete full run and the latest Hinglish run with per-request checks and transcripts, plus every run ever committed, including failed ones and those cut short by the model quota. Files that don't parse are skipped.
 - Tested: manifest, icons and the offline page on the dev server. The offline test runs only against a production build (`BASE_URL`), and was run against a local `next start`.
+
+## Phase 8 B7: Group orders
+
+- **Who:** the host is a signed-in user. Guests join through the share link with a name, diet and allergies, without an account. Each guest gets an httpOnly, SameSite=Lax cookie for that group (`<member id>.<secret>`, 2 h). Only a SHA-256 of the secret is stored.
+- **Link:** `/group/<id>.<HMAC-SHA256(server key, id)>`. It can't be guessed, it isn't stored (so the host can always show it again), and it's compared in constant time. It expires 2 h after creation: no new joins or guest edits after that. The host can still check out.
+- **Food rules:** an item must suit the person adding it **and** the host. The host places the order under their own profile, and invariant 2 enforces that profile at place time, so a veg host can't place a chicken dish even if a guest may eat it. The menu says "Host's profile: …" for such dishes. One restaurant per group, which must be open. The 20-per-dish limit applies to the whole group, because the group becomes one cart line per dish.
+- **Permissions:** guests change only their own lines. The host can lower or remove anyone's line (never add for them) and lock the group (no joins or guest edits). Anyone else, including a different signed-in user or a guest of another group, gets `GROUP_NOT_FOUND`, so nothing about the group leaks.
+- **Checkout:** host only, through the existing flow. Review copies the group into the host's cart (asking first if the host's own cart has other items) and runs the normal `previewOrder`. Place copies it again and runs the normal `placeOrder`. If anyone changed the group after the review, the cart no longer matches the preview, so the result is `CART_CHANGED`. Confirmation, acknowledgements and idempotency are unchanged.
+- **Live updates:** the group page polls every 3 s while visible, the same way order tracking works. A `version` column is bumped on each change, ready for cheaper polling later.
+- **Abuse limits:** 20 joins per minute per IP, 12 people per group (checked with the group row locked, so concurrent joins can't exceed it), and 120 item changes per minute per IP.
+- **Not in MCP:** group orders are a web feature. MCP tool names stay frozen.
+- **Tests:** 14 service tests (mutation-checked on the host-profile rule and the CART_CHANGED re-sync), 3 route tests (cookie flags, outsiders, CSRF, join rate limit), and a two-browser Playwright flow.
+- Migration `0003_group_orders` must be applied to Neon before deploying this.
