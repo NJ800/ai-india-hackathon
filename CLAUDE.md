@@ -55,3 +55,13 @@ Next.js (App Router, TS strict) on Vercel · Postgres (Neon) + Drizzle · MCP SD
 - `pnpm test:browser`: Playwright e2e in `tests/browser/` (set `BASE_URL` for a deployed URL). `pnpm data:check`: validate the dataset.
 - CI (`.github/workflows/ci.yml`) runs lint, typecheck, test, build and browser tests on push.
 - After deploying: read the Vercel logs, then run `/mcp-smoke` against the live URL.
+
+## Release rules (never break)
+
+- Build, test and commit locally only. Work on the branch `phase-8` (create it from main if missing).
+- NEVER run `git push`, `vercel`, `vercel deploy`, `vercel --prod`, `vercel env add/rm`, or change
+  Neon/Vercel/GitHub settings without my explicit approval in this chat, given for that exact step.
+- Before asking, show: commits to push (git log --oneline), /verify results, /mcp-smoke results
+  against localhost, and anything unverified. Then ask one clear question, e.g.
+  "Push 7 commits on phase-8 to GitHub (creates a Vercel preview)?"
+- Approval for one step is not approval for the next. Pushing a branch ≠ merging to main ≠ production deploy.

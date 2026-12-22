@@ -31,13 +31,17 @@
       "Bash(npx prettier --check *)",
       "mcp__context7__query-docs",
       "Bash(npm run typecheck)",
-      "Bash(vercel whoami)",
       "Bash(npm run format:check)",
       "mcp__context7__resolve-library-id",
-      "Bash(vercel env ls *)",
-      "Bash(vercel logs *)",
       "mcp__playwright__browser_snapshot",
       "mcp__playwright__browser_take_screenshot"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git merge:*)",
+      "Bash(vercel:*)",
+      "Bash(npx vercel:*)",
+      "Bash(gh pr merge:*)"
     ],
     "deny": [
       "Read(./.env)",
@@ -54,7 +58,10 @@
       {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.mjs\"" }
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.mjs\""
+          }
         ]
       }
     ]
