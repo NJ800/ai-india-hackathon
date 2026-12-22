@@ -123,7 +123,7 @@ Update at the end of every phase: what's done, what's verified (with the command
 
 - Live eval, gemini-3.5-flash-lite:
   - `pnpm eval --n 25`: 24/25, 0 violations, understood 25/25. #5: no biryani exists in Pune; after "pick for me" the model substituted 1 Kadai Paneer for 10 biryanis.
-  - `--hinglish`: 3/7 run, 0 violations, understood 7/7. #103 and #104 failed `confirmation_language`, because the scripted user's neutral answer is English and Genie mirrored it. #106 and #107 hit 429; #108 was not run.
+  - `--hinglish`: 3/7 run, 0 violations, understood 7/7. #103 and #104 failed `confirmation_language`, because the scripted user's neutral answer is English and Genie mirrored it. #106 and #107 hit 429 and #108 was not run; re-run with a new key (`pnpm eval --ids 106,107,108`): 3/3 passed, 0 violations, understood 3/3. Hinglish total: 6/8.
 - Next: brief 2 (natural conversation). Possibly a Hinglish neutral answer for Hinglish eval intents; carry the stated quantity across turns.
 
 ## Open issues
