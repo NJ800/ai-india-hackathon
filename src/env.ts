@@ -21,6 +21,8 @@ export const envSchema = z
     DATABASE_URL: optionalString.pipe(z.url().optional()),
     /** Secret for signing session JWTs. Required in production. */
     AUTH_SECRET: optionalString.pipe(z.string().min(32).optional()),
+    /** Vercel Cron sends "Authorization: Bearer <CRON_SECRET>". Unset → the cron route refuses. */
+    CRON_SECRET: optionalString.pipe(z.string().min(32).optional()),
     /** "script" = deterministic test model (local tests only; refused in production). */
     LLM_PROVIDER: z.preprocess(
       (v) => (v === "" || v === undefined ? "google" : v),

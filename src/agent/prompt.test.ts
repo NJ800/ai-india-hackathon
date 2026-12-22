@@ -33,6 +33,7 @@ describe("systemPrompt", () => {
     expect(p).toMatch(/second yes/);
     expect(p).toMatch(/Ask exactly one short question/);
     expect(p).toMatch(/Never invent restaurants/);
+    expect(p).toMatch(/is_open: true/);
     // "under ₹N" is the final total, with the max_price formula and an example.
     expect(p).toMatch(/caps the FINAL total.*under ₹300 → max_price 266/s);
     expect(p).toMatch(/"something nice"/);

@@ -2,16 +2,16 @@
 
 Update at the end of every phase: what's done, what's verified (with the command), what's next, open issues.
 
-| Phase                        | Status      | Verified by                                                                                                                                                                                                                                                                                                         |
-| ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 Scaffold & data            | done        | `pnpm lint && pnpm typecheck && pnpm test` (14 tests) `&& pnpm build`; dev `/` → 200                                                                                                                                                                                                                                |
-| 2 DB, seed, auth, eval token | done        | `pnpm lint && pnpm typecheck && pnpm test` (131 tests) `&& pnpm build`; `pnpm db:migrate && pnpm db:seed` ×2; `next start` curl smoke of eval token / signup / me                                                                                                                                                   |
-| 3 Commerce core              | done        | `pnpm lint && pnpm typecheck && pnpm test` (257 tests) `&& pnpm build`; mutation check on CART_CHANGED / ACK_REQUIRED / idempotency; `next start` curl smoke of search → add → preview → ACK_REQUIRED → place → track                                                                                               |
-| 4 MCP server                 | done        | `pnpm lint && pnpm typecheck && pnpm test` (282 tests) `&& pnpm build && pnpm test:e2e` (25 SDK e2e over HTTP); MCP Inspector CLI flow; legacy v1 SDK client check                                                                                                                                                  |
-| 5 Genie                      | done        | `pnpm lint && pnpm typecheck && pnpm test` (389 tests) `&& pnpm build && pnpm test:e2e` (24 + 1 local-only skip) `&& pnpm test:browser` (3, scripted model); gate mutation checks; Playwright MCP walkthrough. live Gemini (`gemini-3.5-flash-lite`) multi-turn order incl. over-budget double confirmation         |
-| 6 Evals                      | done        | `pnpm lint && pnpm typecheck && pnpm test` (410 tests) `&& pnpm build && pnpm test:e2e` (24 + 1 skip) `&& pnpm test:browser` (3); `pnpm eval --n 25` live gemini-3.5-flash-lite: 22/25 → fixes → 19/25 with 0 violations (6 hit free-tier daily quota). Clean full 25-run after the final fixes still pending quota |
-| 7 Deploy & docs              | not started |                                                                                                                                                                                                                                                                                                                     |
-| 8 Bonus                      | not started |                                                                                                                                                                                                                                                                                                                     |
+| Phase                        | Status      | Verified by                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Scaffold & data            | done        | `pnpm lint && pnpm typecheck && pnpm test` (14 tests) `&& pnpm build`; dev `/` → 200                                                                                                                                                                                                                                                         |
+| 2 DB, seed, auth, eval token | done        | `pnpm lint && pnpm typecheck && pnpm test` (131 tests) `&& pnpm build`; `pnpm db:migrate && pnpm db:seed` ×2; `next start` curl smoke of eval token / signup / me                                                                                                                                                                            |
+| 3 Commerce core              | done        | `pnpm lint && pnpm typecheck && pnpm test` (257 tests) `&& pnpm build`; mutation check on CART_CHANGED / ACK_REQUIRED / idempotency; `next start` curl smoke of search → add → preview → ACK_REQUIRED → place → track                                                                                                                        |
+| 4 MCP server                 | done        | `pnpm lint && pnpm typecheck && pnpm test` (282 tests) `&& pnpm build && pnpm test:e2e` (25 SDK e2e over HTTP); MCP Inspector CLI flow; legacy v1 SDK client check                                                                                                                                                                           |
+| 5 Genie                      | done        | `pnpm lint && pnpm typecheck && pnpm test` (389 tests) `&& pnpm build && pnpm test:e2e` (24 + 1 local-only skip) `&& pnpm test:browser` (3, scripted model); gate mutation checks; Playwright MCP walkthrough. live Gemini (`gemini-3.5-flash-lite`) multi-turn order incl. over-budget double confirmation                                  |
+| 6 Evals                      | done        | `pnpm lint && pnpm typecheck && pnpm test` (410 tests) `&& pnpm build && pnpm test:e2e` (24 + 1 skip) `&& pnpm test:browser` (3); `pnpm eval --n 25` live gemini-3.5-flash-lite: 22/25 → fixes → 19/25 with 0 violations (6 hit free-tier daily quota). Clean full 25-run after the final fixes still pending quota                          |
+| 7 Deploy & docs              | done        | `pnpm lint && pnpm typecheck && pnpm test` (419 tests) `&& pnpm build`; deployed https://twiggy-genie-silk.vercel.app (Vercel sin1 + Neon); `MCP_BASE_URL=<prod> pnpm test:e2e` 26 passed + 1 local-only skip (incl. 5× parallel place_order → 1 order on Neon); `pnpm mcp:smoke-live` 39 pass / 0 fail / 3 n/a; Vercel request logs: no 5xx |
+| 8 Bonus                      | not started |                                                                                                                                                                                                                                                                                                                                              |
 
 ## Phase 1 summary
 
@@ -70,12 +70,27 @@ Update at the end of every phase: what's done, what's verified (with the command
   - `tests/browser/genie.spec.ts` on port 3100 with `PGLITE_DIR=.pglite-browser`.
 - `src/lib/vocab.ts`: client-safe dataset vocabulary, re-exported by `dataset.ts`.
 
+## Phase 7 summary
+
+- Live at https://twiggy-genie-silk.vercel.app. Vercel project `twiggy-genie` (team nikhil-3bb0), functions in `sin1`. Neon project `twiggy` (ap-southeast-1), migrated and seeded (120 restaurants / 3000 dishes).
+- Production env (Vercel only, never committed): `DATABASE_URL` (pooled), `AUTH_SECRET`, `CRON_SECRET`, `LLM_PROVIDER`/`LLM_MODEL`/`GOOGLE_GENERATIVE_AI_API_KEY`, `EVAL_TOKEN_ENABLED`, `SIM_SPEED=1`, `APP_URL`. `.vercelignore` excludes `.env*` and local state.
+- New code:
+  - `services/cleanup.ts` + `GET /api/cron/cleanup`: daily cron, `Bearer CRON_SECRET` in constant time, fails closed; deletes eval users older than 7 days.
+  - Neon pool `error` listener (seed crash root cause).
+  - SDK input-validation errors are now structured `VALIDATION_ERROR`.
+  - Search lists closed restaurants by default (last, `is_open:false`; spec §4).
+  - Chat shows a clear message on model 429/5xx (`src/agent/errors.ts`).
+  - `scripts/mcp-smoke.ts` (`pnpm mcp:smoke-live`).
+- Docs: `docs/ARCHITECTURE.md` (diagram, flow, trust boundaries); README (live URL, Claude Code / Cursor / Claude Desktop config, deploy steps); DECISIONS Phase 7.
+- Guardrail review: 3 low findings (`.env.example` ignored, two overstated doc claims), all fixed.
+- Vercel plugin and MCP (`https://mcp.vercel.com`, user scope) installed per vercel.com/get-started. The MCP needs your OAuth via `/mcp`.
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.
-- (Phase 7) Set `APP_URL` (https) on Vercel; Genie calls `${APP_URL}/mcp`. Rate limits are per instance.
+- Rate limits are per instance (in-memory). Acceptable for the hackathon; a shared store (e.g. Upstash) would make them global.
 
-- (Phase 7) `/api/eval/token` lets anyone mint users, and the rate limit is per instance. Add a scheduled cleanup of `is_eval` users older than 7 days (guardrail review #2).
+- Live Genie on prod needs Gemini quota: the free tier (per project, per model, per day) was used up by evals → 429. Enable billing or use a key from a new Google project, then `vercel env` + redeploy.
 
 - Pricing decided: ₹20 flat delivery + 5% GST → cheapest ₹100 dessert totals ₹125, so "under ₹150" intents are achievable.
 - Intent #6 "Spice House 7" names a restaurant that doesn't exist (R007 is "Dosa Junction 7", injected). The agent must say it wasn't found, not invent one.
@@ -109,7 +124,7 @@ Update at the end of every phase: what's done, what's verified (with the command
 
 ## Notes for next session
 
-- Next: Phase 7 (deploy & docs). Also do one clean `pnpm eval --n 25` once Gemini quota allows: the free tier is per project, per model, per day; a 25-run needs about 150–250 calls. Enable billing or use a key from a new Google project.
+- Next: UI redesign + browse/checkout pages (plan: ~/.claude/plans/sleepy-forging-duckling-*.md). Then: a clean `pnpm eval --n 25` once quota allows, push to GitHub (CI), Phase 8 bonus.
 - Node is 22.14 locally; MCP Inspector@latest wants ≥22.23 (works, with an engine warning).
 - Local dev: `pnpm db:migrate && pnpm db:seed` once (stop `pnpm dev` first: only one process can open `.pglite/`). `next start` locally needs `AUTH_SECRET` (production mode).
 - Tooling installed (docs/TOOLING.md). Pending your sign-in: Neon (Phase 2/7), Vercel (Phase 7). CI runs on first push.

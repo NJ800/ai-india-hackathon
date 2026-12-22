@@ -42,7 +42,8 @@ export const searchInputSchema = z.object({
   spice_min: spice.optional(),
   spice_max: spice.optional(),
   extra_allergens_to_avoid: extraAllergensSchema.optional(),
-  open_now: z.boolean().default(true),
+  /** Spec §4: closed restaurants stay visible (is_open:false) unless the caller asks for open only. */
+  open_now: z.boolean().default(false),
   limit: z.number().int().min(1).max(50).default(10),
 });
 export type SearchInput = z.input<typeof searchInputSchema>;
@@ -182,7 +183,10 @@ export async function searchRestaurants(
       matching_dishes: matches.slice(0, 3).map((m) => presentDish(m.d, m.eta)),
     });
   }
-  results.sort((a, b) => b.rating - a.rating || a.eta_min - b.eta_min);
+  // Open restaurants first, so a small limit still returns places you can order from.
+  results.sort(
+    (a, b) => Number(b.is_open) - Number(a.is_open) || b.rating - a.rating || a.eta_min - b.eta_min,
+  );
   return { city, total_matches: results.length, restaurants: results.slice(0, f.limit) };
 }
 

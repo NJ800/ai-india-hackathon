@@ -25,3 +25,6 @@ playwright-report/
 coverage/
 .pglite-*/
 .playwright-mcp/
+
+.vercel
+.env*

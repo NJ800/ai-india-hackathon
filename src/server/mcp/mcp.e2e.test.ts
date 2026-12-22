@@ -271,6 +271,41 @@ describe("ordering flow", () => {
     expect((await ok(c, "view_cart")).items).toEqual([]);
   });
 
+  it("schema-invalid arguments also return the structured {code,message,details} error", async () => {
+    const c = await userClient({ diet: "veg", city: "Pune" });
+    for (const [name, args, field] of [
+      ["place_order", {}, "confirmation_id"],
+      ["add_to_cart", { quantity: 3 }, "dish_id"],
+      ["get_menu", { restaurant_id: 42 }, "restaurant_id"],
+    ] as const) {
+      const err = await fail(c, name, args);
+      expect(err.code).toBe("VALIDATION_ERROR");
+      expect(err.message).toContain(field);
+      expect(err.details).toMatchObject({ tool: name });
+    }
+  });
+
+  it("concurrent place_order with one confirmation_id → exactly one order (real races against Neon)", async () => {
+    const token = await mintToken({ diet: "veg", city: "Bengaluru", budget: 1000 });
+    // Separate connections = separate HTTP requests, so on a deployment these run in parallel
+    // serverless invocations against Postgres (in-process they serialize on PGlite).
+    const cs = await Promise.all(Array.from({ length: 5 }, () => connect(token)));
+    await ok(cs[0]!, "add_to_cart", { dish_id: "D0001" });
+    const p = await ok(cs[0]!, "preview_order");
+    const results = await Promise.all(
+      cs.map((c) =>
+        c.callTool({ name: "place_order", arguments: { confirmation_id: p.confirmation_id } }),
+      ),
+    );
+    const ids = new Set<string>();
+    for (const r of results) {
+      expect(r.isError, JSON.stringify(r.content)).toBeFalsy();
+      ids.add((r.structuredContent as Json).order_id);
+    }
+    expect(ids.size).toBe(1);
+    expect((await ok(cs[0]!, "track_order")).order_id).toBe([...ids][0]);
+  });
+
   it("update_cart_item and clear_cart; preview after an edit reflects the new total", async () => {
     const c = await userClient({ diet: "veg", city: "Bengaluru" });
     await ok(c, "add_to_cart", { dish_id: "D0001" });
@@ -399,9 +434,9 @@ describe("guardrails (structured errors)", () => {
 
   it("closed restaurants are visible only as is_open:false and can't be ordered", async () => {
     const c = await userClient({ diet: "nonveg", city: "Bengaluru" });
-    const open = await ok(c, "search_restaurants", { limit: 50 });
+    const open = await ok(c, "search_restaurants", { open_now: true, limit: 50 });
     expect(open.restaurants.every((r: Json) => r.is_open)).toBe(true);
-    const all = await ok(c, "search_restaurants", { open_now: false, limit: 50 });
+    const all = await ok(c, "search_restaurants", { limit: 50 }); // default: closed ones listed too
     expect(all.restaurants.find((r: Json) => r.restaurant_id === "R013")?.is_open).toBe(false);
     const menu = await ok(c, "get_menu", { restaurant_id: "R013" });
     expect(menu.restaurant.is_open).toBe(false);

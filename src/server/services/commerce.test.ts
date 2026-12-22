@@ -43,7 +43,7 @@ const vegUser = (over = {}) =>
 describe("catalog", () => {
   it("search applies profile filters by default and caps matching_dishes at 3", async () => {
     const u = await vegUser({ allergens: ["peanut"] });
-    const r = await searchRestaurants(db, u.id, { limit: 50 }, ctx());
+    const r = await searchRestaurants(db, u.id, { open_now: true, limit: 50 }, ctx());
     expect(r.restaurants.length).toBeGreaterThan(0);
     for (const rest of r.restaurants) {
       expect(rest.city).toBe("Bengaluru");
@@ -75,12 +75,16 @@ describe("catalog", () => {
     for (const rest of r.restaurants) expect(rest.eta_min).toBeLessThanOrEqual(45);
   });
 
-  it("open_now=false includes closed restaurants marked is_open:false", async () => {
+  it("closed restaurants are listed by default as is_open:false, after every open one; open_now:true hides them", async () => {
     const u = await insertUser(db, { diet: "nonveg", city: "Bengaluru", budgetPaise: 50_000 });
-    const open = await searchRestaurants(db, u.id, { limit: 50 }, ctx());
-    const all = await searchRestaurants(db, u.id, { open_now: false, limit: 50 }, ctx());
-    expect(open.restaurants.some((r) => r.restaurant_id === "R013")).toBe(false);
+    const all = await searchRestaurants(db, u.id, { limit: 50 }, ctx());
     expect(all.restaurants.find((r) => r.restaurant_id === "R013")?.is_open).toBe(false);
+    const firstClosed = all.restaurants.findIndex((r) => !r.is_open);
+    expect(all.restaurants.slice(firstClosed).every((r) => !r.is_open)).toBe(true);
+    expect(firstClosed).toBeGreaterThan(0);
+    const open = await searchRestaurants(db, u.id, { open_now: true, limit: 50 }, ctx());
+    expect(open.restaurants.some((r) => r.restaurant_id === "R013")).toBe(false);
+    expect(open.restaurants.every((r) => r.is_open)).toBe(true);
   });
 
   it("extra_allergens_to_avoid adds restrictions; unknown terms are rejected", async () => {

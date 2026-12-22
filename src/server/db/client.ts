@@ -38,11 +38,25 @@ export async function createPgliteDb(dataDir?: string): Promise<Db> {
 
 /** Neon (production). Migrations are applied by `pnpm db:migrate`, not per request. */
 export function createNeonDb(url: string): Db {
-  return drizzleNeon({ client: new Pool({ connectionString: url }), schema }) as unknown as Db;
+  return drizzleNeon({ client: neonPool(url), schema }) as unknown as Db;
+}
+
+/**
+ * Pool with an 'error' listener. Neon closes idle WebSocket connections; without a
+ * listener, Node treats that event as an uncaught exception and kills the process
+ * (or the serverless function). The next query just opens a new connection.
+ */
+function neonPool(url: string): Pool {
+  const pool = new Pool({ connectionString: url });
+  // Name and driver code only: driver messages could echo connection details.
+  pool.on("error", (err: Error & { code?: string }) =>
+    console.error("[db] idle pool connection error:", err.name, err.code ?? ""),
+  );
+  return pool;
 }
 
 export async function migrateNeonDb(url: string): Promise<void> {
-  const pool = new Pool({ connectionString: url });
+  const pool = neonPool(url);
   try {
     await migrateNeon(drizzleNeon({ client: pool, schema }), { migrationsFolder: MIGRATIONS });
   } finally {

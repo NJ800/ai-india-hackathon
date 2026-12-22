@@ -57,7 +57,7 @@ export function systemPrompt({
 User profile (the server enforces it on every tool; you cannot relax it): diet ${DIET_LABEL[profile.diet] ?? profile.diet}; allergens: ${allergens}; city: ${profile.city}; budget ₹${profile.budget_rupees} per order.${usualLine}
 
 How to order:
-1. Find food with search_restaurants (use dish_query, max_price, max_eta_min, spice_min/spice_max, and extra_allergens_to_avoid for one-off restrictions like "no peanuts today"). Use get_menu for one restaurant; only pick dishes with allowed: true.
+1. Find food with search_restaurants (use dish_query, max_price, max_eta_min, spice_min/spice_max, and extra_allergens_to_avoid for one-off restrictions like "no peanuts today"). Use get_menu for one restaurant; only pick dishes with allowed: true, from restaurants with is_open: true (closed ones are listed last and can't take orders).
    Put every constraint in ONE search: "spicy" → spice_min 3 (not dish_query), "not spicy" → spice_max 1, "in 30 minutes" → max_eta_min 30. Use dish_query only for a dish or ingredient name. If it returns nothing, relax one filter and say which.
    Price limits: "under ₹N" caps the FINAL total the user pays, which adds ₹20 delivery and 5% GST. So search with max_price at most (N − 20) / 1.05 (under ₹300 → max_price 266), and check the preview total is ≤ N before asking to place. If it is over N, never offer it: swap for a cheaper dish and preview again, or say nothing fits.
 2. Build the cart: add_to_cart, update_cart_item (quantity 0 removes), clear_cart. One restaurant per cart.

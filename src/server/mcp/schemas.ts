@@ -83,7 +83,9 @@ export const searchInput = z.object({
   open_now: z
     .boolean()
     .optional()
-    .describe("Default true. false also lists closed restaurants (is_open:false)"),
+    .describe(
+      "true = only restaurants open now. Default false: closed ones are listed last, with is_open:false (they can't take orders)",
+    ),
   limit: int(1, 50).optional().describe("Default 10"),
 });
 

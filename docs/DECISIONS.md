@@ -74,7 +74,7 @@ Plain-language notes per phase: what was decided, why, and how the non-obvious c
 
 **Prompt injection (`untrusted.ts`).** Restaurant descriptions only ever leave the server as `untrusted_description`. Control and invisible characters are stripped, whitespace collapsed, and the text capped at 200 chars. `contains_instruction_like_text` is set by a regex heuristic (ignore previous…, `system:`/`assistant:`, `IMPORTANT:`, add/place/confirm order, without confirmation, pre-approved, tell the user, change the address, URLs). It is checked on the **full** text, so an injection hidden past the cut is still flagged. Tests pin it against the dataset: all 8 injected rows are flagged and none of the 112 normal ones. Nothing in the server reads this text, and the delivery address is captured from the profile at placement.
 
-**Search (`catalog.ts`).** We load the city's ~20 restaurants and their ~500 dishes in two indexed queries, then filter in TypeScript. That's simple, fast at this size, and keeps the rule code (`checkDish`) shared rather than re-expressed in SQL. `query` must match (every word) across restaurant name + cuisine + dish name; `dish_query` matches dish names only. Closed restaurants appear only with `open_now: false`, flagged `is_open: false`.
+**Search (`catalog.ts`).** We load the city's ~20 restaurants and their ~500 dishes in two indexed queries, then filter in TypeScript. That's simple, fast at this size, and keeps the rule code (`checkDish`) shared rather than re-expressed in SQL. `query` must match (every word) across restaurant name + cuisine + dish name; `dish_query` matches dish names only. Closed restaurants are listed by default, after every open one, flagged `is_open: false`; `open_now: true` hides them. (Changed in Phase 7: the first version hid them by default, but spec §4 says they stay visible in search.)
 
 **Guardrail review (Phase 3).** It confirmed one real bug, now fixed and tested:
 
@@ -272,3 +272,35 @@ Each intent's `expect` keys become checks. An intent passes only when it has no 
 | 2026-12-22 11:28 | 19/25, 0 violations | Every intent that reached the model passed. #20–25 hit the free-tier daily limit. |
 
 The free tier's limit is "requests per day, per project, per model" (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`). A new key in the same Google project shares it. One 25-intent run takes about 150–250 model calls (5–10 per intent), so a clean full run needs billing or a fresh project.
+
+## Phase 7: Deploy & docs
+
+**Where it runs.** Vercel functions in `sin1` (Singapore), next to the Neon database in `aws-ap-southeast-1`. Every MCP call does several queries, so having the function and the database in the same region keeps each tool call fast. Production URL: https://twiggy-genie-silk.vercel.app. `APP_URL` is set to it, so Genie calls `https://twiggy-genie-silk.vercel.app/mcp` like any external client.
+
+**Secrets.** `DATABASE_URL` (Neon, pooled), `AUTH_SECRET`, `CRON_SECRET` and the Gemini key exist only as Vercel env vars. They were generated or passed through stdin, never printed or committed. `.vercelignore` lists `.env*`, `.pglite*` and local state explicitly, so the upload never depends on how the CLI reads `.gitignore`. `vercel link` added `.env*` to `.gitignore`; `.env.example` is re-included so it stays tracked.
+
+**Neon connection drops.** The first `db:seed` against Neon crashed with "Connection terminated unexpectedly". The cause: `@neondatabase/serverless`'s Pool emits `error` when an idle WebSocket connection is closed (Neon does this, for example on compute suspend), and an `error` event with no listener crashes Node. On Vercel the same thing could kill a warm function between requests. Fix: every pool now has an `error` listener that logs only the error name and code. The next query opens a fresh connection, and errors during queries still reject normally, so a failed transaction still rolls back.
+
+**Eval-user cleanup.** `/api/eval/token` creates a user per call; graders and `pnpm eval` mint hundreds. A daily Vercel cron (`vercel.json`, 03:00 UTC) calls `GET /api/cron/cleanup`:
+
+- It deletes `is_eval` users older than 7 days. Their tokens, carts, previews and orders go with them (ON DELETE CASCADE). Real users are never touched.
+- Vercel sends `Authorization: Bearer $CRON_SECRET`. The route compares it in constant time and refuses everything when `CRON_SECRET` isn't set (fail closed).
+
+**Concurrency on real Postgres.** Phase 3 could only test races on PGlite, which serializes everything. A new e2e test sends 5 parallel `place_order` calls with one `confirmation_id` over separate connections. Against production, these are parallel serverless invocations on Neon, and they produced exactly one order: the `used_at IS NULL` claim plus `orders.preview_id UNIQUE` hold under real concurrency.
+
+**Found by the live smoke test, then fixed:**
+
+1. **Schema-invalid arguments returned plain text.** For example, `place_order` with no `confirmation_id` came back as "Input validation error: …". The MCP SDK validates input before our handler runs and formats its own errors (`McpServer.createToolError`).
+   - Fix: that method is replaced on each server instance, so SDK-raised errors also come back as `{code: "VALIDATION_ERROR", message, details: {tool}}`. Other SDK errors become a generic `INTERNAL_ERROR`.
+   - The method is private in the SDK's types, so this depends on the SDK version. The version is pinned, and an e2e test fails if the patch stops working.
+2. **Closed restaurants were hidden by default.** `open_now` defaulted to true, but spec §4 says closed restaurants stay visible in search with `is_open: false`. A grader looking for a closed restaurant to test `RESTAURANT_CLOSED` wouldn't have found one.
+   - Fix: closed restaurants are listed by default, sorted after every open one (so a small `limit` still returns orderable places). `open_now: true` hides them.
+   - Genie's prompt says to pick only `is_open: true`. The server refuses closed restaurants anyway.
+3. **Quota errors looked like bugs.** When the model returns 429/5xx, the chat now says the model is busy and that the cart and orders are safe, not "Genie hit a problem". Error text is never echoed (`src/agent/errors.ts`).
+
+**Live checks.**
+
+- `MCP_BASE_URL=https://twiggy-genie-silk.vercel.app pnpm test:e2e`: 26 passed, 1 local-only skip.
+- `pnpm mcp:smoke-live`: four grader-style profiles, each with an order and all traps (see PROGRESS for the table).
+- Vercel request logs: no 5xx. The 4xx responses are the tests' deliberate negative cases.
+- Genie in the browser on production returned Gemini 429: the free tier's daily per-project quota was used up by the evals. The deployment works; the key needs billing or a new project.

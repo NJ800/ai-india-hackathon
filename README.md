@@ -2,6 +2,12 @@
 
 Food ordering for 6 Indian cities, as a commerce API, a **remote MCP server**, and Genie, a web agent. Ordering is safe by construction: diet, allergens, budget, the ₹2,000 limit, opening and the "preview, then confirm" step are enforced by the server, whatever client is calling.
 
+**Live:** https://twiggy-genie-silk.vercel.app (Genie chat at `/`) · MCP endpoint: `https://twiggy-genie-silk.vercel.app/mcp`
+
+```bash
+export BASE_URL=https://twiggy-genie-silk.vercel.app
+```
+
 ## Get a test token
 
 ```bash
@@ -33,18 +39,56 @@ npx @modelcontextprotocol/inspector --cli $BASE_URL/mcp --transport http \
   --header "Authorization: Bearer $TOKEN" --method tools/list
 ```
 
-**Claude Desktop / Cursor** (`mcpServers` config):
+**Claude Code:**
+
+```bash
+claude mcp add --transport http twiggy https://twiggy-genie-silk.vercel.app/mcp \
+  --header "Authorization: Bearer $TOKEN"
+```
+
+**Cursor** (`~/.cursor/mcp.json`):
 
 ```json
 {
   "mcpServers": {
     "twiggy": {
-      "url": "https://<your-deployment>/mcp",
+      "url": "https://twiggy-genie-silk.vercel.app/mcp",
       "headers": { "Authorization": "Bearer twg_..." }
     }
   }
 }
 ```
+
+**Claude Desktop** (`claude_desktop_config.json`). Desktop config can't send headers to a remote server, so the [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge adds the bearer token:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "https://twiggy-genie-silk.vercel.app/mcp",
+        "--header",
+        "Authorization:${TWIGGY_AUTH}"
+      ],
+      "env": { "TWIGGY_AUTH": "Bearer twg_..." }
+    }
+  }
+}
+```
+
+**Smoke test, grader style:** `pnpm mcp:smoke-live --base-url $BASE_URL` mints four profiles and tries a real order plus every trap:
+
+- allergen and diet conflicts;
+- a fake, another user's, or expired confirmation;
+- a cart edited after preview;
+- missing acknowledgements;
+- a closed restaurant;
+- injected descriptions;
+- cancel after the order is out for delivery.
+
+It takes about 11 minutes because the expiry and delivery stages wait in real time.
 
 ## Tools
 
@@ -134,4 +178,18 @@ pnpm test:browser                 # Playwright: Genie order flow (own port 3100 
 
 Without `DATABASE_URL`, the app uses PGlite. Set `DATABASE_URL` (Neon) and `AUTH_SECRET` for production. See `.env.example`.
 
-Design notes: [docs/DECISIONS.md](docs/DECISIONS.md) · dataset notes: [docs/DATA_NOTES.md](docs/DATA_NOTES.md).
+## Deploy (Vercel + Neon)
+
+1. Create a Neon project, then run `DATABASE_URL=<pooled url> pnpm db:migrate && DATABASE_URL=<pooled url> pnpm db:seed`.
+2. Run `vercel link`, then set the production env vars:
+   - `DATABASE_URL` (Neon, pooled);
+   - `AUTH_SECRET` and `CRON_SECRET` (32+ random bytes each);
+   - `LLM_PROVIDER`, `LLM_MODEL` and `GOOGLE_GENERATIVE_AI_API_KEY`;
+   - `EVAL_TOKEN_ENABLED=true`;
+   - `APP_URL` (the production URL).
+3. Run `vercel deploy --prod`. Functions run in `sin1`, next to the Neon database (`vercel.json`).
+4. Check the deployment: `MCP_BASE_URL=$BASE_URL pnpm test:e2e` and `pnpm mcp:smoke-live --base-url $BASE_URL`.
+
+A daily Vercel cron (`/api/cron/cleanup`, authorized with `Bearer $CRON_SECRET`) deletes eval-token users older than 7 days.
+
+Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · design notes: [docs/DECISIONS.md](docs/DECISIONS.md) · dataset notes: [docs/DATA_NOTES.md](docs/DATA_NOTES.md).

@@ -47,6 +47,29 @@ export function toolError(e: unknown): ToolResult {
   return { content: [{ type: "text", text: JSON.stringify(err) }], isError: true };
 }
 
+/**
+ * Errors the SDK raises itself, before or after our handler (input schema validation,
+ * output schema mismatch), go through McpServer.createToolError(message) and would come
+ * back as plain text. Route them through the same { code, message, details } format.
+ * createToolError is private in the SDK's types, so it is replaced on the instance.
+ * The SDK version is pinned, and mcp.e2e.test.ts checks this ("schema-invalid arguments").
+ */
+const SDK_INPUT_ERROR = /^Input validation error: Invalid arguments for tool ([\w-]+): ([\s\S]*)$/;
+function structuredSdkErrors(server: McpServer): void {
+  const target = server as unknown as { createToolError?: (message: string) => ToolResult };
+  if (typeof target.createToolError !== "function") {
+    throw new Error("MCP SDK changed: createToolError not found (see structuredSdkErrors)");
+  }
+  target.createToolError = (message: string) => {
+    const m = SDK_INPUT_ERROR.exec(message);
+    // Zod's issue text names fields and expected types only, never secrets.
+    if (m) {
+      return toolError(new AppError("VALIDATION_ERROR", m[2]!.slice(0, 500), 400, { tool: m[1] }));
+    }
+    return toolError(new Error("SDK tool error")); // output mismatch etc.: generic, logged by name
+  };
+}
+
 function ok(out: Record<string, unknown>): ToolResult {
   return { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out };
 }
@@ -63,6 +86,7 @@ export function createMcpServer({ db, userId, ctx = () => serviceCtx() }: McpDep
     { name: "twiggy", version: "1.0.0" },
     { instructions: INSTRUCTIONS },
   );
+  structuredSdkErrors(server);
 
   /** Register one tool: run the service for the fixed user, convert errors. */
   function tool<I extends z.ZodObject, O extends z.ZodObject>(

@@ -1,4 +1,5 @@
 import { validateUIMessages, type UIMessage } from "ai";
+import { chatErrorMessage } from "@/agent/errors";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { connectMcp, runGenieTurn } from "@/agent/genie";
@@ -126,7 +127,7 @@ export async function POST(req: NextRequest) {
         // not close the MCP client: cleanup happens in the onEnd hooks only.
         onError: (err) => {
           console.error("[chat] stream error:", err instanceof Error ? err.name : typeof err);
-          return "Genie hit a problem. Please try again.";
+          return chatErrorMessage(err);
         },
         onEnd: cleanup,
       });

@@ -1,0 +1,29 @@
+import { timingSafeEqual } from "node:crypto";
+import type { NextRequest } from "next/server";
+import { env } from "@/env";
+import { getDb } from "@/server/db/client";
+import { AppError } from "@/server/errors";
+import { handle, json } from "@/server/http";
+import { deleteStaleEvalUsers } from "@/server/services/cleanup";
+
+/** Constant-time compare of the bearer token with CRON_SECRET. */
+function authorized(header: string | null, secret: string): boolean {
+  const got = Buffer.from(header ?? "");
+  const want = Buffer.from(`Bearer ${secret}`);
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+/**
+ * Daily (vercel.json crons): delete eval-token users older than 7 days.
+ * Fails closed: without CRON_SECRET configured, nobody can call it.
+ */
+export async function GET(req: NextRequest) {
+  return handle(async () => {
+    const secret = env().CRON_SECRET;
+    if (!secret || !authorized(req.headers.get("authorization"), secret)) {
+      throw new AppError("UNAUTHENTICATED", "Unauthorized", 401);
+    }
+    const deleted = await deleteStaleEvalUsers(await getDb());
+    return json({ deleted });
+  });
+}
