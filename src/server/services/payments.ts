@@ -178,7 +178,7 @@ async function settle(
   if (row!.razorpayPaymentId !== razorpayPaymentId) {
     return refundExtraPayment(db, row!, razorpayPaymentId, gateway);
   }
-  if (rp.status === "authorized") await gateway.capture(razorpayPaymentId, rp.amount);
+  if (rp.status === "authorized") await captureOnce(gateway, razorpayPaymentId, rp.amount);
 
   try {
     if (!amountOk) {
@@ -211,6 +211,20 @@ async function settle(
     if (!(e instanceof AppError)) throw e; // transient: stays PAID; the webhook retry finishes it
     const status = await refundPayment(db, row!.id, e.code, gateway, ctx.now);
     throw refunded(e.code, e.message, status);
+  }
+}
+
+/**
+ * Capture, tolerating the race where the browser's verify and Razorpay's
+ * webhook both see "authorized": the loser's capture is refused, so re-read
+ * the payment and accept it if it is captured now (seen live).
+ */
+async function captureOnce(gateway: PaymentGateway, id: string, amount: number) {
+  try {
+    await gateway.capture(id, amount);
+  } catch (err) {
+    const now = await gateway.fetchPayment(id).catch(() => null);
+    if (now?.status !== "captured") throw err;
   }
 }
 

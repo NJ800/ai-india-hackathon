@@ -40,6 +40,8 @@ function fakeGateway() {
     refundFails: false,
     refundStatus: "processed" as "processed" | "pending",
     refundLater: "processed" as "processed" | "pending" | "failed",
+    /** Someone else (the webhook or the browser's verify) captures it first. */
+    captureRace: false,
   };
   const gw: PaymentGateway = {
     keyId: "rzp_test_fake",
@@ -60,6 +62,14 @@ function fakeGateway() {
     async capture(id) {
       calls.capture++;
       const p = rzPayments.get(id)!;
+      if (ctl.captureRace) p.status = "captured";
+      // Like Razorpay: capturing twice is refused.
+      if (p.status === "captured") {
+        throw Object.assign(new Error("This payment has already been captured"), {
+          code: "PAYMENT_GATEWAY_ERROR",
+          status: 502,
+        });
+      }
       p.status = "captured";
       return { ...p };
     },
@@ -291,6 +301,23 @@ describe("verifyPayment (Checkout success handler → server)", () => {
     );
     expect(calls.capture).toBe(1);
     expect(o.payment_status).toBe("PAID");
+  });
+
+  it("a capture that loses the race (already captured by the webhook) still places the order", async () => {
+    const { gw, pay, ctl } = fakeGateway();
+    const u = await newUser();
+    const p = await previewed(u.id);
+    const s = await startPayment(db, u.id, { confirmation_id: p.confirmation_id }, ctx(), gw);
+    ctl.captureRace = true;
+    const o = await verifyPayment(
+      db,
+      u.id,
+      pay(s.razorpay_order_id, { status: "authorized" }),
+      ctx(),
+      gw,
+    );
+    expect(o.payment_status).toBe("PAID");
+    expect(o.status).toBe("PLACED");
   });
 
   it("refuses an unfinished payment without refunding or placing", async () => {
