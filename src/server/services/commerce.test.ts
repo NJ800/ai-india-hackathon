@@ -87,6 +87,39 @@ describe("catalog", () => {
     expect(open.restaurants.every((r) => r.is_open)).toBe(true);
   });
 
+  it("dish_query understands common names and typos, exact matches rank first", async () => {
+    const u = await vegUser();
+    const names = (r: Awaited<ReturnType<typeof searchRestaurants>>) =>
+      r.restaurants.flatMap((x) => x.matching_dishes);
+    // "chowmein" is not in any dish name: found through the pack alias.
+    const alias = names(
+      await searchRestaurants(db, u.id, { dish_query: "chowmein", limit: 50 }, ctx()),
+    );
+    expect(alias.length).toBeGreaterThan(0);
+    for (const d of alias) {
+      expect(d.name).toMatch(/^Veg Hakka Noodles/);
+      expect(d.matched_alias).toBe("chowmein");
+      expect(d.veg_type).toBe("veg"); // profile rules still apply
+    }
+    // Typo → fuzzy; exact words → no alias field.
+    const typo = names(
+      await searchRestaurants(db, u.id, { dish_query: "chowmien", limit: 50 }, ctx()),
+    );
+    expect(typo.length).toBeGreaterThan(0);
+    expect(typo.every((d) => d.name.startsWith("Veg Hakka Noodles"))).toBe(true);
+    const exact = names(
+      await searchRestaurants(db, u.id, { dish_query: "hakka", limit: 50 }, ctx()),
+    );
+    expect(exact.every((d) => d.matched_alias === undefined)).toBe(true);
+    // "noodles" is in the name itself: exact tier only, no alias results mixed in.
+    const noodles = names(
+      await searchRestaurants(db, u.id, { dish_query: "noodles", limit: 50 }, ctx()),
+    );
+    expect(noodles.every((d) => d.matched_alias === undefined && /noodles/i.test(d.name))).toBe(
+      true,
+    );
+  });
+
   it("extra_allergens_to_avoid adds restrictions; unknown terms are rejected", async () => {
     const u = await vegUser();
     const r = await searchRestaurants(

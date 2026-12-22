@@ -240,8 +240,10 @@ describe("ordering flow", () => {
         expect(d.veg_type).toBe("veg");
         expect(d.allergens).not.toContain("peanut");
         expect(d.price_rupees).toBeLessThanOrEqual(300);
-        // Server-computed reason: diet, allergen avoided, the price cap it meets.
-        expect(d.why).toMatch(/^Veg · no peanut · mild \(\d\/5\) · ₹\d+, within your ₹300 limit/);
+        // Server-computed reason: diet, allergen avoided, price and the real total.
+        // Never "within your ₹N limit": N is the item filter, not the user's number (₹171 bug).
+        expect(d.why).toMatch(/^Veg · no peanut · mild \(\d\/5\) · ₹\d+ \(about ₹[\d.]+ total\)/);
+        expect(d.why).not.toMatch(/limit/);
       }
     }
 

@@ -15,6 +15,7 @@
  */
 import type { Allergen } from "@/server/domain";
 import { normalizeAllergen } from "@/server/services/profile";
+import { languagePack } from "./language-pack";
 
 /** Hindi/Hinglish allergen words (Latin script). English synonyms come from the profile rules. */
 const HINGLISH_ALLERGENS: Record<string, Allergen> = {
@@ -120,14 +121,16 @@ export function requestAllergens(userTexts: readonly string[]): Allergen[] {
   return [...found].sort();
 }
 
-/** Request words → tool filters, for the system prompt. */
+/** Request words → tool filters, for the system prompt (words from the language pack). */
+const f = languagePack.filters;
+const few = (ws: readonly string[], n = 5) => ws.slice(0, n).join(", ");
 const FILTER_HINTS: readonly [string, string][] = [
-  ["teekha, mirchi, spicy", "spice_min 3"],
-  ["kam teekha, kam mirchi, halka, not spicy", "spice_max 1"],
-  ["sasta, budget mein, cheap", "a lower max_price; prefer the cheapest options"],
-  ["jaldi, fast, quick", "a low max_eta_min (about 30)"],
-  ["shakahari, veg", "only dishes with veg_type veg"],
-  ["anda, egg (as a wish)", "egg dishes are fine (still subject to the profile)"],
+  [few(f.spice_up), "spice_min 3"],
+  [few(f.spice_down), "spice_max 1"],
+  [few(f.price_down), "cheaper: a lower price, cheapest options first"],
+  [few(f.speed), "a low max_eta_min (about 30)"],
+  [few(f.rating), "best rated first"],
+  [few(languagePack.diet_words.veg ?? []), "only veg dishes (never loosens the profile)"],
 ];
 
 const ALLERGEN_HINTS: readonly [string, string][] = [

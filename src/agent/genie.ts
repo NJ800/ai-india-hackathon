@@ -8,7 +8,16 @@ import {
   type UIMessage,
 } from "ai";
 import type { UsualOrder } from "@/server/services/usual";
-import { pickNote, resolvePick } from "./context";
+import {
+  conversationState,
+  pickNote,
+  referenceNote,
+  resolvePick,
+  resolveReference,
+  stateNote,
+} from "./context";
+import { conversationLimits, limitsNote, withConversationLimits } from "./limits";
+import { understand, understandingNote } from "./understand";
 import { checkPlaceOrder } from "./gate";
 import { replyLanguage } from "./language";
 import { systemPrompt, type PromptProfile } from "./prompt";
@@ -102,24 +111,59 @@ export interface GenieTurn {
 }
 
 /** One Genie turn. Shared by the chat route (streamed to the UI) and the eval runner (headless). */
+const textOf = (m: UIMessage) =>
+  m.parts
+    .filter((p): p is { type: "text"; text: string } => p.type === "text")
+    .map((p) => p.text)
+    .join(" ");
+
+/**
+ * Facts resolved in code for this turn, given to the model as short notes:
+ * what the message means (language pack), what "ye" / "do kar do" refer to,
+ * the conversation state, and the user's own limits. Notes inform; the tools,
+ * the gate and the server still enforce.
+ */
+export function turnNotes(turn: Pick<GenieTurn, "messages" | "profile">): string[] {
+  const msgs = turn.messages;
+  const last = msgs.at(-1);
+  const prevAssistant = [...msgs.slice(0, -1)].reverse().find((m) => m.role === "assistant");
+  const notes: (string | null)[] = [];
+  if (last?.role === "user") {
+    notes.push(
+      understandingNote(
+        understand(textOf(last), {
+          previousAssistant: prevAssistant ? textOf(prevAssistant) : undefined,
+          profileDiet: turn.profile.diet,
+        }),
+      ),
+    );
+  }
+  const ref = resolveReference(msgs);
+  const pick = ref ? null : resolvePick(msgs);
+  notes.push(ref ? referenceNote(ref) : pick ? pickNote(pick) : null);
+  notes.push(limitsNote(conversationLimits(msgs)));
+  if (msgs.some((m) => m.role === "assistant")) notes.push(stateNote(conversationState(msgs)));
+  return notes.filter((n): n is string => !!n);
+}
+
 export async function runGenieTurn(turn: GenieTurn) {
   // One-off allergens said in the chat are enforced in code, then the place_order gate.
   // Loop guards wrap everything, so they see the gate's refusals.
+  const userTexts = turn.messages.filter((m) => m.role === "user").map(textOf);
+  const language = replyLanguage(userTexts);
+  // The user's own limits ("200 ke andar") are kept in code for the whole chat.
   const guard = withTurnGuards(
-    withConfirmationGate(withRequestAllergens(turn.tools, turn.messages), turn.messages),
+    withConfirmationGate(
+      withConversationLimits(
+        withRequestAllergens(turn.tools, turn.messages),
+        turn.messages,
+        language,
+      ),
+      turn.messages,
+    ),
   );
   const tools = guard.tools;
-  const language = replyLanguage(
-    turn.messages
-      .filter((m) => m.role === "user")
-      .map((m) =>
-        m.parts
-          .filter((p): p is { type: "text"; text: string } => p.type === "text")
-          .map((p) => p.text)
-          .join(" "),
-      ),
-  );
-  const pick = resolvePick(turn.messages);
+  const notes = turnNotes(turn);
   return streamText({
     model: turn.model,
     instructions: systemPrompt({
@@ -127,7 +171,7 @@ export async function runGenieTurn(turn: GenieTurn) {
       now: turn.now,
       usual: turn.usual,
       language,
-      notes: pick ? [pickNote(pick)] : [],
+      notes,
       paymentsOnline: turn.paymentsOnline ?? false,
     }),
     messages: await convertToModelMessages(turn.messages.slice(-MODEL_HISTORY), {

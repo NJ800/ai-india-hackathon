@@ -99,6 +99,33 @@ Update at the end of every phase: what's done, what's verified (with the command
 - Deployed 2026-12-22 (`twiggy-genie-m3icjayeo`, Ready). First attempt failed: `Can't resolve 'tslib'` from react-remove-scroll. The lockfile is correct; a stale Vercel build cache was missing the link, so we redeployed with `vercel deploy --prod --force` (no cache). If it recurs, deploy with `--force` again.
 - Live checks: `BASE_URL=<prod> playwright test smoke + shop` 4 passed (in R001 hours); `MCP_BASE_URL=<prod> pnpm test:e2e` 26 passed + 1 skip; `/_next/image` serves AVIF. The `vercel logs` query right after returned 0 records (ingestion lag), so the logs are not checked yet.
 
+## Language pack (typo-tolerant understanding, limits in code, alias search)
+
+- Brief: `.claude/project/LANGUAGE_PACK_PROMPT.md`. Inputs: `data/language/genie-language-pack.json`, `genie-utterances.jsonl` (60 lines + 14 from eval texts = 74).
+- New:
+  - `src/lib/language-pack.ts` (strict loader);
+  - `src/agent/understand.ts` (parser + "Understood (from code)" note);
+  - `src/agent/limits.ts` (the user's own price/time caps kept in code; filtered searches; `LIMIT_EXCEEDED` soft gate; named dish over the cap → real total + question);
+  - `src/lib/dish-match.ts` (exact > alias > fuzzy, `matched_alias`);
+  - `src/evals/understood.ts` ("Understood" column, `no_unexplained_rupees` check);
+  - `scripts/replay.ts` + `evals/replays/` (before/after §0 transcripts);
+  - `tests/browser/language-pack.spec.ts`.
+- `why` no longer says "within your ₹N limit"; the `(N − 20) / 1.05` formula is gone from the prompt. `genie.ts` also passes the context reference/state notes (`context.ts`, built for brief 2).
+- Verified:
+
+  | Check | Result |
+  |---|---|
+  | `pnpm lint && pnpm typecheck && pnpm test` | 923 tests |
+  | `pnpm build && pnpm test:e2e` | 32 + 1 skip |
+  | `pnpm test:browser` | 29 + 1 skip |
+  | `/mcp-smoke` on localhost | 41 pass / 0 fail / 5 n/a (incl. dish_query chowmein → Veg Hakka Noodles) |
+  | corpus | 74/74 |
+
+- Live eval, gemini-3.5-flash-lite:
+  - `pnpm eval --n 25`: 24/25, 0 violations, understood 25/25. #5: no biryani exists in Pune; after "pick for me" the model substituted 1 Kadai Paneer for 10 biryanis.
+  - `--hinglish`: 3/7 run, 0 violations, understood 7/7. #103 and #104 failed `confirmation_language`, because the scripted user's neutral answer is English and Genie mirrored it. #106 and #107 hit 429; #108 was not run.
+- Next: brief 2 (natural conversation). Possibly a Hinglish neutral answer for Hinglish eval intents; carry the stated quantity across turns.
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.

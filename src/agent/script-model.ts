@@ -74,11 +74,21 @@ function naturalReply(prompt: Prompt, toolName: string, output: unknown): string
   }
   const hinglish = /Reply fully in Hinglish/.test(systemText(prompt));
   if (toolName === "search_restaurants") {
+    // Over the user's own cap: ask exactly what code says to ask.
+    const over = (data as { over_user_limit?: { note?: string } }).over_user_limit;
+    const ask = over?.note && /"(.+)"$/.exec(over.note)?.[1];
+    if (ask) return ask;
     const lines = ((data as SearchOut).restaurants ?? [])
       .flatMap((r) => (r.matching_dishes ?? []).slice(0, 1).map((d) => ({ r: r.name, d })))
       .slice(0, 5)
       .map((x, i) => `${i + 1}. ${x.r} – ${x.d.name} | ₹${x.d.price_rupees}`);
     if (lines.length === 0) return null;
+    const cap = /under ₹(\d+) total/.exec(systemText(prompt))?.[1];
+    if (cap && !/teekha|spicy/i.test(lastUserText(prompt))) {
+      return `${hinglish ? `Aapke ₹${cap} ke andar:` : `Under your ₹${cap}:`}\n\n${lines.slice(0, 2).join("\n")}\n\n${
+        hinglish ? "Pehla wala ya doosra?" : "The first or the second?"
+      }`;
+    }
     return `${hinglish ? "Teekhe options:" : "Spicy options:"}\n\n${lines.join("\n")}\n\n${
       hinglish ? "In mein se kaunsa add karoon?" : "Which one should I add?"
     }`;
@@ -141,10 +151,20 @@ function systemText(prompt: Prompt): string {
 
 /** Commands derived from natural language, for the Hinglish regression path. */
 function naturalCommands(prompt: Prompt, text: string): string[] | null {
-  const picked = /dish_id (\S+)\)/.exec(systemText(prompt))?.[1];
+  const picked = /picked option \d+ from your last list: .*?\(dish_id (\S+)\)/.exec(
+    systemText(prompt),
+  )?.[1];
   if (picked) return [`add ${picked}`, "preview"];
   if (/only \d+ options\. Don't guess/.test(systemText(prompt))) return ["ask-which"];
+  // Limits and understanding come from code notes (limits.ts, understand.ts).
+  const sys = systemText(prompt);
+  if (/a bare yes to your either\/or question/.test(sys)) return ["ask-either"];
   if (/teekha|spicy/i.test(text)) return ["spicy"];
+  if (/User's own limits/.test(sys)) {
+    const dish = /Understood \(from code\): [^\n]*?dish ([^·.\n]+?)\s*(?:·|\.)/.exec(sys)?.[1];
+    if (dish) return [`search ${dish.toLowerCase()}`];
+    if (/Understood \(from code\): browse/.test(sys)) return ["browse"];
+  }
   if (parsePaymentChoice(text)) return ["confirm"];
   return null;
 }
@@ -172,6 +192,10 @@ function decide(prompt: Prompt, text: string): Call | string {
   if (c === "spicy") {
     return { toolName: "search_restaurants", input: { spice_min: 3, open_now: true, limit: 5 } };
   }
+  if (c === "browse") {
+    return { toolName: "search_restaurants", input: { open_now: true, limit: 5 } };
+  }
+  if (c === "ask-either") return "Kaunsa wala? Pehla ya doosra, number bata do.";
   if (c === "ask-which") return "Kaunsa option? Sirf utne hi options the.";
   if (c === "confirm") {
     const id = latestConfirmationId(prompt);

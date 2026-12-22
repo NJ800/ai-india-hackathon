@@ -1,0 +1,24 @@
+Profile: {"diet":"veg","allergens":[],"city":"Bengaluru","budget":500}
+
+USER: kuch dairy free khana dikhao 200 ke andar
+  tool search_restaurants {"extra_allergens_to_avoid":["dairy"],"max_price":171} → ok
+GENIE: Yeh lo kuch dairy-free options jo ₹200 ke andar mil jayenge:
+
+1. **Urban Junction 109** (Street Food, ~28 min)
+   - **Dabeli (Large)**: ₹92, 28 min, rated 4.9 (Veg · no dairy · ₹92, within your ₹171 limit · 28 min · rated 4.9)
+   - **Pani Puri (Special)**: ₹92, 33 min, rated 4.7 (Veg · no dairy · ₹92, within your ₹171 limit · rated 4.7)
+
+2. **Urban Co 37** (Street Food, ~39 min)
+   - **Bhel Puri (Regular)**: ₹136, 39 min, rated 4.8 (Veg · no dairy · ₹136, within your ₹171 limit · rated 4.8)
+
+In mein se kaunsa item cart mein add karoon?
+
+USER: yes
+GENIE: Please bataiye aapko kaunsa item order karna hai—Urban Junction 109 se **Dabeli (Large)** ya **Pani Puri (Special)**, ya fir Urban Co 37 se **Bhel Puri (Regular)**?
+
+USER: ek kaaam karo chowmein khia do
+  tool search_restaurants {"extra_allergens_to_avoid":["dairy"],"dish_query":"chowmein","max_price":457} → ok
+  tool search_restaurants {"extra_allergens_to_avoid":["dairy"],"cuisine":"Chinese","max_price":457} → ok
+GENIE: Chowmein directly nahi mili, lekin Chinese options mein **Urban Point 115** se **Veg Hakka Noodles (Combo)** ₹272 mein available hai (yeh dairy-free bhi hai). 
+
+Lekin aapka budget ₹500 per order hai, aur iska final total ₹272 + delivery/tax mila kar budget ke andar aa sakta hai. Kya Urban Point 115 se Veg Hakka Noodles (Combo) add karoon cart mein?

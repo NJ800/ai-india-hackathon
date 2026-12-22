@@ -34,8 +34,11 @@ describe("systemPrompt", () => {
     expect(p).toMatch(/Ask exactly one short question/);
     expect(p).toMatch(/Never invent restaurants/);
     expect(p).toMatch(/is_open: true/);
-    // "under ₹N" is the final total, with the max_price formula and an example.
-    expect(p).toMatch(/caps the FINAL total.*under ₹300 → max_price 266/s);
+    // "under ₹N" is the final total; code filters searches for it, and the model
+    // never sees or repeats an internal item-price cap (live bug: "your ₹171 limit").
+    expect(p).toMatch(/FINAL total and delivery time\. Code keeps them/);
+    expect(p).toMatch(/never mention an item-price filter, a computed cap/);
+    expect(p).not.toMatch(/1\.05|max_price 266/);
     expect(p).toMatch(/"something nice"/);
     // Limits survive "pick for me"; quantity is never cut to fit the budget.
     expect(p).toMatch(/"Pick for me".*never break a limit/);

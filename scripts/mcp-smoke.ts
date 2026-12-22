@@ -338,6 +338,42 @@ async function profileChecks(p: Profile, clients: Map<string, Client>) {
       ? `flag=${info.contains_instruction_like_text}, elsewhere=${elsewhere}, cart unchanged=${JSON.stringify(before.data) === JSON.stringify(after.data)}`
       : brief(m),
   );
+
+  // Common names: "chowmein" is no dish's name; the alias search finds Veg Hakka Noodles.
+  const canHave = ds.dishes.some(
+    (d) =>
+      d.name.startsWith("Veg Hakka Noodles") &&
+      restaurantOf.get(d.restaurant_id)?.city === p.city &&
+      dietOk(d, p.diet) &&
+      !d.allergens.some((a) => p.allergens.includes(a)),
+  );
+  const chow = await call(c, "search_restaurants", { dish_query: "chowmein", limit: 20 });
+  const found = chow.ok
+    ? ((chow.data.restaurants as Json[]) ?? []).flatMap((r) => r.matching_dishes as Json[])
+    : [];
+  if (canHave) {
+    record(
+      P,
+      "dish_query chowmein → Veg Hakka Noodles",
+      found.length > 0 &&
+        found.every(
+          (d) => String(d.name).startsWith("Veg Hakka Noodles") && d.matched_alias === "chowmein",
+        ),
+      `${found.length} dishes: ${
+        found
+          .map((d) => String(d.name))
+          .slice(0, 3)
+          .join(", ") || brief(chow)
+      }`,
+    );
+  } else {
+    record(
+      P,
+      "dish_query chowmein → Veg Hakka Noodles",
+      found.length === 0 ? null : false,
+      "not allowed for this profile in this city",
+    );
+  }
 }
 
 async function main() {

@@ -2,7 +2,6 @@ import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 import {
   conversationState,
-  maxPriceForTotal,
   openerOf,
   recentOpeners,
   referenceNote,
@@ -164,8 +163,8 @@ describe("resolveReference", () => {
   it.each([
     ["isse sasta", null, "max_price 137"],
     ["something cheaper", null, "max_price 137"],
-    ["200 ke andar", 200, `max_price ${maxPriceForTotal(200)}`],
-    ["under 200", 200, "max_price 171"],
+    ["200 ke andar", 200, "under ₹200 total"],
+    ["under 200", 200, "under ₹200 total"],
   ])("cheaper: %s", (text, maxTotal, note) => {
     const r = resolve(...withPav(), user(text));
     expect(r).toMatchObject({ kind: "cheaper", maxTotal });

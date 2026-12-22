@@ -1,0 +1,1078 @@
+{
+  "version": 1,
+  "about": "Words people actually type when ordering food in India (English, Hinglish, common misspellings), mapped to Twiggy's 46 real dish names, 8 cuisines and structured filters. Used for understanding only: server guardrails stay the source of truth. Keys in 'dishes' and 'cuisines' must match data/raw exactly (checked by a test).",
+  "matching_rules": {
+    "normalize": "lowercase; strip punctuation except ₹ and digits; collapse 3+ repeated letters to 1 ('kaaam' -> 'kam' is wrong, so collapse to 2 first and try both 'kaam' and 'kam'); treat 'w'/'v' and 'ph'/'f' as equal; trim fillers",
+    "fuzzy": "Damerau-Levenshtein distance ≤ 1 for words of 4–6 letters, ≤ 2 for 7+ letters, only against vocabulary in this file. Never fuzzy-match words of 3 letters or fewer.",
+    "longest_match_first": "Match multi-word phrases before single words ('chow mein' before 'chow').",
+    "allergen_safety": "For allergen words, a fuzzy match may only ADD a restriction, never remove one.",
+    "number_words": "Hindi number words that are also common verbs ('do' = 2 or 'give') count as a quantity ONLY when next to a quantity marker or directly before a dish alias ('do plate', 'do vada pav'). 'khila do', 'de do', 'kar do' are verbs, never quantities.",
+    "verb_vs_dish": "'dal do' / 'daal do' after a dish name means 'add it' (verb), not Dal Makhani. Treat 'dal'/'daal' as the dish only when it isn't directly followed by 'do'/'de'/'dena'.",
+    "na_word": "'na' is a negation only right next to an allergen or dish word ('doodh na ho', 'mirchi na daalna'); elsewhere ('karo na', 'batao na') it is a filler."
+  },
+  "dishes": {
+    "Aloo Paratha": [
+      "aloo paratha",
+      "alu paratha",
+      "aloo parantha",
+      "aaloo paratha",
+      "aloo prantha",
+      "paratha",
+      "parantha",
+      "prantha",
+      "aloo ka paratha"
+    ],
+    "Bhel Puri": [
+      "bhel puri",
+      "bhelpuri",
+      "bhel",
+      "bhelpoori",
+      "bhel poori",
+      "jhal muri"
+    ],
+    "Butter Chicken": [
+      "butter chicken",
+      "murgh makhani",
+      "murg makhani",
+      "makhani chicken",
+      "butter chiken",
+      "buter chicken"
+    ],
+    "Chettinad Chicken": [
+      "chettinad chicken",
+      "chettinad",
+      "chettinadu chicken",
+      "chicken chettinad"
+    ],
+    "Chicken Kathi Roll": [
+      "chicken kathi roll",
+      "kathi roll",
+      "chicken roll",
+      "kati roll",
+      "chicken frankie",
+      "frankie",
+      "roll"
+    ],
+    "Chilli Paneer": [
+      "chilli paneer",
+      "chili paneer",
+      "chilly paneer",
+      "paneer chilli",
+      "chilli panner"
+    ],
+    "Chocolate Brownie": [
+      "chocolate brownie",
+      "brownie",
+      "browny",
+      "choco brownie"
+    ],
+    "Chole Bhature": [
+      "chole bhature",
+      "chhole bhature",
+      "chole bhatura",
+      "chola bhatura",
+      "chole bature",
+      "bhature"
+    ],
+    "Crab Masala": [
+      "crab masala",
+      "crab",
+      "kekda",
+      "kekda masala",
+      "nandu masala"
+    ],
+    "Dabeli": [
+      "dabeli",
+      "kutchi dabeli",
+      "dabli",
+      "double roti"
+    ],
+    "Dal Makhani": [
+      "dal makhani",
+      "daal makhani",
+      "dal makhni",
+      "makhani dal",
+      "kaali dal",
+      "dal"
+    ],
+    "Egg Biryani": [
+      "egg biryani",
+      "anda biryani",
+      "ande ki biryani",
+      "egg biriyani",
+      "egg briyani"
+    ],
+    "Egg Fried Rice": [
+      "egg fried rice",
+      "anda fried rice",
+      "egg rice"
+    ],
+    "Fish Fry": [
+      "fish fry",
+      "machli fry",
+      "machhi fry",
+      "meen fry",
+      "fish fried",
+      "fry fish"
+    ],
+    "Fruit Custard": [
+      "fruit custard",
+      "custard",
+      "custurd",
+      "fruit custurd"
+    ],
+    "Grilled Chicken Bowl": [
+      "grilled chicken bowl",
+      "chicken bowl",
+      "grill chicken",
+      "grilled chicken"
+    ],
+    "Gulab Jamun": [
+      "gulab jamun",
+      "gulabjamun",
+      "gulab jaamun",
+      "jamun",
+      "gulab jamoon"
+    ],
+    "Hyderabadi Chicken Biryani": [
+      "hyderabadi chicken biryani",
+      "hyderabadi biryani",
+      "chicken biryani",
+      "chicken biriyani",
+      "chicken briyani",
+      "murgh biryani",
+      "dum biryani chicken"
+    ],
+    "Idli Sambar": [
+      "idli sambar",
+      "idli",
+      "idly",
+      "idli sambhar",
+      "idly sambar",
+      "iddli"
+    ],
+    "Jeera Rice": [
+      "jeera rice",
+      "zeera rice",
+      "jira rice",
+      "cumin rice"
+    ],
+    "Kadai Paneer": [
+      "kadai paneer",
+      "kadhai paneer",
+      "karahi paneer",
+      "kadhai panner",
+      "kadai panner"
+    ],
+    "Kung Pao Chicken": [
+      "kung pao chicken",
+      "kung pao",
+      "kungpao chicken",
+      "gong bao chicken"
+    ],
+    "Lemon Rice": [
+      "lemon rice",
+      "nimbu rice",
+      "chitranna",
+      "elumichai sadam"
+    ],
+    "Masala Dosa": [
+      "masala dosa",
+      "masala dosai",
+      "dosa",
+      "dosai",
+      "dhosa",
+      "masala dosha"
+    ],
+    "Medu Vada": [
+      "medu vada",
+      "medu wada",
+      "vada sambar",
+      "uddina vada",
+      "medhu vada"
+    ],
+    "Millet Khichdi": [
+      "millet khichdi",
+      "khichdi",
+      "khichri",
+      "khichadi",
+      "millet khichri",
+      "bajra khichdi"
+    ],
+    "Mutton Biryani": [
+      "mutton biryani",
+      "gosht biryani",
+      "mutton biriyani",
+      "mutton briyani",
+      "lamb biryani"
+    ],
+    "Mysore Masala Dosa": [
+      "mysore masala dosa",
+      "mysore dosa",
+      "mysore masala dosai"
+    ],
+    "Paneer Biryani": [
+      "paneer biryani",
+      "panner biryani",
+      "paneer biriyani"
+    ],
+    "Paneer Butter Masala": [
+      "paneer butter masala",
+      "butter paneer",
+      "paneer makhani",
+      "panner butter masala",
+      "pbm",
+      "पनीर बटर मसाला"
+    ],
+    "Paneer Tikka Salad": [
+      "paneer tikka salad",
+      "paneer salad",
+      "tikka salad"
+    ],
+    "Pani Puri": [
+      "pani puri",
+      "panipuri",
+      "golgappa",
+      "golgappe",
+      "gol gappe",
+      "puchka",
+      "phuchka",
+      "pani poori",
+      "gupchup",
+      "pani ke batashe"
+    ],
+    "Pav Bhaji": [
+      "pav bhaji",
+      "pao bhaji",
+      "paav bhaji",
+      "pav baji",
+      "bhaji pav"
+    ],
+    "Peanut Chikki": [
+      "peanut chikki",
+      "chikki",
+      "moongphali chikki",
+      "singdana chikki",
+      "gajak"
+    ],
+    "Prawn Curry": [
+      "prawn curry",
+      "jhinga curry",
+      "jheenga curry",
+      "prawns curry",
+      "shrimp curry",
+      "prawn"
+    ],
+    "Quinoa Salad": [
+      "quinoa salad",
+      "quinoa",
+      "keenwa salad",
+      "kinwa salad"
+    ],
+    "Rasmalai": [
+      "rasmalai",
+      "ras malai",
+      "rasamalai",
+      "rossomalai"
+    ],
+    "Rava Upma": [
+      "rava upma",
+      "upma",
+      "suji upma",
+      "sooji upma",
+      "rawa upma",
+      "uppittu"
+    ],
+    "Rogan Josh": [
+      "rogan josh",
+      "rogan gosht",
+      "mutton rogan josh",
+      "roganjosh"
+    ],
+    "Schezwan Fried Rice": [
+      "schezwan fried rice",
+      "szechuan fried rice",
+      "shezwan fried rice",
+      "sezwan rice",
+      "schezwan rice",
+      "fried rice"
+    ],
+    "Sprouts Chaat": [
+      "sprouts chaat",
+      "sprout chaat",
+      "moong chaat",
+      "ankurit chaat",
+      "sprouts salad"
+    ],
+    "Vada Pav": [
+      "vada pav",
+      "wada pav",
+      "vadapav",
+      "wadapav",
+      "vada pao",
+      "bombay burger"
+    ],
+    "Veg Dum Biryani": [
+      "veg dum biryani",
+      "veg biryani",
+      "vegetable biryani",
+      "veg biriyani",
+      "veg briyani",
+      "dum biryani",
+      "biryani"
+    ],
+    "Veg Hakka Noodles": [
+      "veg hakka noodles",
+      "hakka noodles",
+      "chowmein",
+      "chow mein",
+      "chowmin",
+      "chaumin",
+      "chomein",
+      "chowmeen",
+      "chaomein",
+      "noodles",
+      "noodle",
+      "hakka",
+      "veg noodles"
+    ],
+    "Veg Manchurian": [
+      "veg manchurian",
+      "manchurian",
+      "manchoorian",
+      "manchuria",
+      "gobi manchurian",
+      "veg manchuri"
+    ],
+    "Veg Thali": [
+      "veg thali",
+      "thali",
+      "thaali",
+      "full meal",
+      "meals",
+      "unlimited meals"
+    ]
+  },
+  "ambiguous_dish_words": {
+    "biryani": "Several biryanis exist. If the user is veg, prefer Veg Dum Biryani / Paneer Biryani; otherwise ask which (veg, chicken, mutton, egg).",
+    "dosa": "Masala Dosa or Mysore Masala Dosa: search both, show both.",
+    "fried rice": "Schezwan Fried Rice or Egg Fried Rice: respect the diet; ask if both are allowed.",
+    "roll": "Only Chicken Kathi Roll exists; for veg users say it's not available and suggest Vada Pav or Dabeli.",
+    "dal": "Dal Makhani is the only dal dish; Veg Thali also has dal.",
+    "paneer": "A wish, not an allergen, unless next to a negation (handled by lexicon.ts). Show paneer dishes: Chilli Paneer, Kadai Paneer, Paneer Butter Masala, Paneer Biryani, Paneer Tikka Salad.",
+    "chicken": "Many chicken dishes: ask which or show top 3 by rating.",
+    "prawn": "Prawn Curry; note it's shellfish."
+  },
+  "dish_variants": {
+    "Large": [
+      "large",
+      "bada",
+      "badi",
+      "bade",
+      "big",
+      "full",
+      "jumbo",
+      "bigger"
+    ],
+    "Regular": [
+      "regular",
+      "normal",
+      "chhota",
+      "chota",
+      "small",
+      "single",
+      "simple"
+    ],
+    "Special": [
+      "special",
+      "spl",
+      "speshal",
+      "spesal"
+    ],
+    "Combo": [
+      "combo",
+      "meal",
+      "with drink",
+      "combo meal",
+      "deal"
+    ],
+    "Coastal": [
+      "coastal",
+      "coastal style",
+      "mangalorean",
+      "malvani"
+    ]
+  },
+  "cuisines": {
+    "South Indian": [
+      "south indian",
+      "south",
+      "dakshin",
+      "udupi",
+      "tiffin",
+      "tiffins",
+      "madrasi",
+      "dosa idli",
+      "sambar wala"
+    ],
+    "Chinese": [
+      "chinese",
+      "indo chinese",
+      "indo-chinese",
+      "chinees",
+      "chainese",
+      "chinese khana",
+      "momos wala"
+    ],
+    "Street Food": [
+      "street food",
+      "chaat",
+      "nukkad",
+      "thela",
+      "tapri",
+      "roadside",
+      "chatpata"
+    ],
+    "Healthy": [
+      "healthy",
+      "diet",
+      "light",
+      "salad",
+      "low calorie",
+      "low oil",
+      "kam tel",
+      "fitness",
+      "protein",
+      "gym"
+    ],
+    "North Indian": [
+      "north indian",
+      "punjabi",
+      "dhaba",
+      "mughlai",
+      "dilli wala",
+      "north"
+    ],
+    "Seafood": [
+      "seafood",
+      "sea food",
+      "fish",
+      "machli",
+      "machhi",
+      "meen",
+      "coastal food",
+      "malvani",
+      "konkani"
+    ],
+    "Biryani": [
+      "biryani",
+      "biriyani",
+      "briyani",
+      "dum",
+      "hyderabadi"
+    ],
+    "Desserts": [
+      "dessert",
+      "desserts",
+      "sweet",
+      "sweets",
+      "meetha",
+      "mithai",
+      "kuch meetha",
+      "sweet dish"
+    ]
+  },
+  "intents": {
+    "order_now": [
+      "khila do",
+      "khilao",
+      "khila de",
+      "khilado",
+      "mangwa do",
+      "mangwao",
+      "mangao",
+      "manga do",
+      "bhej do",
+      "bhejo",
+      "bhijwa do",
+      "de do",
+      "dedo",
+      "laga do",
+      "lagao",
+      "order karo",
+      "order kar do",
+      "order kardo",
+      "le aao",
+      "le ao",
+      "lao",
+      "chahiye",
+      "chaiye",
+      "chahie",
+      "mangana hai",
+      "khana hai",
+      "khaana hai",
+      "khaunga",
+      "khaungi",
+      "i want",
+      "i'll have",
+      "get me",
+      "send me",
+      "order",
+      "add",
+      "daal do",
+      "dal do",
+      "add karo",
+      "add kar do",
+      "cart mein daalo",
+      "चाहिए",
+      "मंगाओ"
+    ],
+    "browse": [
+      "kya hai",
+      "kya kya hai",
+      "dikhao",
+      "dikha do",
+      "options",
+      "option",
+      "menu",
+      "suggest karo",
+      "suggest",
+      "kya milega",
+      "kya khaun",
+      "kya khayein",
+      "kya khana chahiye",
+      "recommend",
+      "batao",
+      "kuch accha",
+      "what's good",
+      "show me",
+      "kahan milega",
+      "kaha milega"
+    ],
+    "view_cart": [
+      "cart dikhao",
+      "cart me kya hai",
+      "cart mein kya hai",
+      "mera cart",
+      "my cart",
+      "kitna hua",
+      "total kitna",
+      "bill kitna"
+    ],
+    "track": [
+      "kahan hai",
+      "kaha hai",
+      "kab aayega",
+      "kab ayega",
+      "kitna time",
+      "kitni der",
+      "status",
+      "track",
+      "order kahan",
+      "where is my order",
+      "how long"
+    ],
+    "cancel_order": [
+      "order cancel",
+      "cancel order",
+      "order cancel karo",
+      "order cancel kar do",
+      "mat bhejo",
+      "order nahi chahiye"
+    ],
+    "clear_cart": [
+      "cart khali karo",
+      "cart clear",
+      "sab hata do",
+      "sab remove",
+      "start over",
+      "shuru se",
+      "naye sire se"
+    ],
+    "remove_item": [
+      "hata do",
+      "hatao",
+      "nikal do",
+      "remove",
+      "nahi chahiye ye",
+      "ye nahi",
+      "isko hatao"
+    ],
+    "swap_item": [
+      "badal do",
+      "badlo",
+      "change karo",
+      "change kar do",
+      "swap",
+      "iski jagah",
+      "instead",
+      "replace"
+    ],
+    "more_options": [
+      "kuch aur",
+      "aur dikhao",
+      "aur options",
+      "dusra dikhao",
+      "something else",
+      "other options",
+      "aur kya hai"
+    ],
+    "repeat_usual": [
+      "usual",
+      "wahi jo pichli baar",
+      "same as last time",
+      "pichli baar wala",
+      "last time wala",
+      "hamesha wala",
+      "roz wala"
+    ]
+  },
+  "ambiguous_intents": {
+    "rehne do": "Could mean 'never mind this item' or 'cancel everything'. Ask which, never cancel an order on it.",
+    "cancel": "Item, cart or placed order? If an order is placed and cancellable, ask before cancelling.",
+    "yes_to_either_or": "A bare yes/haan to an 'A or B?' question is not a choice. Ask which one."
+  },
+  "quantity": {
+    "number_words": {
+      "ek": 1,
+      "ik": 1,
+      "one": 1,
+      "do": 2,
+      "two": 2,
+      "teen": 3,
+      "tin": 3,
+      "three": 3,
+      "char": 4,
+      "chaar": 4,
+      "four": 4,
+      "paanch": 5,
+      "panch": 5,
+      "five": 5,
+      "chhe": 6,
+      "che": 6,
+      "six": 6,
+      "saat": 7,
+      "seven": 7,
+      "aath": 8,
+      "eight": 8,
+      "nau": 9,
+      "nine": 9,
+      "das": 10,
+      "ten": 10
+    },
+    "markers": [
+      "plate",
+      "plates",
+      "piece",
+      "pieces",
+      "pc",
+      "pcs",
+      "portion",
+      "portions",
+      "serving",
+      "servings",
+      "x",
+      "nos",
+      "packet"
+    ],
+    "multipliers": {
+      "double": 2,
+      "do guna": 2,
+      "dugna": 2,
+      "teen guna": 3,
+      "ek aur": "+1",
+      "one more": "+1",
+      "aur ek": "+1",
+      "ek kam": "-1",
+      "one less": "-1"
+    },
+    "people": [
+      "log",
+      "logon",
+      "people",
+      "persons",
+      "jan",
+      "jane",
+      "family",
+      "friends",
+      "dost",
+      "ghar wale"
+    ],
+    "people_rule": "'hum 4 log hain' / 'for 4 people' is a party size, not a dish quantity. Ask or suggest; never multiply silently."
+  },
+  "filters": {
+    "spice_up": [
+      "teekha",
+      "tikha",
+      "teekhaa",
+      "spicy",
+      "mirchi",
+      "mirchi wala",
+      "masaledar",
+      "masala wala",
+      "chatpata",
+      "jhaal",
+      "hot",
+      "extra spicy",
+      "zyada teekha",
+      "aur teekha",
+      "tez"
+    ],
+    "spice_down": [
+      "kam teekha",
+      "kam tikha",
+      "halka teekha",
+      "mild",
+      "less spicy",
+      "not spicy",
+      "bina mirchi",
+      "teekha nahi",
+      "no spice",
+      "plain",
+      "simple",
+      "bacchon ke liye",
+      "kids"
+    ],
+    "price_down": [
+      "sasta",
+      "saste",
+      "sasti",
+      "cheap",
+      "cheaper",
+      "isse sasta",
+      "kam paise",
+      "kam budget",
+      "budget mein",
+      "affordable",
+      "pocket friendly"
+    ],
+    "price_cap_patterns": [
+      "₹N tak",
+      "N tak",
+      "N ke andar",
+      "N ke neeche",
+      "N se kam",
+      "under N",
+      "below N",
+      "within N",
+      "max N",
+      "N rupaye tak",
+      "N rs tak"
+    ],
+    "price_cap_rule": "A cap the user states is their FINAL total limit and lasts for the conversation. Keep it in code state, not only in the prompt.",
+    "speed": [
+      "jaldi",
+      "jaldi se",
+      "fast",
+      "quick",
+      "abhi",
+      "turant",
+      "fatafat",
+      "asap",
+      "jaldi chahiye",
+      "urgent"
+    ],
+    "eta_patterns": [
+      "N min mein",
+      "N minute mein",
+      "N mins",
+      "within N minutes",
+      "aadhe ghante mein (30)",
+      "ek ghante mein (60)",
+      "pandrah minute (15)",
+      "bees minute (20)",
+      "tees minute (30)",
+      "chaalis minute (40)",
+      "pachaas minute (50)",
+      "in N minutes",
+      "in N mins"
+    ],
+    "rating": [
+      "best",
+      "sabse accha",
+      "top rated",
+      "accha wala",
+      "famous",
+      "popular",
+      "highly rated"
+    ],
+    "open_now": [
+      "abhi khula",
+      "open now",
+      "khula hai",
+      "abhi milega"
+    ]
+  },
+  "moods": {
+    "light": {
+      "words": [
+        "kuch halka",
+        "halka",
+        "light",
+        "light khana",
+        "pet halka",
+        "diet wala"
+      ],
+      "suggest": [
+        "Idli Sambar",
+        "Millet Khichdi",
+        "Quinoa Salad",
+        "Sprouts Chaat",
+        "Rava Upma",
+        "Lemon Rice",
+        "Paneer Tikka Salad"
+      ]
+    },
+    "heavy": {
+      "words": [
+        "heavy",
+        "pet bhar ke",
+        "bhar pet",
+        "full meal",
+        "bahut bhook",
+        "zor ki bhook",
+        "bhook lagi hai"
+      ],
+      "suggest": [
+        "Veg Thali",
+        "Veg Dum Biryani",
+        "Chole Bhature",
+        "Pav Bhaji",
+        "Hyderabadi Chicken Biryani",
+        "Mutton Biryani"
+      ]
+    },
+    "comfort": {
+      "words": [
+        "ghar jaisa",
+        "ghar ka khana",
+        "comfort food",
+        "sukoon",
+        "simple khana",
+        "maa ke haath jaisa"
+      ],
+      "suggest": [
+        "Dal Makhani",
+        "Jeera Rice",
+        "Millet Khichdi",
+        "Veg Thali",
+        "Lemon Rice",
+        "Aloo Paratha"
+      ]
+    },
+    "sweet": {
+      "words": [
+        "kuch meetha",
+        "meetha",
+        "sweet",
+        "dessert",
+        "mithai",
+        "sugar craving"
+      ],
+      "suggest": [
+        "Gulab Jamun",
+        "Rasmalai",
+        "Chocolate Brownie",
+        "Fruit Custard",
+        "Peanut Chikki"
+      ]
+    },
+    "snack": {
+      "words": [
+        "snacks",
+        "nashta",
+        "chai ke saath",
+        "evening snack",
+        "munchies",
+        "kuch chatpata",
+        "tapri wala"
+      ],
+      "suggest": [
+        "Vada Pav",
+        "Dabeli",
+        "Pani Puri",
+        "Bhel Puri",
+        "Medu Vada",
+        "Sprouts Chaat",
+        "Veg Manchurian"
+      ]
+    },
+    "breakfast": {
+      "words": [
+        "breakfast",
+        "nashta",
+        "subah ka nashta",
+        "morning",
+        "tiffin"
+      ],
+      "suggest": [
+        "Aloo Paratha",
+        "Idli Sambar",
+        "Masala Dosa",
+        "Medu Vada",
+        "Rava Upma"
+      ]
+    },
+    "chinese_craving": {
+      "words": [
+        "chinese",
+        "indo chinese",
+        "chinese khana"
+      ],
+      "suggest": [
+        "Veg Hakka Noodles",
+        "Veg Manchurian",
+        "Chilli Paneer",
+        "Schezwan Fried Rice",
+        "Egg Fried Rice",
+        "Kung Pao Chicken"
+      ]
+    },
+    "rainy": {
+      "words": [
+        "baarish",
+        "barish",
+        "rainy",
+        "rain"
+      ],
+      "suggest": [
+        "Pav Bhaji",
+        "Medu Vada",
+        "Vada Pav",
+        "Masala Dosa"
+      ]
+    },
+    "late_night": {
+      "words": [
+        "late night",
+        "raat ko",
+        "midnight",
+        "aadhi raat"
+      ],
+      "suggest": [
+        "Veg Dum Biryani",
+        "Hyderabadi Chicken Biryani",
+        "Veg Hakka Noodles",
+        "Pav Bhaji"
+      ]
+    }
+  },
+  "diet_words": {
+    "veg": [
+      "veg",
+      "vegetarian",
+      "shakahari",
+      "pure veg",
+      "no meat",
+      "non veg nahi",
+      "nonveg nahi"
+    ],
+    "jain": [
+      "jain",
+      "jain food",
+      "bina pyaaz lahsun",
+      "bina pyaz lehsun",
+      "no onion garlic",
+      "no onion no garlic",
+      "without onion garlic"
+    ],
+    "eggetarian": [
+      "eggetarian",
+      "egg chalega",
+      "anda chalega",
+      "egg ok"
+    ],
+    "nonveg": [
+      "non veg",
+      "nonveg",
+      "non-veg",
+      "chicken",
+      "mutton",
+      "fish",
+      "machli",
+      "gosht",
+      "murgh",
+      "anda"
+    ]
+  },
+  "diet_rule": "Diet words in a request can only make results stricter than the profile ('veg' for a nonveg user). They can never loosen a veg/jain/eggetarian profile; 'chicken' from a veg user → say it's not in their diet and offer veg options.",
+  "negations": [
+    "nahi",
+    "nahin",
+    "nai",
+    "nhi",
+    "na",
+    "mat",
+    "no",
+    "not",
+    "dont",
+    "don't",
+    "bina",
+    "without",
+    "avoid",
+    "except",
+    "chhod ke",
+    "ke alawa"
+  ],
+  "fillers": [
+    "yaar",
+    "yar",
+    "bhai",
+    "bro",
+    "boss",
+    "dost",
+    "na",
+    "re",
+    "please",
+    "pls",
+    "plz",
+    "ji",
+    "jee",
+    "ek kaam karo",
+    "suno",
+    "acha",
+    "achha",
+    "accha",
+    "theek",
+    "hmm",
+    "umm",
+    "ok so",
+    "basically",
+    "matlab",
+    "waise",
+    "zara",
+    "jara",
+    "thoda"
+  ],
+  "reply_language_markers": {
+    "hinglish": [
+      "hai",
+      "hain",
+      "kya",
+      "karo",
+      "kar",
+      "do",
+      "nahi",
+      "mujhe",
+      "mera",
+      "chahiye",
+      "kuch",
+      "aur",
+      "wala",
+      "wali",
+      "se",
+      "mein",
+      "ke",
+      "ki",
+      "ka",
+      "bhi",
+      "abhi",
+      "yaar",
+      "bhai",
+      "haan",
+      "thoda",
+      "accha"
+    ],
+    "note": "Decide language from the whole message, not one word: 'do' alone is not Hinglish."
+  }
+}

@@ -45,9 +45,7 @@ describe("dishWhy", () => {
       { spice_min: 3, max_price: 266, max_eta_min: 30 },
       28,
     );
-    expect(w).toBe(
-      "Veg · no peanut · spicy (4/5) · ₹180, within your ₹266 limit · 28 min, within 30",
-    );
+    expect(w).toBe("Veg · no peanut · spicy (4/5) · ₹180 (about ₹209 total) · 28 min, within 30");
     expect(dishWhy(dish({ spiceLevel: 0 }), veg, { spice_max: 1 }, 40)).toMatch(/mild \(0\/5\)/);
   });
 

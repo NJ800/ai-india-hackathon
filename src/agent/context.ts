@@ -1,5 +1,6 @@
 import type { UIMessage } from "ai";
 import { isAffirmative } from "./affirm";
+import { languagePack } from "./language-pack";
 import { parsePaymentChoice } from "./payment-choice";
 
 /**
@@ -483,31 +484,8 @@ export function stateNote(s: ConversationState): string | null {
 
 // ----- reference resolution -------------------------------------------------
 
-const QTY: Record<string, number> = {
-  ek: 1,
-  do: 2,
-  teen: 3,
-  char: 4,
-  chaar: 4,
-  paanch: 5,
-  panch: 5,
-  chhe: 6,
-  che: 6,
-  saat: 7,
-  aath: 8,
-  nau: 9,
-  das: 10,
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-};
+/** Number words ("do", "teen", "five") come from the language pack. */
+const QTY: Readonly<Record<string, number>> = languagePack.quantity.number_words;
 const num = (w: string | undefined): number | null =>
   w === undefined ? null : /^\d{1,2}$/.test(w) ? Number(w) : (QTY[w] ?? null);
 
@@ -742,7 +720,7 @@ export function referenceNote(r: Reference): string {
     case "cheaper": {
       const cap =
         r.maxTotal !== null
-          ? `final total ≤ ₹${r.maxTotal} → max_price ${maxPriceForTotal(r.maxTotal)}`
+          ? `under ₹${r.maxTotal} total (code applies the price filter; say "under your ₹${r.maxTotal}")`
           : r.dish?.price
             ? `max_price ${r.dish.price - 1} (cheaper than ${r.dish.name} at ₹${r.dish.price})`
             : "a lower max_price than before";

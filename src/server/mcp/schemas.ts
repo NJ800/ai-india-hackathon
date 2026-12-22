@@ -154,7 +154,16 @@ export const searchOutput = z.object({
       eta_min: z.number().describe("Fastest matching dish's delivery estimate"),
       matching_dish_count: z.number(),
       matching_dishes: z
-        .array(z.object({ ...dish, why }))
+        .array(
+          z.object({
+            ...dish,
+            why,
+            matched_alias: z
+              .string()
+              .optional()
+              .describe('Set when the dish was found by a common name or a typo (e.g. "chowmein")'),
+          }),
+        )
         .describe("Up to 3 allowed dishes matching every filter"),
     }),
   ),

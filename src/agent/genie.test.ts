@@ -108,7 +108,7 @@ function conversation(cookie: string) {
   };
 }
 
-type ToolPart = { type: string; toolName: string; state: string; output?: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+type ToolPart = { type: string; toolName: string; state: string; input?: unknown; output?: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 const toolParts = (m: UIMessage) =>
   m.parts.filter((p) => p.type === "dynamic-tool") as unknown as ToolPart[];
 const toolOutput = (m: UIMessage, name: string) => {
@@ -355,6 +355,34 @@ const replyText = (m: UIMessage) =>
     .filter((p) => p.type === "text")
     .map((p) => (p as { text: string }).text)
     .join(" ");
+
+describe("language pack: the §0 conversation (live bug regression)", () => {
+  it("no internal ₹171, a bare yes is not a choice, a named dish over the cap is asked about", async () => {
+    const { cookie, id } = await signup({ diet: "veg", budget: 500 });
+    const chat = conversation(cookie);
+    const list = await chat.say("kuch dairy free khana dikhao 200 ke andar");
+    const listText = replyText(list);
+    expect(listText).toMatch(/^Aapke ₹200 ke andar:/);
+    expect(listText).toMatch(/Pehla wala ya doosra\?$/);
+    expect(listText).not.toMatch(/171/);
+    // Code filtered the search for the user's own ₹200 (item price ≤ ₹171).
+    const searched = toolParts(list).find((p) => p.toolName === "search_restaurants")!;
+    expect(searched.input).toMatchObject({ open_now: true });
+
+    const which = await chat.say("yes");
+    expect(replyText(which)).toMatch(/^Kaunsa wala\?/);
+    expect(toolParts(which)).toHaveLength(0);
+
+    const chow = await chat.say("ek kaaam karo chowmein khia do");
+    const ask = replyText(chow);
+    expect(ask).toMatch(
+      /^Veg Hakka Noodles \(dairy-free ✓\) ₹\d+(\.\d{2})? ka padega, aapne ₹200 bola tha\. Chalega, ya ₹200 ke andar kuch aur dikhaun\?$/,
+    );
+    expect(Number(/₹([\d.]+) ka padega/.exec(ask)![1])).toBeGreaterThan(200);
+    expect(toolParts(chow).map((p) => p.toolName)).toEqual(["search_restaurants"]);
+    expect(await orderCount(id)).toBe(0);
+  });
+});
 
 describe("Hinglish payment confirmation and loop guards (live bug regression)", () => {
   it("teekha → numbered list → pick by number → Hinglish summary → 'cod karna' places it as COD", async () => {

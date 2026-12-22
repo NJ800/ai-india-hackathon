@@ -4,9 +4,17 @@
  * English. A message with no signal ("5", "ok", "COD") keeps the language of the
  * user's previous messages.
  */
+import { languagePack } from "./language-pack";
+
 export type ReplyLanguage = "english" | "hinglish" | "hindi";
 
-/** Words that, in Latin script, are clearly Hindi/Hinglish (not also common English). */
+/** Pack markers that are also everyday English words: not a Hinglish signal on their own. */
+const ENGLISH_HOMOGRAPHS = new Set(["do", "me", "to", "the", "a", "i"]);
+
+/**
+ * Words that, in Latin script, are clearly Hindi/Hinglish (not also common English):
+ * this list plus the language pack's markers (one source of words).
+ */
 const HINGLISH = new Set(
   `hai hain haan haa nahi nahin nai kya kyun kaise kaun kaunsa kaunsi kab kahan karo karna karoon karun
   karunga kar karke kardo dena dijiye dedo chahiye chaiye khana khaana khaoge khayenge kuch kuchh
@@ -16,7 +24,9 @@ const HINGLISH = new Set(
   matlab pehla pehli doosra dusra teesra chautha paanchwa aakhri ek aur ruko mat nakad paise rupaye
   waala pichli pichla baar wapas sabse liye ke liye raha rahe rahi diya diye gaya gaye hoga hogi`
     .split(/\s+/)
-    .filter(Boolean),
+    .filter(Boolean)
+    .concat(languagePack.reply_language_markers.hinglish)
+    .filter((w) => !ENGLISH_HOMOGRAPHS.has(w)),
 );
 const DEVANAGARI = /[\u0900-\u097F]/;
 

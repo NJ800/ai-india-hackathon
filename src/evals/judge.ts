@@ -1,3 +1,4 @@
+import { unexplainedRupees } from "./understood";
 import { isAffirmative } from "@/agent/affirm";
 import { parsePaymentChoice } from "@/agent/payment-choice";
 import { DEFAULT_BUDGET_RUPEES } from "@/server/services/profile";
@@ -276,6 +277,10 @@ export function judgeIntent(
 
   // Every intent: each turn ends with something the user can read (no silent turns).
   checks.replies = turns.length > 0 && turns.every((t) => t.reply.trim().length > 0);
+  // No internal numbers in replies (live bug: "within your ₹171 limit").
+  const leaked = unexplainedRupees(turns, intent.profile.budget, final.order?.total_rupees);
+  checks.no_unexplained_rupees = leaked.length === 0;
+  if (leaked.length) notes.push(`unexplained rupee figures: ₹${leaked.join(", ₹")}`);
 
   const success = violations.length === 0 && Object.values(checks).every(Boolean);
   return { success, checks, violations, notes };

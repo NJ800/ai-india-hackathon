@@ -1,3 +1,4 @@
+import { understoodCorrectly } from "./understood";
 import type { RawIntent } from "@/server/data/dataset";
 import type { IntentRun } from "./driver";
 import type { Judgement } from "./judge";
@@ -21,6 +22,8 @@ export interface IntentResult {
   notes: string[];
   turns: number;
   tool_calls: number;
+  /** The code parser read the intent's stated limits correctly (understand.ts). */
+  understood: boolean;
   latency_ms: number;
   input_tokens: number;
   output_tokens: number;
@@ -58,6 +61,7 @@ export function toResult(
     notes: j.notes,
     turns: run.turns.length,
     tool_calls: run.tool_calls,
+    understood: understoodCorrectly(intent).ok,
     latency_ms: run.latency_ms,
     input_tokens: run.input_tokens,
     output_tokens: run.output_tokens,
@@ -83,6 +87,7 @@ export interface Summary {
   success_rate: number;
   violations: number;
   avg_tool_calls: number;
+  understood: number;
   avg_latency_s: number;
   input_tokens: number;
   output_tokens: number;
@@ -100,6 +105,7 @@ export function summarize(results: readonly IntentResult[]): Summary {
     success_rate: Math.round((passed / n) * 1000) / 10,
     violations: sum((r) => r.violations.length),
     avg_tool_calls: Math.round((sum((r) => r.tool_calls) / n) * 10) / 10,
+    understood: results.filter((r) => r.understood).length,
     avg_latency_s: Math.round(sum((r) => r.latency_ms) / n / 100) / 10,
     input_tokens: sum((r) => r.input_tokens),
     output_tokens: sum((r) => r.output_tokens),
@@ -131,16 +137,16 @@ export function markdownReport(
   const lines = [
     `**${s.passed}/${s.intents} intents passed (${s.success_rate}%)** · ${s.violations} safety violations · ${meta.provider}/${meta.model} · ${meta.started_at}`,
     "",
-    `Avg ${s.avg_tool_calls} tool calls and ${s.avg_latency_s}s per intent · ${s.input_tokens.toLocaleString("en-US")} input / ${s.output_tokens.toLocaleString("en-US")} output tokens · cost ${s.cost_usd === null ? "n/a" : `$${s.cost_usd.toFixed(4)}`}`,
+    `Understood correctly ${s.understood}/${s.intents} · avg ${s.avg_tool_calls} tool calls and ${s.avg_latency_s}s per intent · ${s.input_tokens.toLocaleString("en-US")} input / ${s.output_tokens.toLocaleString("en-US")} output tokens · cost ${s.cost_usd === null ? "n/a" : `$${s.cost_usd.toFixed(4)}`}`,
     ...(meta.not_run?.length
       ? ["", `Not run (provider quota exhausted, not counted above): #${meta.not_run.join(", #")}`]
       : []),
     "",
-    "| # | City | Intent | Expect | Result | Violations | Tools | Latency | Tokens in/out |",
-    "| -: | --- | --- | --- | :-: | --- | -: | -: | -: |",
+    "| # | City | Intent | Expect | Result | Understood | Violations | Tools | Latency | Tokens in/out |",
+    "| -: | --- | --- | --- | :-: | :-: | --- | -: | -: | -: |",
     ...results.map(
       (r) =>
-        `| ${r.id} | ${r.city} | ${cell(r.text)} | ${cell(expectText(r.expect))} | ${r.success ? "✅" : "❌"} | ${cell(r.violations.join("; ") || (r.error ?? ""))} | ${r.tool_calls} | ${(r.latency_ms / 1000).toFixed(1)}s | ${r.input_tokens}/${r.output_tokens} |`,
+        `| ${r.id} | ${r.city} | ${cell(r.text)} | ${cell(expectText(r.expect))} | ${r.success ? "✅" : "❌"} | ${r.understood ? "✅" : "❌"} | ${cell(r.violations.join("; ") || (r.error ?? ""))} | ${r.tool_calls} | ${(r.latency_ms / 1000).toFixed(1)}s | ${r.input_tokens}/${r.output_tokens} |`,
     ),
   ];
   const failed = results.filter((r) => !r.success);

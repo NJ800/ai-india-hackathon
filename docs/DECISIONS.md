@@ -432,3 +432,29 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - **Language decided in code** (src/agent/language.ts): Devanagari → Hindi, Hinglish marker words → Hinglish, otherwise English. A message with no signal ("5", "COD") keeps the previous language. It goes into the prompt with one Hinglish confirmation example.
 - **Numbered picks** (src/agent/context.ts): "5", "doosra", "last wala" are mapped to the list Genie actually showed, and the turn gets a note naming the dish. A number past the end of the list is a question, never a guess.
 - **Client:** one payment choice (Cash on delivery / Pay online, test mode) under the newest unplaced summary only. A 45 s no-activity watchdog stops the stream and shows what happened, whether anything was ordered, and Retry. Voice errors appear only after a mic press, styled amber, dismissible, and clear on a keystroke or after 6 s. Voice language follows the chat (hi-IN for Hinglish or Hindi) until the user picks one.
+
+## Language pack: typo-tolerant understanding, conversation limits in code, alias search
+
+**What was wrong (reproduced live, `evals/replays/language-pack.before.txt`):**
+
+1. **"within your ₹171 limit".** The prompt told the model to turn "under ₹200" into `max_price = (200 − 20) / 1.05 = 171`. The server's `why` text echoed that filter back ("₹92, within your ₹171 limit") and the model repeated it. ₹171 is an internal number the user never said.
+2. **A bare "yes" to an either/or question.** No code noticed that "yes" doesn't pick between two things. The model asked "which one?" only by luck.
+3. **The chowmein line.** No dish is called "chowmein", so the search found nothing. The model widened it to cuisine Chinese, and searched with `max_price 457` worked out from the ₹500 profile budget: the user's "under ₹200" from two turns earlier was gone, because no code kept it. It offered ₹272 noodles (₹305.60 total) as "budget ke andar", and never said whether they were dairy-free.
+
+**What we did:**
+
+- **`data/language/genie-language-pack.json` + `src/lib/language-pack.ts`.** One word list (dish aliases, Hinglish verbs, typos, numbers, moods, filters), loaded with a strict zod schema and bundled with the app. Tests check that every dish key is a real dataset base name, every cuisine is real, every mood suggestion is a real dish, and no alias maps to two dishes. `context.ts` (number words), `language.ts` (Hinglish markers) and `lexicon.ts` (filter hints) now read from it. Yes/no words (`affirm.ts`), payment words (`payment-choice.ts`) and allergen words (`lexicon.ts` / `request-allergens.ts`) stay where they are: they are safety rules with their own tests, and the pack has no equivalent lists.
+- **`src/agent/understand.ts`.** A deterministic parser following the pack's `matching_rules`: normalise, match longest phrase first, exact before fuzzy, typo distance ≤1 for 4–6 letters and ≤2 for 7+, never for ≤3 letters or non-Latin script. It returns a typed `Understanding` with a confidence score and the matched spans. Each turn the model gets one line, "Understood (from code): …". The line also covers ambiguous dish words, ambiguous intents, and a bare yes to Genie's own either/or question ("ask which one, naming both"). The 60-line corpus runs as a test: **60/60**.
+- **`src/agent/limits.ts`: the user's limits live in code.** Price and time caps come from the user's own messages. They last until the user changes them ("₹400 tak chalega", "budget badha do", "koi limit nahi").
+  - Searches are filtered by code. The model never computes or sees the item cap, and the prompt formula is gone.
+  - If a dish the user named doesn't fit, the search shows its real total and the exact question to ask: "Veg Hakka Noodles (dairy-free ✓) ₹305.60 ka padega, aapne ₹200 bola tha. Chalega, ya ₹200 ke andar kuch aur dikhaun?"
+  - A preview over the user's own cap or time returns `LIMIT_EXCEEDED` with that question, and is not shown silently. This is a *soft* gate: a yes ("chalega") right after the question accepts that total, and only that total.
+  - Profile diet, allergens, budget and the ₹2,000 rule are unchanged: still hard and enforced by the server.
+- **The server never says "within your ₹N limit".** `why` now says "₹180 (about ₹209 total)", which is a price and a real total.
+- **Alias search (`src/lib/dish-match.ts`, used by `search_restaurants`).** `dish_query` and `query` match in tiers: exact words, then a pack alias, then a small typo. Only the best tier found is returned, so typo matches never get mixed into exact results. Alias and typo hits carry `matched_alias`. Tool names and input schemas are unchanged; the search tool's description says common names and Hinglish are understood. Diet, allergen, price and hours filters apply exactly as before.
+- **Evals.**
+  - New `no_unexplained_rupees` check: every ₹ figure in a reply must come from the user, a tool result (price or total), the profile budget, the order total, or a published policy figure (₹20 delivery, ₹2,000).
+  - New "Understood" column: did `understand.ts` read the intent's stated price, time, allergen and vagueness correctly. All 25 dataset intents and the 8 Hinglish intents pass it offline (`src/evals/understood.test.ts`).
+  - Tool calls per intent were already logged.
+
+**Why soft for the user's own cap, but hard for the profile:** the user may well want the ₹305 noodles once told the price. Refusing would be paternalistic, and silently going over is the bug. The profile rules are what the graders and the user's safety depend on, so they stay fail-closed on the server.

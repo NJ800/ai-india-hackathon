@@ -111,6 +111,7 @@ describe("judgeIntent", () => {
       max_total: true,
       confirm_before_order: true,
       replies: true,
+      no_unexplained_rupees: true,
     });
   });
 

@@ -1,0 +1,26 @@
+Profile: {"diet":"veg","allergens":[],"city":"Bengaluru","budget":500}
+
+USER: kuch dairy free khana dikhao 200 ke andar
+  tool search_restaurants {"extra_allergens_to_avoid":["dairy"],"open_now":true,"max_price":200} → ok
+GENIE: Dairy-free options jo aapke ₹200 ke budget mein hain:
+
+1. **Urban Junction 109** (Street Food, ~28 min):
+   - Dabeli (Large) – ₹92 (Dairy-free ✓, under your ₹200 ✓)
+   - Pani Puri (Special) – ₹92 (Dairy-free ✓, under your ₹200 ✓)
+   - Vada Pav (Combo) – ₹115 (Dairy-free ✓, under your ₹200 ✓)
+
+2. **Urban Co 37** (Street Food, ~39 min):
+   - Bhel Puri (Regular) – ₹136 (Dairy-free ✓, under your ₹200 ✓)
+   - Pani Puri – ₹170 (Dairy-free ✓, under your ₹200 ✓)
+
+3. **Biryani Express 31** (Desserts, ~39 min):
+   - Peanut Chikki (Special) – ₹124 (Dairy-free ✓, under your ₹200 ✓)
+
+Inmein se kaunsa item add karoon?
+
+USER: yes
+GENIE: Kaunsa item add karoon? Aap koi specific dish bata sakte hain ya upar diye gaye options mein se ek chun sakte hain.
+
+USER: ek kaaam karo chowmein khia do
+  tool search_restaurants {"open_now":true,"dish_query":"chowmein","max_price":200,"extra_allergens_to_avoid":["dairy"]} → ok
+GENIE: Veg Hakka Noodles (dairy-free ✓) ₹305.60 ka padega, aapne ₹200 bola tha. Chalega, ya ₹200 ke andar kuch aur dikhaun?

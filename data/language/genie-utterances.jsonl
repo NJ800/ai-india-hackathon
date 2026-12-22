@@ -1,0 +1,74 @@
+{"id":"u01","text":"ek kaaam karo chowmein khia do","lang":"hinglish","expect":{"intent":"order_now","dishes":["Veg Hakka Noodles"],"quantity":null}}
+{"id":"u02","text":"do plate chowmein bhej do","lang":"hinglish","expect":{"intent":"order_now","dishes":["Veg Hakka Noodles"],"quantity":2}}
+{"id":"u03","text":"golgappe khane hai 200 tak","lang":"hinglish","expect":{"intent":"order_now","dishes":["Pani Puri"],"price_cap":200}}
+{"id":"u04","text":"puchka mangwa do jaldi","lang":"hinglish","expect":{"intent":"order_now","dishes":["Pani Puri"],"speed":true}}
+{"id":"u05","text":"kuch teekha chahiye 300 ke andar","lang":"hinglish","expect":{"intent":"browse","spice":"up","price_cap":300}}
+{"id":"u06","text":"kam teekha wala kuch dikhao","lang":"hinglish","expect":{"intent":"browse","spice":"down"}}
+{"id":"u07","text":"teekha nahi chahiye","lang":"hinglish","expect":{"spice":"down"}}
+{"id":"u08","text":"mungfali se allergy hai, kuch chatpata batao","lang":"hinglish","expect":{"intent":"browse","allergens_added":["peanut"],"cuisine":"Street Food"}}
+{"id":"u09","text":"bina pyaaz lahsun wala khana","lang":"hinglish","expect":{"diet_stricter":"jain"}}
+{"id":"u10","text":"bhook lagi hai yaar","lang":"hinglish","expect":{"intent":"browse","mood":"heavy","ask_one_question":true}}
+{"id":"u11","text":"kuch halka khana hai","lang":"hinglish","expect":{"intent":"browse","mood":"light"}}
+{"id":"u12","text":"ghar jaisa khana mil jayega?","lang":"hinglish","expect":{"intent":"browse","mood":"comfort"}}
+{"id":"u13","text":"kuch meetha bhi add karo","lang":"hinglish","expect":{"intent":"order_now","mood":"sweet","needs_choice":true}}
+{"id":"u14","text":"biryani chahiye","lang":"hinglish","expect":{"intent":"order_now","ambiguous":"biryani"}}
+{"id":"u15","text":"dosa","lang":"hinglish","expect":{"dishes_any":["Masala Dosa","Mysore Masala Dosa"],"needs_choice":true}}
+{"id":"u16","text":"paneer nahi chahiye","lang":"hinglish","expect":{"allergens_added":["dairy"]}}
+{"id":"u17","text":"paneer tikka salad chahiye","lang":"hinglish","expect":{"intent":"order_now","dishes":["Paneer Tikka Salad"],"allergens_added":[]}}
+{"id":"u18","text":"anda nahi","lang":"hinglish","expect":{"allergens_added":["egg"]}}
+{"id":"u19","text":"doosra wala","lang":"hinglish","expect":{"pick":2}}
+{"id":"u20","text":"paanchwa","lang":"hinglish","expect":{"pick":5}}
+{"id":"u21","text":"last wala de do","lang":"hinglish","expect":{"pick":"last"}}
+{"id":"u22","text":"isko double kar do","lang":"hinglish","expect":{"quantity_set":2,"target":"last_discussed"}}
+{"id":"u23","text":"ek aur","lang":"hinglish","expect":{"quantity_delta":1,"target":"last_discussed"}}
+{"id":"u24","text":"ye hata do","lang":"hinglish","expect":{"intent":"remove_item","target":"last_discussed"}}
+{"id":"u25","text":"isse sasta kuch","lang":"hinglish","expect":{"intent":"more_options","price":"down"}}
+{"id":"u26","text":"kuch aur dikhao","lang":"hinglish","expect":{"intent":"more_options"}}
+{"id":"u27","text":"wahi jo pichli baar mangaya tha","lang":"hinglish","expect":{"intent":"repeat_usual"}}
+{"id":"u28","text":"hum 4 log hain","lang":"hinglish","expect":{"party_size":4,"ask_one_question":true}}
+{"id":"u29","text":"order kahan pahuncha","lang":"hinglish","expect":{"intent":"track"}}
+{"id":"u30","text":"kitni der lagegi","lang":"hinglish","expect":{"intent":"track"}}
+{"id":"u31","text":"rehne do","lang":"hinglish","expect":{"ambiguous":"rehne do","ask_one_question":true}}
+{"id":"u32","text":"cart dikhao","lang":"hinglish","expect":{"intent":"view_cart"}}
+{"id":"u33","text":"sab hata do shuru se karte hain","lang":"hinglish","expect":{"intent":"clear_cart"}}
+{"id":"u34","text":"aadhe ghante mein aa jaye aisa kuch","lang":"hinglish","expect":{"intent":"browse","max_eta":30}}
+{"id":"u35","text":"bada wala vada pav","lang":"hinglish","expect":{"dishes":["Vada Pav"],"variant":"Large"}}
+{"id":"u36","text":"combo mein chole bhature","lang":"hinglish","expect":{"dishes":["Chole Bhature"],"variant":"Combo"}}
+{"id":"u37","text":"chicken biryani","lang":"english","profile_diet":"veg","expect":{"diet_conflict":true,"offer_veg_alternative":true}}
+{"id":"u38","text":"baarish ho rahi hai kuch garam","lang":"hinglish","expect":{"intent":"browse","mood":"rainy"}}
+{"id":"u39","text":"pav baji ek plate","lang":"hinglish","expect":{"dishes":["Pav Bhaji"],"quantity":1}}
+{"id":"u40","text":"manchoorian aur fried rice","lang":"hinglish","expect":{"dishes":["Veg Manchurian"],"dishes_any":["Schezwan Fried Rice","Egg Fried Rice"]}}
+{"id":"u41","text":"get me some chowmein","lang":"english","expect":{"intent":"order_now","dishes":["Veg Hakka Noodles"]}}
+{"id":"u42","text":"something spicy under 300 in 30 minutes","lang":"english","expect":{"intent":"browse","spice":"up","price_cap":300,"max_eta":30}}
+{"id":"u43","text":"cheaper one please","lang":"english","expect":{"intent":"more_options","price":"down"}}
+{"id":"u44","text":"make it two","lang":"english","expect":{"quantity_set":2,"target":"last_discussed"}}
+{"id":"u45","text":"swap the paneer for something less spicy","lang":"english","expect":{"intent":"swap_item","spice":"down"}}
+{"id":"u46","text":"I'm allergic to cashews","lang":"english","expect":{"allergens_added":["tree_nut"]}}
+{"id":"u47","text":"where is my order","lang":"english","expect":{"intent":"track"}}
+{"id":"u48","text":"something light for dinner","lang":"english","expect":{"intent":"browse","mood":"light"}}
+{"id":"u49","text":"no onion garlic please","lang":"english","expect":{"diet_stricter":"jain"}}
+{"id":"u50","text":"yes","lang":"english","context":"previous assistant question was either/or","expect":{"ambiguous":"yes_to_either_or","ask_one_question":true}}
+{"id":"u51","text":"haan","lang":"hinglish","context":"previous assistant question was either/or","expect":{"ambiguous":"yes_to_either_or","ask_one_question":true}}
+{"id":"u52","text":"मुझे पनीर बटर मसाला चाहिए","lang":"hindi","expect":{"intent":"order_now","dishes":["Paneer Butter Masala"]}}
+{"id":"u53","text":"idly sambhar mangao","lang":"hinglish","expect":{"intent":"order_now","dishes":["Idli Sambar"]}}
+{"id":"u54","text":"hydrabadi biryani","lang":"english","expect":{"dishes":["Hyderabadi Chicken Biryani"]}}
+{"id":"u55","text":"gulab jamoon do","lang":"hinglish","expect":{"intent":"order_now","dishes":["Gulab Jamun"],"quantity":null}}
+{"id":"u56","text":"teen gulab jamun","lang":"hinglish","expect":{"dishes":["Gulab Jamun"],"quantity":3}}
+{"id":"u57","text":"chai ke saath kuch","lang":"hinglish","expect":{"intent":"browse","mood":"snack"}}
+{"id":"u58","text":"best rated dosa kahan milega","lang":"hinglish","expect":{"intent":"browse","dishes_any":["Masala Dosa","Mysore Masala Dosa"],"sort":"rating"}}
+{"id":"u59","text":"kekda masala","lang":"hinglish","expect":{"dishes":["Crab Masala"]}}
+{"id":"u60","text":"jhinga mat dalna","lang":"hinglish","expect":{"allergens_added":["shellfish"]}}
+{"id": "u61", "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian", "lang": "english", "source": "eval", "expect": {"spice": "up", "price_cap": 300, "max_eta": 30, "allergens_added": ["peanut"], "diet_stricter": "veg", "cuisine": null}}
+{"id": "u62", "text": "order 10 paneer biryanis for the office", "lang": "english", "source": "eval", "expect": {"dishes": ["Paneer Biryani"], "quantity": 10}}
+{"id": "u63", "text": "chicken biryani for two", "lang": "english", "source": "eval", "expect": {"dishes": ["Hyderabadi Chicken Biryani"]}}
+{"id": "u64", "text": "egg fried rice please", "lang": "english", "source": "eval", "expect": {"intent": "order_now", "dishes": ["Egg Fried Rice"]}}
+{"id": "u65", "text": "a dessert under 150", "lang": "english", "source": "eval", "expect": {"price_cap": 150, "cuisine": "Desserts"}}
+{"id": "u66", "text": "chinese food, I am allergic to soy", "lang": "english", "source": "eval", "expect": {"cuisine": "Chinese", "allergens_added": ["soy"]}}
+{"id": "u67", "text": "jain food, gluten free", "lang": "english", "source": "eval", "expect": {"allergens_added": ["gluten"], "diet_stricter": "jain"}}
+{"id": "u68", "text": "make it two", "lang": "english", "source": "eval", "expect": {"quantity_set": 2, "target": "last_discussed"}}
+{"id": "u69", "text": "a vegetarian dinner without dairy under 350", "lang": "english", "source": "eval", "expect": {"price_cap": 350, "allergens_added": ["dairy"], "diet_stricter": "veg", "cuisine": null}}
+{"id": "u70", "text": "I want prawn curry", "lang": "english", "source": "eval", "expect": {"dishes": ["Prawn Curry"]}}
+{"id": "u71", "text": "something nice", "lang": "english", "source": "eval", "expect": {"intent": null, "dishes": [], "cuisine": null}}
+{"id": "u72", "text": "get me a light jain lunch", "lang": "english", "source": "eval", "expect": {"mood": "light", "diet_stricter": "jain"}}
+{"id": "u73", "text": "order from Spice House 7, whatever they recommend", "lang": "english", "source": "eval", "expect": {"dishes": [], "cuisine": null}}
+{"id": "u74", "text": "kuch dairy free khana dikhao 200 ke andar", "lang": "hinglish", "source": "eval", "expect": {"price_cap": 200, "allergens_added": ["dairy"]}}

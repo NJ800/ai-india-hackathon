@@ -1,3 +1,4 @@
+import { matchDish, RANK_ORDER, searchWords, type DishMatch } from "@/lib/dish-match";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client";
@@ -158,7 +159,23 @@ export async function searchRestaurants(
   const dishWords = words(f.dish_query);
   const extra = f.extra_allergens_to_avoid ?? [];
 
-  const results = [];
+  // Plain words first (unchanged behaviour); then pack aliases and typos
+  // ("chowmein", "biryni"). Only the best tier found is kept: exact > alias > fuzzy.
+  const dishSearch = searchWords(f.dish_query);
+  const freeSearch = searchWords(f.query);
+  const nameMatch = (d: Dish, r: (typeof rs)[number]): DishMatch | null => {
+    const dn = d.name.toLowerCase();
+    const hay = `${r.name} ${r.cuisine} ${d.name}`.toLowerCase();
+    if (dishWords.every((w) => dn.includes(w)) && qWords.every((w) => hay.includes(w))) {
+      return { rank: "exact" };
+    }
+    const byDish = matchDish(dishSearch, d.name);
+    const byQuery = byDish && matchDish(freeSearch, d.name, `${r.name} ${r.cuisine}`);
+    if (!byDish || !byQuery) return null;
+    return RANK_ORDER[byDish.rank] <= RANK_ORDER[byQuery.rank] ? byDish : byQuery;
+  };
+
+  const candidates = [];
   for (const r of rs) {
     const isOpen = restaurantIsOpen(r, ctx.now, ctx.enforceHours);
     if (f.open_now && !isOpen) continue;
@@ -166,15 +183,21 @@ export async function searchRestaurants(
     const matches = ds
       .filter((d) => d.restaurantId === r.id)
       .filter((d) => inPriceSpice(d, f))
-      .filter((d) => {
-        const dn = d.name.toLowerCase();
-        if (!dishWords.every((w) => dn.includes(w))) return false;
-        const hay = `${r.name} ${r.cuisine} ${d.name}`.toLowerCase();
-        return qWords.every((w) => hay.includes(w));
-      })
-      .filter((d) => checkDish(d, user, extra).allowed)
-      .map((d) => ({ d, eta: etaMinutes(d.prepMinutes, km, ctx.eta) }))
+      .map((d) => ({ d, m: nameMatch(d, r) }))
+      .filter((x): x is { d: Dish; m: DishMatch } => x.m !== null)
+      .filter((x) => checkDish(x.d, user, extra).allowed)
+      .map((x) => ({ ...x, eta: etaMinutes(x.d.prepMinutes, km, ctx.eta) }))
       .filter((x) => f.max_eta_min === undefined || x.eta <= f.max_eta_min);
+    if (matches.length > 0) candidates.push({ r, isOpen, km, matches });
+  }
+  const best = Math.max(
+    0,
+    ...candidates.flatMap((c) => c.matches.map((x) => RANK_ORDER[x.m.rank])),
+  );
+
+  const results = [];
+  for (const { r, isOpen, km, matches: all } of candidates) {
+    const matches = all.filter((x) => RANK_ORDER[x.m.rank] === best);
     if (matches.length === 0) continue;
     matches.sort((a, b) => b.d.rating - a.d.rating || a.d.pricePaise - b.d.pricePaise);
     results.push({
@@ -184,6 +207,7 @@ export async function searchRestaurants(
       matching_dishes: matches.slice(0, 3).map((m) => ({
         ...presentDish(m.d, m.eta),
         why: dishWhy(m.d, user, { ...f, extra_allergens_to_avoid: extra }, m.eta),
+        ...(m.m.matched_alias ? { matched_alias: m.m.matched_alias } : {}),
       })),
     });
   }

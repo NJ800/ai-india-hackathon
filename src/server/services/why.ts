@@ -58,7 +58,9 @@ export function dishWhy(d: WhyDish, p: WhyProfile, f: WhyFilters, etaMin: number
   else if (f.spice_max !== undefined && f.spice_max <= 2) parts.push(`mild (${d.spiceLevel}/5)`);
 
   if (f.max_price !== undefined) {
-    parts.push(`${inr(d.pricePaise)}, within your ₹${f.max_price} limit`);
+    // max_price is a filter on the item price, often derived from the user's
+    // "under ₹N" total: never call it "your limit". Show what the user pays.
+    parts.push(`${inr(d.pricePaise)} (about ${inr(singleTotalPaise(d.pricePaise))} total)`);
   } else if (singleTotalPaise(d.pricePaise) <= p.budgetPaise) {
     parts.push(`fits your ${inr(p.budgetPaise)} budget`);
   }
