@@ -91,6 +91,13 @@ Update at the end of every phase: what's done, what's verified (with the command
 - `docs/DESIGN_SYSTEM.md` (ui-ux-pro-max, adapted), `docs/UI_CHECKLIST.md` (21 actions), `docs/screenshots/` (desktop 1280 + mobile 375).
 - Verified: lint, typecheck, `pnpm test` 423, build, `pnpm test:e2e` 26 + 1 skip, `pnpm test:browser` 5 (new `shop.spec.ts`), Playwright MCP walkthrough (no horizontal scroll at 375 px; only expected 401/409 console entries). Guardrail review: no issues.
 
+## UI v2 (store-front layout, photos, fluid scale)
+
+- Home: photo hero with search pill, cuisine chip rail, filter pills, carousels (Your usual, Fastest, Top rated, Dishes under ₹200), responsive card grid. Menu: photo banner, sticky section bar, 2-column dish tiles. Login: split layout with a licensed thali photo. Shell: fluid container + footer with photo credits. Pill `Button` sizes. `/credits` page.
+- 9 CC BY / CC BY-SA photos from Wikimedia Commons, credited in `docs/IMAGE_CREDITS.md` + `/credits`.
+- Verified: `pnpm lint && pnpm typecheck && pnpm test` (423) `&& pnpm build && pnpm test:e2e` (26 + 1 skip) `&& pnpm test:browser` (6, new cuisine-rail test). Playwright MCP: no horizontal overflow at 1440/1024/768/375 on all pages, images via `/_next/image`, no console errors. Screenshots refreshed (incl. dark).
+- Not yet deployed (neither `988048c` nor v2).
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.
@@ -130,7 +137,7 @@ Update at the end of every phase: what's done, what's verified (with the command
 
 ## Notes for next session
 
-- Next: DoorDash-style layout iteration (planned next), then deploy, a clean `pnpm eval --n 25` once quota allows, push to GitHub (CI), Phase 8 bonus.
+- Next: deploy UI v2, a clean `pnpm eval --n 25` once quota allows, push to GitHub (CI), Phase 8 bonus.
 - Node is 22.14 locally; MCP Inspector@latest wants ≥22.23 (works, with an engine warning).
 - Local dev: `pnpm db:migrate && pnpm db:seed` once (stop `pnpm dev` first: only one process can open `.pglite/`). `next start` locally needs `AUTH_SECRET` (production mode).
 - Tooling installed (docs/TOOLING.md). Pending your sign-in: Neon (Phase 2/7), Vercel (Phase 7). CI runs on first push.

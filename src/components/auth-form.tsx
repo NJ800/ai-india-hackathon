@@ -50,16 +50,20 @@ export function AuthForm() {
   return (
     <form onSubmit={submit} className="space-y-5">
       <Tabs value={mode} onValueChange={(v) => setMode(v as "login" | "signup")}>
-        <TabsList className="w-full">
-          <TabsTrigger value="login">Sign in</TabsTrigger>
-          <TabsTrigger value="signup">Create account</TabsTrigger>
+        <TabsList className="h-11 w-full rounded-full p-1">
+          <TabsTrigger value="login" className="rounded-full">
+            Sign in
+          </TabsTrigger>
+          <TabsTrigger value="signup" className="rounded-full">
+            Create account
+          </TabsTrigger>
         </TabsList>
       </Tabs>
       <div className="space-y-1.5">
         <Label htmlFor="email">Email</Label>
         <Input
           id="email"
-          className="h-9 bg-card"
+          className="h-11 rounded-lg bg-card px-3.5 text-base md:text-sm"
           type="email"
           autoComplete="email"
           required
@@ -71,7 +75,7 @@ export function AuthForm() {
         <Label htmlFor="password">Password</Label>
         <Input
           id="password"
-          className="h-9 bg-card"
+          className="h-11 rounded-lg bg-card px-3.5 text-base md:text-sm"
           type="password"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
@@ -96,7 +100,7 @@ export function AuthForm() {
           {error}
         </p>
       )}
-      <Button type="submit" disabled={busy} className="h-10 w-full">
+      <Button type="submit" disabled={busy} size="pill-lg" className="w-full">
         {busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}
       </Button>
     </form>

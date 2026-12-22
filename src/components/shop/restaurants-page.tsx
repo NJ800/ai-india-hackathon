@@ -1,29 +1,17 @@
 "use client";
 
-import { ChevronRight, Search, Sparkles, Star } from "lucide-react";
+import { RotateCcw, Search, Sparkles, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { api, type SearchView } from "../api";
-import { EmptyState, ErrorState, ListSkeleton, OpenBadge, PageHeader, VegMark } from "../app/bits";
-import { rupees } from "../app/format";
+import { EmptyState, ErrorState } from "../app/bits";
+import { CUISINES, cuisineImage } from "../app/cuisine-image";
 import { useSession } from "../app/session";
-import { selectClass } from "../profile-fields";
-
-const CUISINES = [
-  "South Indian",
-  "North Indian",
-  "Biryani",
-  "Chinese",
-  "Street Food",
-  "Seafood",
-  "Healthy",
-  "Desserts",
-];
+import { CardSkeletons, RestaurantCard } from "./restaurant-card";
+import { Rail } from "./rail";
 
 interface Filters {
   query: string;
@@ -33,10 +21,19 @@ interface Filters {
   open_now: boolean;
 }
 
-const EMPTY: Filters = { query: "", cuisine: "", max_price: "", max_eta_min: "", open_now: false };
+interface Usual {
+  restaurant_id: string;
+  restaurant_name: string;
+  items: { name: string; quantity: number }[];
+}
 
-function searchUrl(f: Filters) {
-  const p = new URLSearchParams({ limit: "50" });
+const EMPTY: Filters = { query: "", cuisine: "", max_price: "", max_eta_min: "", open_now: false };
+const CARD_SIZES =
+  "(min-width: 1280px) 300px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw";
+const RAIL_SIZES = "(min-width: 768px) 300px, 70vw";
+
+function searchUrl(f: Filters, extra: Record<string, string> = {}) {
+  const p = new URLSearchParams({ limit: "50", ...extra });
   if (f.query.trim()) p.set("query", f.query.trim());
   if (f.cuisine) p.set("cuisine", f.cuisine);
   if (f.max_price) p.set("max_price", f.max_price);
@@ -45,15 +42,22 @@ function searchUrl(f: Filters) {
   return `/api/restaurants?${p}`;
 }
 
+/** Native select styled as a pill. */
+const pillSelect =
+  "h-9 rounded-full border border-input bg-card pr-8 pl-3.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+
 export function RestaurantsPage() {
   const { profile } = useSession();
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [url, setUrl] = useState(searchUrl(EMPTY));
   const [data, setData] = useState<SearchView | null>(null);
+  const [dataUrl, setDataUrl] = useState<string | null>(null); // the request `data` answers
+  const [cheap, setCheap] = useState<SearchView | null>(null);
+  const [usual, setUsual] = useState<Usual | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
 
-  // Debounce typing; selects and checkboxes apply on the same short delay.
+  // Debounce typing; selects and chips apply on the same short delay.
   useEffect(() => {
     const t = setTimeout(() => setUrl(searchUrl(filters)), 250);
     return () => clearTimeout(t);
@@ -65,6 +69,7 @@ export function RestaurantsPage() {
       if (!live) return;
       if (r.ok) {
         setData(r.data);
+        setDataUrl(url);
         setError(null);
       } else setError(r.error.message);
     });
@@ -73,207 +78,307 @@ export function RestaurantsPage() {
     };
   }, [url, retry]);
 
+  // Rails only: cheap dishes and "your usual" (the main list is the source of truth).
+  useEffect(() => {
+    void api<SearchView>(searchUrl(EMPTY, { max_price: "200", open_now: "true" })).then((r) => {
+      if (r.ok) setCheap(r.data);
+    });
+    void api<{ usual: Usual | null }>("/api/orders/usual").then((r) => {
+      if (r.ok) setUsual(r.data.usual);
+    });
+  }, []);
+
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) =>
     setFilters((f) => ({ ...f, [k]: v }));
   const filtered = JSON.stringify(filters) !== JSON.stringify(EMPTY);
-  const loading = !error && (data === null || url !== searchUrl(filters));
+  const loading = !error && dataUrl !== searchUrl(filters);
+
+  // Carousels use open restaurants only, so each closed one appears once (in the grid).
+  const open = useMemo(() => (data?.restaurants ?? []).filter((r) => r.is_open), [data]);
+  const fastest = useMemo(
+    () => [...open].sort((a, b) => a.eta_min - b.eta_min).slice(0, 10),
+    [open],
+  );
+  const topRated = useMemo(
+    () => [...open].sort((a, b) => b.rating - a.rating).slice(0, 10),
+    [open],
+  );
+  const showRails = !filtered && data !== null && !error;
 
   return (
     <div>
-      <PageHeader
-        title={`Restaurants in ${profile.city}`}
-        description="Only dishes that fit your diet and allergies are shown and can be ordered."
-        action={
-          <Button asChild variant="outline" className="gap-2">
-            <Link href="/genie">
-              <Sparkles aria-hidden className="text-primary" /> Ask Genie instead
-            </Link>
-          </Button>
-        }
-      />
-
-      <form
-        role="search"
-        onSubmit={(e) => e.preventDefault()}
-        className="mb-5 grid grid-cols-2 gap-2 rounded-lg border bg-card p-3 sm:gap-3 lg:grid-cols-[1fr_180px_130px_130px_auto]"
-      >
-        <div className="relative col-span-2 lg:col-span-1">
-          <Label htmlFor="q" className="sr-only">
-            Search restaurants or dishes
-          </Label>
-          <Search
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            id="q"
-            type="search"
-            placeholder="Restaurant or dish, e.g. dosa"
-            className="h-9 pl-8"
-            value={filters.query}
-            onChange={(e) => set("query", e.target.value)}
-            maxLength={100}
-          />
-        </div>
-        <div className="col-span-2 sm:col-span-1">
-          <Label htmlFor="cuisine" className="sr-only">
-            Cuisine
-          </Label>
-          <select
-            id="cuisine"
-            className={selectClass}
-            value={filters.cuisine}
-            onChange={(e) => set("cuisine", e.target.value)}
-          >
-            <option value="">All cuisines</option>
-            {CUISINES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <Label htmlFor="max-price" className="sr-only">
-            Max price per dish
-          </Label>
-          <select
-            id="max-price"
-            className={selectClass}
-            value={filters.max_price}
-            onChange={(e) => set("max_price", e.target.value)}
-          >
-            <option value="">Any price</option>
-            {[150, 250, 400].map((p) => (
-              <option key={p} value={p}>
-                Dishes ≤ ₹{p}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <Label htmlFor="max-eta" className="sr-only">
-            Max delivery time
-          </Label>
-          <select
-            id="max-eta"
-            className={selectClass}
-            value={filters.max_eta_min}
-            onChange={(e) => set("max_eta_min", e.target.value)}
-          >
-            <option value="">Any time</option>
-            {[30, 45, 60].map((m) => (
-              <option key={m} value={m}>
-                ≤ {m} min
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="col-span-2 flex items-center gap-2 px-1 sm:col-span-1 lg:col-span-1">
-          <Checkbox
-            id="open-now"
-            checked={filters.open_now}
-            onCheckedChange={(c) => set("open_now", c === true)}
-          />
-          <Label htmlFor="open-now" className="font-normal whitespace-nowrap">
-            Open now
-          </Label>
-        </div>
-      </form>
-
-      {error ? (
-        <ErrorState
-          message={error}
-          onRetry={() => {
-            setError(null);
-            setRetry((n) => n + 1);
-          }}
+      {/* Hero */}
+      <section className="relative isolate overflow-hidden rounded-2xl">
+        <Image
+          src="/images/login.jpg"
+          alt=""
+          fill
+          preload
+          fetchPriority="high"
+          sizes="(min-width: 1280px) 1216px, 100vw"
+          className="-z-10 object-cover"
         />
-      ) : loading && !data ? (
-        <ListSkeleton rows={6} />
-      ) : data && data.restaurants.length === 0 ? (
-        <EmptyState
-          title="No restaurants match"
-          action={
-            filtered ? (
-              <Button variant="outline" onClick={() => setFilters(EMPTY)}>
-                Clear filters
-              </Button>
-            ) : undefined
-          }
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/50 to-black/20" />
+        <div className="flex min-h-[clamp(15rem,30vw,22rem)] flex-col justify-center gap-5 px-[clamp(1.25rem,4vw,3.5rem)] py-10 text-white">
+          <div>
+            <p className="text-sm font-medium text-white/80">
+              Twiggy · delivery in about 30–60 min
+            </p>
+            <h1 className="text-fluid-hero mt-1 max-w-2xl font-medium">
+              What are you craving in {profile.city}?
+            </h1>
+          </div>
+          <form
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setUrl(searchUrl(filters));
+            }}
+            className="flex w-full max-w-xl items-center gap-1.5 rounded-full bg-card p-1.5 pl-4 text-foreground"
+          >
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <label htmlFor="q" className="sr-only">
+              Search restaurants or dishes
+            </label>
+            <input
+              id="q"
+              type="search"
+              placeholder="Dosa, biryani, a restaurant…"
+              className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+              value={filters.query}
+              onChange={(e) => set("query", e.target.value)}
+              maxLength={100}
+              autoComplete="off"
+            />
+            <Button type="submit" size="pill">
+              Search
+            </Button>
+          </form>
+          <div>
+            <Button
+              asChild
+              size="pill-sm"
+              variant="outline"
+              className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            >
+              <Link href="/genie">
+                <Sparkles aria-hidden /> Not sure? Ask Genie
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Cuisine rail */}
+      <nav aria-label="Cuisines" className="mt-8">
+        <ul className="scroll-rail auto-cols-max gap-4 pb-1">
+          {CUISINES.map((c) => {
+            const img = cuisineImage(c)!;
+            const on = filters.cuisine === c;
+            return (
+              <li key={c}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set("cuisine", on ? "" : c)}
+                  className="group flex w-20 flex-col items-center gap-2 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/60 sm:w-24"
+                >
+                  <span
+                    className={cn(
+                      "relative size-16 overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-background transition sm:size-20",
+                      on ? "ring-primary" : "ring-transparent group-hover:ring-border",
+                    )}
+                  >
+                    <Image src={img.src} alt="" fill sizes="80px" className="object-cover" />
+                  </span>
+                  <span
+                    className={cn(
+                      "text-center text-xs leading-tight sm:text-sm",
+                      on && "font-semibold",
+                    )}
+                  >
+                    {c}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* Filter pills */}
+      <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
+        <label htmlFor="cuisine" className="sr-only">
+          Cuisine
+        </label>
+        <select
+          id="cuisine"
+          className={pillSelect}
+          value={filters.cuisine}
+          onChange={(e) => set("cuisine", e.target.value)}
         >
-          Nothing in {data.city} has a dish that fits these filters and your profile. Try fewer
-          filters, or ask Genie.
-        </EmptyState>
-      ) : data ? (
+          <option value="">All cuisines</option>
+          {CUISINES.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <label htmlFor="max-price" className="sr-only">
+          Max price per dish
+        </label>
+        <select
+          id="max-price"
+          className={pillSelect}
+          value={filters.max_price}
+          onChange={(e) => set("max_price", e.target.value)}
+        >
+          <option value="">Any price</option>
+          {[150, 250, 400].map((p) => (
+            <option key={p} value={p}>
+              Dishes ≤ ₹{p}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="max-eta" className="sr-only">
+          Max delivery time
+        </label>
+        <select
+          id="max-eta"
+          className={pillSelect}
+          value={filters.max_eta_min}
+          onChange={(e) => set("max_eta_min", e.target.value)}
+        >
+          <option value="">Any time</option>
+          {[30, 45, 60].map((m) => (
+            <option key={m} value={m}>
+              ≤ {m} min
+            </option>
+          ))}
+        </select>
+        <Button
+          type="button"
+          size="pill-sm"
+          variant={filters.open_now ? "default" : "outline"}
+          className="h-9"
+          aria-pressed={filters.open_now}
+          onClick={() => set("open_now", !filters.open_now)}
+        >
+          Open now
+        </Button>
+        {filtered && (
+          <Button
+            type="button"
+            size="pill-sm"
+            variant="ghost"
+            className="h-9"
+            onClick={() => setFilters(EMPTY)}
+          >
+            <X aria-hidden /> Clear all
+          </Button>
+        )}
+      </div>
+
+      {/* Rails (only when browsing, like a store front) */}
+      {showRails && (
         <>
-          <p className="mb-2 text-xs text-muted-foreground" aria-live="polite">
-            <span className="num">{data.total_matches}</span> restaurant
-            {data.total_matches === 1 ? "" : "s"}
-            {data.total_matches > data.restaurants.length &&
-              ` · showing ${data.restaurants.length}`}
-            {!filters.open_now && " · closed ones are listed last"}
-          </p>
+          {usual && (
+            <section aria-label="Your usual" className="mt-8">
+              <Link
+                href={`/restaurants/${usual.restaurant_id}`}
+                className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 transition-colors hover:bg-accent/60"
+              >
+                <RotateCcw className="size-4 text-primary" aria-hidden />
+                <span className="text-sm">
+                  <span className="font-medium">Your usual</span> from {usual.restaurant_name}:{" "}
+                  {usual.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
+                </span>
+              </Link>
+            </section>
+          )}
+          {fastest.length > 2 && (
+            <Rail title="Fastest near you" description="Open now, quickest delivery first">
+              {fastest.map((r, i) => (
+                <li key={r.restaurant_id}>
+                  <RestaurantCard r={r} sizes={RAIL_SIZES} eager={i < 2} />
+                </li>
+              ))}
+            </Rail>
+          )}
+          {topRated.length > 2 && (
+            <Rail title="Top rated">
+              {topRated.map((r) => (
+                <li key={r.restaurant_id}>
+                  <RestaurantCard r={r} sizes={RAIL_SIZES} />
+                </li>
+              ))}
+            </Rail>
+          )}
+          {cheap && cheap.restaurants.length > 2 && (
+            <Rail title="Dishes under ₹200" description="Before delivery and GST">
+              {cheap.restaurants.slice(0, 10).map((r) => (
+                <li key={r.restaurant_id}>
+                  <RestaurantCard r={r} sizes={RAIL_SIZES} />
+                </li>
+              ))}
+            </Rail>
+          )}
+        </>
+      )}
+
+      {/* All restaurants */}
+      <section aria-labelledby="all-h" className="mt-10">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <h2 id="all-h" className="text-fluid-h2 font-medium">
+            {filtered ? "Results" : "All restaurants"}
+          </h2>
+          {data && !error && (
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              <span className="num">{data.total_matches}</span> restaurant
+              {data.total_matches === 1 ? "" : "s"}
+              {!filters.open_now && " · closed ones last"} · only dishes that fit your profile
+            </p>
+          )}
+        </div>
+        {error ? (
+          <ErrorState
+            message={error}
+            onRetry={() => {
+              setError(null);
+              setRetry((n) => n + 1);
+            }}
+          />
+        ) : loading && !data ? (
+          <CardSkeletons />
+        ) : data && data.restaurants.length === 0 ? (
+          <EmptyState
+            title="No restaurants match"
+            action={
+              filtered ? (
+                <Button variant="outline" size="pill" onClick={() => setFilters(EMPTY)}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
+          >
+            Nothing in {data.city} has a dish that fits these filters and your profile. Try fewer
+            filters, or ask Genie.
+          </EmptyState>
+        ) : data ? (
           <ul
-            className={cn("divide-y rounded-lg border bg-card", loading && "opacity-60")}
+            className={cn(
+              "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+              loading && "opacity-60",
+            )}
             data-testid="restaurant-list"
+            aria-busy={loading}
           >
             {data.restaurants.map((r) => (
               <li key={r.restaurant_id}>
-                <Link
-                  href={`/restaurants/${r.restaurant_id}`}
-                  data-testid="restaurant-row"
-                  className={cn(
-                    "group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none",
-                    !r.is_open && "text-muted-foreground",
-                  )}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-base font-medium text-foreground">{r.name}</span>
-                      <OpenBadge open={r.is_open} />
-                    </div>
-                    <p className="num mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-                      <span>{r.cuisine}</span>
-                      <span aria-hidden>·</span>
-                      <span className="inline-flex items-center gap-0.5">
-                        <Star className="size-3.5 fill-current" aria-hidden />
-                        <span className="sr-only">Rating</span>
-                        {r.rating.toFixed(1)}
-                      </span>
-                      <span aria-hidden>·</span>
-                      <span>{r.eta_min} min</span>
-                      <span aria-hidden>·</span>
-                      <span>{r.distance_km.toFixed(1)} km</span>
-                      {!r.is_open && (
-                        <>
-                          <span aria-hidden>·</span>
-                          <span>Hours {r.open_hours}</span>
-                        </>
-                      )}
-                    </p>
-                    {r.matching_dishes.length > 0 && (
-                      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                        {r.matching_dishes.map((d) => (
-                          <li key={d.dish_id} className="inline-flex items-center gap-1.5">
-                            <VegMark type={d.veg_type} />
-                            <span className="text-foreground/90">{d.name}</span>
-                            <span className="num text-muted-foreground">
-                              {rupees(d.price_rupees)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                  <ChevronRight
-                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                    aria-hidden
-                  />
-                </Link>
+                <RestaurantCard r={r} sizes={CARD_SIZES} />
               </li>
             ))}
           </ul>
-        </>
-      ) : null}
+        ) : null}
+      </section>
     </div>
   );
 }

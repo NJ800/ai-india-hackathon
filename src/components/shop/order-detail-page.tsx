@@ -97,7 +97,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           </div>
           {order.can_cancel && (
             <div className="mt-6 border-t pt-4">
-              <Button variant="destructive" onClick={() => setConfirming(true)}>
+              <Button size="pill" variant="destructive" onClick={() => setConfirming(true)}>
                 Cancel order
               </Button>
               <p className="mt-2 text-xs text-muted-foreground">

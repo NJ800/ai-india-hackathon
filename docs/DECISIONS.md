@@ -315,3 +315,11 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - **One server addition:** `listOrders` + `GET /api/orders/history` (read-only, scoped by `user_id`, limit 1–50, status derived like `trackOrder`, 2 queries). Written test-first. The Genie order card uses it to find the latest order, so a new user no longer causes a 404.
 - **Browser tests use `SIM_SPEED=5`** (was 100). At 100 the cancel window is 0.6 s, too short to test cancelling through a dialog.
 - Guardrail review of the history route and the checkout and menu flows: no issues found.
+
+## UI v2: store-front layout and photos
+
+- **Layout borrowed, brand not.** The user asked for a DoorDash-like template. We used only the layout patterns (hero search, cuisine chips, carousels, card grid, split login), with our own colours, fonts, icons, buttons and copy.
+- **Photos are licensed and credited.** The photo the user linked was a third-party image with no licence, so we didn't use it. Unsplash blocks automated fetches with a bot challenge, so we didn't bypass that; we took 9 CC BY / CC BY-SA photos from Wikimedia Commons via its API, re-encoded them (metadata stripped) and credit them in `docs/IMAGE_CREDITS.md` and `/credits` (author, licence, source), as those licences require.
+- **One photo per cuisine, labelled illustrative.** The dataset has no restaurant photos. A cuisine photo with "(illustrative photo)" alt text is honest; a fake "restaurant photo" would not be.
+- **Carousels come from the existing search API** (one unfiltered call + one `max_price=200`), sorted on the client. No API change, so MCP, REST and the invariants are untouched. Carousels show open restaurants only, so a closed restaurant appears once, in the grid, with its Closed badge.
+- **Loading state fix.** The grid now tracks which request its data answers (`dataUrl`). Before, after a filter change the old results briefly counted as "loaded"; the new browser test caught it.

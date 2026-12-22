@@ -147,10 +147,10 @@ export function CartPage() {
           title="Your cart is empty"
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button asChild>
+              <Button asChild size="pill">
                 <Link href="/">Browse restaurants</Link>
               </Button>
-              <Button asChild variant="outline">
+              <Button asChild size="pill" variant="outline">
                 <Link href="/genie">Ask Genie</Link>
               </Button>
             </div>
@@ -208,7 +208,7 @@ export function CartPage() {
           <h2 id="items-h" className="sr-only">
             Items
           </h2>
-          <ul className="divide-y rounded-lg border bg-card" data-testid="cart-items">
+          <ul className="divide-y rounded-xl border bg-card" data-testid="cart-items">
             {cart.items.map((i) => (
               <li key={i.dish_id} className="flex items-center gap-3 px-4 py-3.5">
                 <VegMark type={i.veg_type} />
@@ -276,7 +276,8 @@ export function CartPage() {
                 </div>
               )}
               <Button
-                className="mt-4 h-10 w-full"
+                size="pill-lg"
+                className="mt-4 w-full"
                 onClick={() => void review()}
                 disabled={busy !== null || blockedItems.length > 0}
               >
@@ -351,7 +352,8 @@ export function CartPage() {
                 </div>
               )}
               <Button
-                className="mt-4 h-10 w-full"
+                size="pill-lg"
+                className="mt-4 w-full"
                 onClick={() => void place()}
                 disabled={busy !== null || placeDisabledReason !== null}
                 aria-describedby={placeDisabledReason ? "place-reason" : undefined}

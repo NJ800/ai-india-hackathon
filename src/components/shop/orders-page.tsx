@@ -44,7 +44,7 @@ export function OrdersPage() {
         <EmptyState
           title="No orders yet"
           action={
-            <Button asChild>
+            <Button asChild size="pill">
               <Link href="/">Browse restaurants</Link>
             </Button>
           }
@@ -52,7 +52,7 @@ export function OrdersPage() {
           Orders you place here or through Genie show up in this list.
         </EmptyState>
       ) : (
-        <ul className="divide-y rounded-lg border bg-card" data-testid="order-list">
+        <ul className="divide-y rounded-xl border bg-card" data-testid="order-list">
           {orders.map((o) => (
             <li key={o.order_id}>
               <Link

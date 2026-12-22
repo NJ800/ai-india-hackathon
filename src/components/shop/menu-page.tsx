@@ -17,6 +17,7 @@ import {
 } from "../app/bits";
 import { allergenLabel, rupees } from "../app/format";
 import { useSession } from "../app/session";
+import { CuisinePhoto } from "./restaurant-card";
 
 type MenuDish = MenuView["dishes"][number];
 
@@ -125,9 +126,18 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
   return (
     <div className={cn(showCartBar && "pb-20")}>
       <BackLink />
-      <header className="mt-3 border-b pb-5">
+      <CuisinePhoto
+        cuisine={r.cuisine}
+        eager
+        sizes="(min-width: 1280px) 1216px, 100vw"
+        className={cn(
+          "mt-3 aspect-[2/1] rounded-2xl sm:aspect-[3/1] lg:aspect-[4/1]",
+          !r.is_open && "grayscale-[60%]",
+        )}
+      />
+      <header className="mt-5 pb-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-3xl leading-tight font-medium md:text-4xl">{r.name}</h1>
+          <h1 className="text-fluid-h1 font-medium">{r.name}</h1>
           <OpenBadge open={r.is_open} />
         </div>
         <p className="num mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -163,8 +173,34 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
         )}
       </header>
 
-      <section aria-labelledby="available-h" className="mt-6">
-        <h2 id="available-h" className="text-xl font-medium">
+      <nav
+        aria-label="Menu sections"
+        className="sticky top-16 z-20 mt-4 border-y bg-background/95 backdrop-blur-sm"
+      >
+        <ul className="flex gap-1 overflow-x-auto py-2 text-sm">
+          <li>
+            <a
+              href="#available-h"
+              className="inline-flex h-8 items-center rounded-full px-3.5 font-medium hover:bg-muted"
+            >
+              Available for you
+            </a>
+          </li>
+          {blocked.length > 0 && (
+            <li>
+              <a
+                href="#blocked-h"
+                className="inline-flex h-8 items-center rounded-full px-3.5 text-muted-foreground hover:bg-muted"
+              >
+                Not for your profile
+              </a>
+            </li>
+          )}
+        </ul>
+      </nav>
+
+      <section aria-labelledby="available-h" className="mt-6 scroll-mt-32">
+        <h2 id="available-h" className="text-fluid-h2 font-medium">
           Available for you{" "}
           <span className="num text-base text-muted-foreground">({allowed.length})</span>
         </h2>
@@ -177,7 +213,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
             .
           </p>
         ) : (
-          <ul className="mt-3 divide-y rounded-lg border bg-card" data-testid="menu-allowed">
+          <ul className="mt-3 grid gap-3 md:grid-cols-2" data-testid="menu-allowed">
             {allowed.map((d) => {
               const q = qtyOf(d.dish_id);
               return (
@@ -185,7 +221,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
                   key={d.dish_id}
                   data-testid="dish-row"
                   data-dish={d.dish_id}
-                  className="flex items-start gap-3 px-4 py-3.5"
+                  className="flex items-start gap-3 rounded-xl border bg-card px-4 py-4 transition-colors hover:border-foreground/20"
                 >
                   <VegMark type={d.veg_type} className="mt-1" />
                   <div className="min-w-0 flex-1">
@@ -213,7 +249,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
                     ) : (
                       <Button
                         variant="outline"
-                        size="sm"
+                        size="pill-sm"
                         className="w-16 border-primary/40 text-primary hover:text-primary"
                         disabled={pending === d.dish_id}
                         onClick={() => void add(d)}
@@ -231,21 +267,21 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
       </section>
 
       {blocked.length > 0 && (
-        <section aria-labelledby="blocked-h" className="mt-8">
-          <h2 id="blocked-h" className="text-xl font-medium">
+        <section aria-labelledby="blocked-h" className="mt-10 scroll-mt-32">
+          <h2 id="blocked-h" className="text-fluid-h2 font-medium">
             Not for your profile{" "}
             <span className="num text-base text-muted-foreground">({blocked.length})</span>
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             The server refuses these for your diet or allergies, here and in Genie.
           </p>
-          <ul className="mt-3 divide-y rounded-lg border bg-card/60" data-testid="menu-blocked">
+          <ul className="mt-3 grid gap-3 md:grid-cols-2" data-testid="menu-blocked">
             {blocked.map((d) => (
               <li
                 key={d.dish_id}
                 data-testid="dish-row"
                 data-dish={d.dish_id}
-                className="flex items-start gap-3 px-4 py-3"
+                className="flex items-start gap-3 rounded-xl border border-dashed bg-card/60 px-4 py-3.5"
               >
                 <VegMark type={d.veg_type} className="mt-1 opacity-70" />
                 <div className="min-w-0 flex-1">
@@ -272,14 +308,14 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
 
       {showCartBar && cart && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          <div className="container-fluid flex items-center justify-between gap-3 py-3">
             <p className="num text-sm">
               <span className="font-medium">
                 {cart.item_count} item{cart.item_count === 1 ? "" : "s"}
               </span>{" "}
               · {rupees(cart.total_rupees)} incl. delivery and GST
             </p>
-            <Button asChild className="gap-2">
+            <Button asChild size="pill">
               <Link href="/cart">
                 <ShoppingBag aria-hidden /> View cart
               </Link>

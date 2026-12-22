@@ -78,3 +78,30 @@ Dark mode swaps the same tokens (toggle in the header; `next-themes`, class stra
 ## Avoid
 
 Gradients, glassmorphism, glow, emoji, stock imagery, marketing copy, colour used for decoration, more than one accent, custom selects, spinners on lists, and fake or placeholder data.
+
+## v2: store-front layout, photos and fluid scale
+
+The page _structure_ follows common delivery-app patterns (photo hero, cuisine chips, carousels, card grid). We copy no other brand's name, colour, icons, copy or fonts. Brand stays Twiggy: saffron primary, Newsreader + Geist, lucide icons, our own `Button`.
+
+**Fluid scale** (`globals.css`, Tailwind `@utility`):
+
+- `container-fluid`: max 80rem, side padding `clamp(1rem, 3vw, 2rem)`. Used by the shell header, main, footer and the menu cart bar.
+- `text-fluid-hero` `clamp(2rem, 1.2rem + 3.4vw, 3.75rem)`, `text-fluid-h1` `clamp(1.75rem, 1.2rem + 2.2vw, 3rem)`, `text-fluid-h2` `clamp(1.25rem, 1rem + 1vw, 1.75rem)`.
+- `scroll-rail`: horizontal grid with scroll-snap and a hidden scrollbar. Touch, trackpad and keyboard scrolling all work; desktop also gets prev/next buttons (`shop/rail.tsx`).
+- Carousel card width `clamp(15rem, 27vw, 19rem)`; grid 1 → 2 (sm) → 3 (lg) → 4 (xl) columns.
+
+**Buttons:** new sizes `pill` (40 px), `pill-lg` (48 px), `pill-sm` (32 px) in `ui/button.tsx`, all `rounded-full`. Pills are for primary CTAs and filters; icon and destructive-confirm buttons are unchanged.
+
+**Imagery:**
+
+- One licensed photo per cuisine plus one login photo, self-hosted in `public/images/`, served through `next/image` (AVIF/WebP, `sizes`, lazy below the fold, `preload` + `fetchPriority="high"` for the hero and login photo). Credits: `docs/IMAGE_CREDITS.md` and the `/credits` page, linked from the footer and login.
+- Photos are _illustrative_: alt text says "<Cuisine> dishes (illustrative photo)", never that it is that restaurant's food.
+- Fixed aspect ratios (cards 16:10, menu banner 2:1 → 3:1 → 4:1) so nothing shifts while loading.
+- Closed restaurants: photo partly greyed, with a "Closed · hours" overlay on the card.
+- The home hero uses the vegetarian thali photo, so no diet is shown a dish it can't order.
+
+**Home:** hero (headline "What are you craving in {city}?", search pill, Ask Genie) → cuisine chips (toggle filter, `aria-pressed`) → filter pills → carousels (Your usual, Fastest near you, Top rated, Dishes under ₹200; open restaurants only, hidden while any filter is on) → "All restaurants" grid (closed last).
+
+**Menu:** photo banner, header, sticky section bar (Available for you / Not for your profile), dish tiles in 2 columns from md. All safety UI is unchanged.
+
+**Login:** split layout. On lg the photo fills the left half (sticky) with the wordmark, pitch and guardrail lines; on mobile it's a 192–240 px banner. Pill tabs, 44 px inputs, full-width pill CTA.

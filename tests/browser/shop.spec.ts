@@ -19,7 +19,9 @@ async function signUp(page: Page) {
   await page.getByLabel("City").selectOption("Bengaluru");
   await page.getByLabel("Budget per order (₹)").fill("400");
   await page.getByRole("button", { name: "Create account" }).last().click();
-  await expect(page.getByRole("heading", { name: "Restaurants in Bengaluru" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "What are you craving in Bengaluru?" }),
+  ).toBeVisible();
 }
 
 const dish = (page: Page, id: string) =>
@@ -34,7 +36,8 @@ test("browse, guardrails, checkout with acknowledgements, track and cancel", asy
   await expect(closed.getByTestId("open-badge")).toHaveText("Closed");
 
   // Menu: the peanut dish is shown as blocked, with the reason and no Add button.
-  await page.locator(`a[href="/restaurants/R001"]`).click();
+  // R001 can also sit in a carousel; click the one in the full grid.
+  await page.getByTestId("restaurant-list").locator(`a[href="/restaurants/R001"]`).click();
   await expect(page).toHaveURL(/\/restaurants\/R001$/);
   await expect(dish(page, "D0010")).toContainText("Contains peanut");
   await expect(dish(page, "D0010").getByRole("button")).toHaveCount(0);
@@ -93,4 +96,31 @@ test("signed-in pages redirect to sign-in when signed out", async ({ page }) => 
     await page.goto(path);
     await expect(page).toHaveURL(/\/login$/);
   }
+});
+
+test("cuisine rail filters the grid and carousels hide while filtering", async ({ page }) => {
+  await signUp(page);
+  const rails = page.getByRole("heading", { name: "Top rated" });
+  const list = page.getByTestId("restaurant-list");
+  await expect(list.getByTestId("restaurant-row").first()).toBeVisible();
+  // Carousels need open restaurants, so they depend on the time of day; check them only when shown.
+  const hadRails = await rails.isVisible();
+
+  const chip = page
+    .getByRole("navigation", { name: "Cuisines" })
+    .getByRole("button", { name: "Desserts" });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
+  await expect(page.getByLabel("Cuisine", { exact: true })).toHaveValue("Desserts");
+  if (hadRails) await expect(rails).toBeHidden();
+  await expect(list).toHaveAttribute("aria-busy", "false");
+  const rows = list.getByTestId("restaurant-row");
+  await expect(rows.first()).toBeVisible();
+  for (const text of await rows.allInnerTexts()) expect(text).toContain("Desserts");
+
+  // Toggling the chip off restores the store front.
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("heading", { name: "All restaurants" })).toBeVisible();
 });

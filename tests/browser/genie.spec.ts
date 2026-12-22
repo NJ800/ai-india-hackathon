@@ -20,7 +20,7 @@ async function signUp(page: Page, budget: number) {
   await page.getByLabel("City").selectOption("Bengaluru");
   await page.getByLabel("Budget per order (₹)").fill(String(budget));
   await page.getByRole("button", { name: "Create account" }).last().click();
-  await expect(page.getByRole("heading", { name: /^Restaurants in/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^What are you craving in/ })).toBeVisible();
   await page.getByRole("link", { name: "Genie", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Genie" })).toBeVisible();
 }

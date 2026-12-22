@@ -132,3 +132,44 @@
     }
   }
 }
+
+/* ---------- Fluid layout and type (scale smoothly from 375 px to wide screens) ---------- */
+
+@utility container-fluid {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 80rem; /* 1280 px */
+  padding-inline: clamp(1rem, 3vw, 2rem);
+}
+
+@utility text-fluid-hero {
+  font-size: clamp(2rem, 1.2rem + 3.4vw, 3.75rem);
+  line-height: 1.05;
+}
+
+@utility text-fluid-h1 {
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  line-height: 1.1;
+}
+
+@utility text-fluid-h2 {
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  line-height: 1.2;
+}
+
+/* Horizontal carousel: native scroll with snap; scrollbar hidden, keyboard scrolling still works. */
+@utility scroll-rail {
+  display: grid;
+  grid-auto-flow: column;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0.25rem;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    scroll-snap-align: start;
+  }
+}

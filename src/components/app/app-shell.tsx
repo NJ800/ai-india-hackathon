@@ -55,7 +55,7 @@ function ProfileLine({ onEdit }: { onEdit: () => void }) {
     <div className="border-b bg-muted/60">
       <div
         data-testid="profile"
-        className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1.5 text-xs text-muted-foreground"
+        className="container-fluid flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-xs text-muted-foreground"
       >
         <span>
           Delivering in <span className="text-foreground">{profile.city}</span>
@@ -96,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
+        <div className="container-fluid flex h-16 items-center gap-2">
           <Sheet open={navOpen} onOpenChange={setNavOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
@@ -126,7 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
 
-          <Link href="/" className="font-heading mr-4 text-xl font-semibold tracking-tight">
+          <Link href="/" className="mr-4 font-heading text-2xl font-semibold tracking-tight">
             Twiggy
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -170,9 +170,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <ProfileLine onEdit={() => setProfileOpen(true)} />
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:py-8">
+      <main id="main" className="container-fluid flex-1 py-6 md:py-8">
         {children}
       </main>
+      <footer className="border-t">
+        <div className="container-fluid flex flex-wrap items-center justify-between gap-2 py-5 text-xs text-muted-foreground">
+          <span>
+            Twiggy · a hackathon demo. Prices include ₹20 delivery and 5% GST at checkout.
+          </span>
+          <Link href="/credits" className="underline underline-offset-2 hover:text-foreground">
+            Photo credits
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }
