@@ -32,6 +32,10 @@ export default defineConfig({
           LLM_PROVIDER: "script",
           // 5×: accepted after 4 s, preparing after 12 s (the cancel window).
           SIM_SPEED: "5",
+          // No network weather: suggestions use time of day only, so tests are stable.
+          WEATHER_ENABLED: "false",
+          // Every test signs up a fresh user; the suite does more than 10 a minute.
+          SIGNUP_RATE_PER_MIN: "200",
         },
       },
 });

@@ -43,6 +43,7 @@ describe("systemPrompt", () => {
     // Thin results are explained with one offered relaxation; carts are never replaced silently.
     expect(p).toMatch(/only one or two places.*Don't relax a limit without asking/s);
     expect(p).toMatch(/CART_RESTAURANT_CONFLICT.*only after the user agrees/s);
+    expect(p).toMatch(/what should I eat\?.*suggest: true/s);
   });
 
   it("mentions the usual only when there is one", () => {

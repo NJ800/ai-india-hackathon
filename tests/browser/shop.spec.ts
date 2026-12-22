@@ -124,3 +124,27 @@ test("cuisine rail filters the grid and carousels hide while filtering", async (
   await expect(chip).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("heading", { name: "All restaurants" })).toBeVisible();
 });
+
+test("'Right now' suggestions: headline for the city, chips search for a dish the user can order", async ({
+  page,
+}) => {
+  await signUp(page);
+  const box = page.getByTestId("suggestions");
+  await expect(box).toBeVisible();
+  // Local test server has weather off, so the headline is time-of-day only; a deployment may add weather.
+  await expect(page.getByTestId("suggestions-headline")).toContainText("in Bengaluru");
+  const chips = box.getByTestId("suggestion");
+  expect(await chips.count()).toBeGreaterThan(0);
+  expect(await chips.count()).toBeLessThanOrEqual(3);
+
+  await chips.first().click();
+  await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
+  await expect(page.getByPlaceholder("Dosa, biryani, a restaurant…")).not.toHaveValue("");
+  await expect(page.getByRole("button", { name: "Open now" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    page.getByTestId("restaurant-list").getByTestId("restaurant-row").first(),
+  ).toBeVisible();
+});

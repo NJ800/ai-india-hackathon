@@ -317,6 +317,27 @@ describe("ordering flow", () => {
   });
 });
 
+describe("suggestions (search_restaurants suggest: true)", () => {
+  it("adds ideas for right now, each with a dish the profile allows; plain search is unchanged", async () => {
+    const c = await userClient({ diet: "jain", allergens: ["peanut"], city: "Bengaluru" });
+    const plain = await ok(c, "search_restaurants", { limit: 3 });
+    expect(plain.suggestions).toBeUndefined();
+
+    const s = await ok(c, "search_restaurants", { limit: 3, suggest: true });
+    expect(s.restaurants).toEqual(plain.restaurants);
+    const sg = s.suggestions;
+    expect(["breakfast", "lunch", "snack", "dinner", "late_night"]).toContain(sg.meal_period);
+    expect(sg.headline).toMatch(/Bengaluru/);
+    expect(sg.suggestions.length).toBeLessThanOrEqual(3);
+    for (const x of sg.suggestions) {
+      const menu = await ok(c, "get_menu", { restaurant_id: x.top.restaurant_id });
+      const d = menu.dishes.find((m: Json) => m.dish_id === x.top.dish_id);
+      expect(d.allowed).toBe(true);
+      expect(d.allergens).not.toContain("peanut");
+    }
+  });
+});
+
 describe("guardrails (structured errors)", () => {
   it("diet, allergen, closed, unknown dish, bad quantity, restaurant conflict", async () => {
     const c = await userClient({ diet: "veg", allergens: ["peanut"], city: "Bengaluru" });

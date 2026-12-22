@@ -349,3 +349,12 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 - Read-aloud (off by default) reads only the reply text, never the "How I did this" trace. It prefers an en-IN / hi-IN voice.
 - Where the API is missing (e.g. Firefox), the mic is replaced by an icon with a tooltip that explains why. Denied permission, no speech, no mic and network errors each get a plain message. Esc stops listening.
 - Browser tests mock SpeechRecognition / speechSynthesis with `addInitScript`, in tests only.
+
+## Phase 8 B3: Time-of-day and weather suggestions
+
+- `services/suggest.ts` picks ideas from the IST time (breakfast / lunch / snack / dinner / late night) and the current weather (rainy / hot / cold / pleasant). Weather ideas come first.
+- Each idea is checked with the normal `searchRestaurants` (open only), so diet, allergens, city and open hours apply exactly as in search. An idea with nothing orderable is dropped. Suggestions never add to a cart.
+- Weather: Open-Meteo (free, no key), 2 s timeout, 30 min cache per ~1 km area (failures cached 5 min), response validated with zod. Any failure means time-of-day suggestions only. `WEATHER_ENABLED=false` turns it off; tests and the browser-test server never call the network.
+- MCP: an optional `suggest: true` on `search_restaurants` adds a `suggestions` field. Tool names stay frozen, and a search without it is unchanged (tested).
+- UI: "Right now" chips on the home page (they fill the search) and in an empty Genie chat (they send a request). Genie uses `suggest: true` for "what should I eat?".
+- Browser suite: sign-up is limited to 10 per IP per minute, and the suite now signs up more often than that. `SIGNUP_RATE_PER_MIN` raises it for the local test server only; `signupLimit()` caps it at 10 in production (tested).

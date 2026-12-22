@@ -94,6 +94,8 @@ It takes about 11 minutes because the expiry and delivery stages wait in real ti
 
 The required tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. There are also `update_cart_item` (setting quantity 0 removes the item) and `clear_cart`.
 
+`search_restaurants` also takes `suggest: true`. It then adds `suggestions`: ideas for right now based on the time in IST and the current weather (Open-Meteo), each with a dish this user can order now. The profile rules still apply.
+
 Every tool has a typed input and output schema. A successful call returns `structuredContent`, plus the same data as JSON text. A failed call returns `isError: true`, and its text is `{"code","message","details"}` with a stable code, for example `DIET_CONFLICT`, `ALLERGEN_CONFLICT`, `RESTAURANT_CLOSED`, `CART_RESTAURANT_CONFLICT`, `CONFIRMATION_NOT_FOUND`, `CONFIRMATION_EXPIRED`, `CART_CHANGED`, `ACK_REQUIRED`, `CANNOT_CANCEL` or `VALIDATION_ERROR`.
 
 The flow is: `search_restaurants` → `get_menu` → `add_to_cart` → `preview_order` (returns a `confirmation_id`, valid for 5 minutes) → the user confirms → `place_order({confirmation_id, acknowledgements?})`. If the preview lists `required_acknowledgements` (`over_budget`, `high_value`), the user must explicitly accept each one, and it must then be passed to `place_order`. Retrying `place_order` with the same id returns the same order.

@@ -10,6 +10,7 @@ import { api, type SearchView } from "../api";
 import { EmptyState, ErrorState } from "../app/bits";
 import { CUISINES, cuisineImage } from "../app/cuisine-image";
 import { useSession } from "../app/session";
+import { SuggestionChips, useSuggestions } from "../app/suggestions";
 import { CardSkeletons, RestaurantCard } from "./restaurant-card";
 import { Rail } from "./rail";
 
@@ -54,6 +55,7 @@ export function RestaurantsPage() {
   const [dataUrl, setDataUrl] = useState<string | null>(null); // the request `data` answers
   const [cheap, setCheap] = useState<SearchView | null>(null);
   const [usual, setUsual] = useState<Usual | null>(null);
+  const suggestions = useSuggestions();
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
 
@@ -294,6 +296,18 @@ export function RestaurantsPage() {
               </Link>
             </section>
           )}
+          <SuggestionChips
+            className="mt-8"
+            data={suggestions}
+            onPick={(s) =>
+              setFilters({
+                ...EMPTY,
+                query: s.dish_query ?? "",
+                cuisine: s.cuisine ?? "",
+                open_now: true,
+              })
+            }
+          />
           {fastest.length > 2 && (
             <Rail title="Fastest near you" description="Open now, quickest delivery first">
               {fastest.map((r, i) => (

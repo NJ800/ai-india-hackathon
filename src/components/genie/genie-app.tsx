@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { api } from "../api";
 import { useSession } from "../app/session";
+import { SuggestionChips, useSuggestions } from "../app/suggestions";
 import { CartPanel } from "./cart-panel";
 import { inlineTokens } from "./inline";
 import { speak, stopSpeaking, useVoiceInput, useVoiceSupport } from "./use-voice";
@@ -80,6 +81,7 @@ export function GenieApp() {
   const { refreshCart, profile } = useSession();
   const [input, setInput] = useState("");
   const [usual, setUsual] = useState<Usual | null>(null);
+  const suggestions = useSuggestions();
   const [manualRefresh, setManualRefresh] = useState(0);
   const { messages, sendMessage, status, error, stop } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
@@ -225,6 +227,10 @@ export function GenieApp() {
           {messages.length === 0 && (
             <div className="space-y-3 text-sm text-muted-foreground">
               <p className="font-heading text-xl text-foreground">What would you like to eat?</p>
+              <SuggestionChips
+                data={suggestions}
+                onPick={(s) => send(`Suggest ${s.label.toLowerCase()} I can order right now`)}
+              />
               <div className="flex flex-wrap gap-2">
                 {usual && (
                   <button

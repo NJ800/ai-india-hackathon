@@ -46,6 +46,10 @@ export const envSchema = z
     SIM_SPEED: positiveNumber(1),
     /** Enforce open_hours (IST) in addition to the dataset's is_open flag. */
     ENFORCE_OPEN_HOURS: bool(false),
+    /** Fetch current weather (Open-Meteo, no key) to rank food suggestions. Off in tests. */
+    WEATHER_ENABLED: bool(true),
+    /** Sign-ups per IP per minute. Raised only for the local browser-test server; capped at 10 in production. */
+    SIGNUP_RATE_PER_MIN: positiveNumber(10),
     /** Allow POST /api/eval/token (required for grading). */
     EVAL_TOKEN_ENABLED: bool(true),
     /** ETA travel speed and fixed pickup buffer. */

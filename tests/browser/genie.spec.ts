@@ -147,3 +147,14 @@ test("a status line while Genie works, a collapsed trace after, and a note for a
       .getByRole("button", { name: /How I did this/ }),
   ).toBeVisible();
 });
+
+test("suggestion chips on an empty chat send a plain request", async ({ page }) => {
+  await signUp(page, 500);
+  const chip = page.getByTestId("suggestions").getByTestId("suggestion").first();
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(page.getByTestId("msg-user").first()).toContainText(
+    /^Suggest .+ I can order right now$/,
+  );
+  await expect(page.getByTestId("msg-assistant")).toHaveCount(1);
+});

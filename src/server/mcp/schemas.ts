@@ -87,6 +87,12 @@ export const searchInput = z.object({
       "true = only restaurants open now. Default false: closed ones are listed last, with is_open:false (they can't take orders)",
     ),
   limit: int(1, 50).optional().describe("Default 10"),
+  suggest: z
+    .boolean()
+    .optional()
+    .describe(
+      "true = also return `suggestions`: ideas for right now (time of day in IST + current weather), each with a dish this user can order now. Use for 'what should I eat?'. The profile still applies; nothing is added to the cart",
+    ),
 });
 
 export const menuInput = z.object({
@@ -146,6 +152,35 @@ export const searchOutput = z.object({
         .describe("Up to 3 allowed dishes matching every filter"),
     }),
   ),
+  suggestions: z
+    .object({
+      meal_period: z.string().describe("breakfast | lunch | snack | dinner | late_night (IST)"),
+      weather: z
+        .object({ kind: z.string(), temp_c: z.number(), summary: z.string() })
+        .nullable()
+        .describe("null when weather is unavailable"),
+      headline: z.string(),
+      suggestions: z.array(
+        z.object({
+          id: z.string(),
+          label: z.string(),
+          reason: z.string(),
+          dish_query: z.string().optional().describe("Pass as dish_query to search for more"),
+          cuisine: z.string().optional(),
+          restaurant_count: z.number(),
+          top: z.object({
+            restaurant_id: z.string(),
+            restaurant_name: z.string(),
+            dish_id: z.string(),
+            dish_name: z.string(),
+            price_rupees: z.number(),
+            eta_min: z.number(),
+          }),
+        }),
+      ),
+    })
+    .optional()
+    .describe("Only when suggest: true"),
 });
 
 export const menuOutput = z.object({

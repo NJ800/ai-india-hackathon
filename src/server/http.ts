@@ -94,6 +94,12 @@ export function clientIp(req: NextRequest): string {
   return fwd || req.headers.get("x-real-ip") || "unknown";
 }
 
+/** Sign-ups per IP per minute: configurable for local test servers, never above 10 in production. */
+export function signupLimit(nodeEnv: string, configured: number): number {
+  const PROD_MAX = 10;
+  return nodeEnv === "production" ? Math.min(configured, PROD_MAX) : configured;
+}
+
 export function limiter(opts: { limit: number; windowMs: number }) {
   const rl = createRateLimiter(opts);
   return (key: string) => {

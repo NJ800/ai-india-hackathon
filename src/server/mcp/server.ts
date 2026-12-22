@@ -6,6 +6,8 @@ import { addToCart, clearCart, updateCartItem, viewCart } from "../services/cart
 import { getMenu, searchRestaurants } from "../services/catalog";
 import { serviceCtx, type ServiceCtx } from "../services/config";
 import { cancelOrder, placeOrder, previewOrder, trackOrder } from "../services/orders";
+import { getSuggestions } from "../services/suggest";
+import { weatherSource } from "../services/weather";
 import * as S from "./schemas";
 
 /**
@@ -131,7 +133,17 @@ export function createMcpServer({ db, userId, ctx = () => serviceCtx() }: McpDep
       output: S.searchOutput,
       annotations: { readOnlyHint: true },
     },
-    (a, c) => searchRestaurants(db, userId, a, c),
+    async ({ suggest, ...a }, c) => {
+      const found = await searchRestaurants(db, userId, a, c);
+      if (!suggest) return found;
+      const { meal_period, weather, headline, suggestions } = await getSuggestions(
+        db,
+        userId,
+        c,
+        weatherSource(),
+      );
+      return { ...found, suggestions: { meal_period, weather, headline, suggestions } };
+    },
   );
 
   tool(
