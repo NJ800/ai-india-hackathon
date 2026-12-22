@@ -9,8 +9,18 @@ import { Input } from "@/components/ui/input";
 import { api } from "../api";
 import { useSession } from "../app/session";
 import { CartPanel } from "./cart-panel";
+import { inlineTokens } from "./inline";
 import { OrderCard } from "./order-card";
-import { PreviewNotice, ToolCall, toolData, type ToolPart } from "./tool-trace";
+import { afterStepLabel, hasReplyText, isRunning, nameIndex, runningLabel } from "./steps";
+import {
+  PreviewNotice,
+  StepNote,
+  StepsDisclosure,
+  ThinkingStatus,
+  toolData,
+  type StepTimes,
+  type ToolPart,
+} from "./tool-trace";
 
 const CART_TOOLS = new Set([
   "add_to_cart",
@@ -35,19 +45,19 @@ interface Usual {
 const toolParts = (m: UIMessage) =>
   m.parts.filter((p) => p.type === "dynamic-tool") as unknown as ToolPart[];
 
-/** Render **bold** in model text without ever injecting HTML. */
+/** Render bullets, **bold** and *italic* in model text without ever injecting HTML. */
 function Inline({ text }: { text: string }) {
   return (
     <>
-      {text
-        .split(/(\*\*[^*]+\*\*)/g)
-        .map((s, i) =>
-          s.startsWith("**") && s.endsWith("**") ? (
-            <strong key={i}>{s.slice(2, -2)}</strong>
-          ) : (
-            <Fragment key={i}>{s}</Fragment>
-          ),
-        )}
+      {inlineTokens(text).map((t, i) =>
+        t.kind === "strong" ? (
+          <strong key={i}>{t.text}</strong>
+        ) : t.kind === "em" ? (
+          <em key={i}>{t.text}</em>
+        ) : (
+          <Fragment key={i}>{t.text}</Fragment>
+        ),
+      )}
     </>
   );
 }
@@ -64,7 +74,7 @@ function errorText(e: Error): string {
 }
 
 export function GenieApp() {
-  const { refreshCart } = useSession();
+  const { refreshCart, profile } = useSession();
   const [input, setInput] = useState("");
   const [usual, setUsual] = useState<Usual | null>(null);
   const [manualRefresh, setManualRefresh] = useState(0);
@@ -72,6 +82,23 @@ export function GenieApp() {
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
   const busy = status === "submitted" || status === "streaming";
+  const names = useMemo(() => nameIndex(messages.flatMap(toolParts)), [messages]);
+  const last = messages.at(-1);
+
+  // The status line: what Genie is doing right now, in words. It fades once reply text streams.
+  const thinking = useMemo(() => {
+    if (!busy) return null;
+    if (!last || last.role !== "assistant") return { label: "Thinking…", fading: false };
+    const tail = last.parts.at(-1);
+    const fading = tail?.type === "text" && tail.text.trim().length > 0;
+    const tools = toolParts(last);
+    const runningTool = [...tools].reverse().find(isRunning);
+    if (runningTool) {
+      return { label: runningLabel(runningTool, names, { diet: profile.diet }), fading };
+    }
+    const lastTool = tools.at(-1);
+    return { label: lastTool ? afterStepLabel(lastTool, names) : "Thinking…", fading };
+  }, [busy, last, names, profile.diet]);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -128,16 +155,11 @@ export function GenieApp() {
           </h1>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="size-3.5 text-success" aria-hidden />
-            Orders only after you see a preview and say yes. Each tool call is shown under the
-            reply.
+            Orders only after you see a preview and say yes. Every reply shows how it was done.
           </p>
         </header>
 
-        <div
-          className="flex-1 space-y-4 overflow-y-auto px-4 py-4"
-          aria-live="polite"
-          data-testid="messages"
-        >
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" data-testid="messages">
           {messages.length === 0 && (
             <div className="space-y-3 text-sm text-muted-foreground">
               <p className="font-heading text-xl text-foreground">What would you like to eat?</p>
@@ -170,45 +192,64 @@ export function GenieApp() {
             </div>
           )}
 
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={m.role === "user" ? "flex justify-end" : ""}
-              data-testid={`msg-${m.role}`}
-            >
+          <div aria-live="polite" className="space-y-4">
+            {messages.map((m) => (
               <div
-                className={
-                  m.role === "user"
-                    ? "max-w-[85%] rounded-2xl rounded-br-sm bg-secondary px-4 py-2 text-sm"
-                    : "max-w-full text-sm leading-relaxed"
-                }
+                key={m.id}
+                className={m.role === "user" ? "flex justify-end" : ""}
+                data-testid={`msg-${m.role}`}
               >
-                {m.parts.map((p, i) => {
-                  if (p.type === "text") {
-                    return (
-                      <p key={i} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                        {m.role === "assistant" ? <Inline text={p.text} /> : p.text}
+                <div
+                  className={
+                    m.role === "user"
+                      ? "max-w-[85%] rounded-2xl rounded-br-sm bg-secondary px-4 py-2 text-sm"
+                      : "max-w-full text-sm leading-relaxed"
+                  }
+                >
+                  {m.parts.map((p, i) => {
+                    if (p.type === "text") {
+                      if (!p.text.trim()) return null;
+                      return (
+                        <p key={i} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                          {m.role === "assistant" ? <Inline text={p.text} /> : p.text}
+                        </p>
+                      );
+                    }
+                    if (p.type === "dynamic-tool") {
+                      return (
+                        <Fragment key={i}>
+                          <StepNote part={p as unknown as ToolPart} names={names} />
+                          <PreviewNotice part={p as unknown as ToolPart} />
+                        </Fragment>
+                      );
+                    }
+                    return null;
+                  })}
+                  {m.role === "assistant" &&
+                    !(busy && m.id === last?.id) &&
+                    !hasReplyText(m.parts as { type: string; text?: string }[]) && (
+                      <p
+                        role="note"
+                        data-testid="empty-reply"
+                        className="text-sm text-muted-foreground"
+                      >
+                        I didn&apos;t finish writing a reply. You can see what I did below; please
+                        ask again.
                       </p>
-                    );
-                  }
-                  if (p.type === "dynamic-tool") {
-                    return (
-                      <Fragment key={i}>
-                        <ToolCall part={p as unknown as ToolPart} />
-                        <PreviewNotice part={p as unknown as ToolPart} />
-                      </Fragment>
-                    );
-                  }
-                  return null;
-                })}
+                    )}
+                  {m.role === "assistant" && !(busy && m.id === last?.id) && (
+                    <StepsDisclosure
+                      parts={toolParts(m)}
+                      names={names}
+                      diet={profile.diet}
+                      times={(m.metadata as { steps?: StepTimes } | undefined)?.steps}
+                    />
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-          {status === "submitted" && (
-            <p className="text-sm text-muted-foreground" role="status">
-              Genie is thinking…
-            </p>
-          )}
+            ))}
+          </div>
+          {thinking && <ThinkingStatus label={thinking.label} fading={thinking.fading} />}
           {error && (
             <p
               role="alert"

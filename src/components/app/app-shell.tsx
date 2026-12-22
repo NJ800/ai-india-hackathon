@@ -11,6 +11,7 @@ import { allergenLabel, DIET_LABEL, rupees } from "./format";
 import { ProfilePanel } from "./profile-panel";
 import { useSession } from "./session";
 import { ThemeToggle } from "./theme";
+import { plural } from "@/lib/plural";
 
 const NAV = [
   {
@@ -28,7 +29,7 @@ function CartLink() {
   const active = usePathname() === "/cart";
   return (
     <Button asChild variant={active ? "secondary" : "ghost"} className="gap-2">
-      <Link href="/cart" aria-label={`Cart, ${n} item${n === 1 ? "" : "s"}`}>
+      <Link href="/cart" aria-label={`Cart, ${plural(n, "item")}`}>
         <ShoppingBag aria-hidden />
         <span className="hidden sm:inline">Cart</span>
         <span

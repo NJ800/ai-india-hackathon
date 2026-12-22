@@ -20,6 +20,9 @@ import { isAffirmative } from "./affirm";
  *   ask                → replies with a question (no tool)
  *
  * Several commands separated by ";" run one per step in the same turn.
+ * Two flags shape the final reply (for UI tests of the status line and fallback):
+ *   slow    → waits 1.5 s before the final reply
+ *   silent  → ends the turn with no reply text at all (like a model that returns nothing)
  */
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
@@ -133,10 +136,13 @@ export function scriptModel() {
     doStream: async ({ prompt, toolChoice }) => {
       const last = prompt[prompt.length - 1];
       // "a; b; c" runs one command per step, then the result of the last is echoed.
-      const commands = lastUserText(prompt)
+      const all = lastUserText(prompt)
         .split(";")
         .map((c) => c.trim())
         .filter(Boolean);
+      const silent = all.includes("silent");
+      const slow = all.includes("slow");
+      const commands = all.filter((c) => c !== "silent" && c !== "slow");
       const done = callsSinceUser(prompt);
       let parts: LanguageModelV4StreamPart[];
       if (toolChoice?.type === "none") {
@@ -145,7 +151,12 @@ export function scriptModel() {
       } else if (last?.role === "tool" && done >= commands.length) {
         // Last step: report what the tool said.
         const r = last.content.find((p) => p.type === "tool-result");
-        parts = textParts(r ? `${r.toolName}: ${resultText(r.output)}` : "Done.");
+        parts = silent
+          ? ([
+              { type: "finish", usage, finishReason: { unified: "stop", raw: "stop" } },
+            ] as LanguageModelV4StreamPart[])
+          : textParts(r ? `${r.toolName}: ${resultText(r.output)}` : "Done.");
+        if (slow) await new Promise((res) => setTimeout(res, 1500));
       } else {
         const d = decide(prompt, commands[done] ?? "");
         parts =

@@ -1,113 +1,201 @@
 "use client";
 
+import { Check, ChevronDown, Info, LoaderCircle, X } from "lucide-react";
+import { useId, useState } from "react";
+import { plural } from "@/lib/plural";
+import { cn } from "@/lib/utils";
 import { rupees } from "../api";
+import {
+  doneLabel,
+  friendlyNote,
+  stepResult,
+  stepStatus,
+  toolData,
+  toolError,
+  type Names,
+  type ToolPart,
+} from "./steps";
 
-/** A dynamic-tool UI part (MCP tools are dynamic tools in the AI SDK). */
-export interface ToolPart {
-  type: "dynamic-tool";
-  toolName: string;
-  toolCallId: string;
-  state: string;
-  input?: unknown;
-  output?: unknown;
-  errorText?: string;
+export type StepTimes = Record<string, { start?: number; end?: number }>;
+
+/**
+ * One friendly line while Genie works ("Checking the menu at Chaat Hub 1…").
+ * It fades out once the reply starts streaming. role=status is polite.
+ */
+export function ThinkingStatus({ label, fading }: { label: string; fading: boolean }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="genie-status"
+      aria-hidden={fading || undefined}
+      className={cn(
+        "flex items-center gap-2.5 text-sm transition-opacity duration-300 motion-reduce:transition-none",
+        fading ? "opacity-0" : "opacity-100",
+      )}
+    >
+      <span className="relative flex size-2.5" aria-hidden>
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/50 motion-reduce:hidden" />
+        <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
+      </span>
+      <span className="text-shimmer">{label}</span>
+    </div>
+  );
 }
 
-interface McpResult {
-  isError?: boolean;
-  structuredContent?: Record<string, unknown>;
-  content?: { type: string; text?: string }[];
+/** A dish was skipped, a restaurant is closed…: said plainly, inside the conversation. */
+export function StepNote({ part, names }: { part: ToolPart; names: Names }) {
+  const note = friendlyNote(part, names);
+  if (!note) return null;
+  return (
+    <p
+      role="note"
+      data-testid="step-note"
+      className="my-1.5 flex items-start gap-2 rounded-md bg-muted/70 px-3 py-2 text-xs text-foreground"
+    >
+      <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      {note}
+    </p>
+  );
 }
-
-/** The tool's error `{code, message}`, if it failed. */
-export function toolError(part: ToolPart): { code: string; message: string } | null {
-  if (part.state === "output-error") return { code: "TOOL_ERROR", message: part.errorText ?? "" };
-  const out = part.output as McpResult | undefined;
-  if (part.state !== "output-available" || !out?.isError) return null;
-  const text = out.content?.find((c) => c.type === "text")?.text ?? "";
-  try {
-    const e = JSON.parse(text) as { code?: string; message?: string };
-    return { code: e.code ?? "ERROR", message: e.message ?? text };
-  } catch {
-    return { code: "ERROR", message: text };
-  }
-}
-
-/** Successful structured output, or null. */
-export function toolData<T = Record<string, unknown>>(part: ToolPart): T | null {
-  const out = part.output as McpResult | undefined;
-  if (part.state !== "output-available" || !out || out.isError) return null;
-  return (out.structuredContent as T) ?? null;
-}
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
-function summarize(part: ToolPart): string {
-  if (part.state === "input-streaming" || part.state === "input-available") return "running…";
-  const err = toolError(part);
-  if (err) return `${err.code}: ${err.message}`;
-  const d = toolData<any>(part);
-  if (!d) return "done";
-  switch (part.toolName) {
-    case "search_restaurants":
-      return `${d.restaurants?.length ?? 0} restaurants`;
-    case "get_menu":
-      return `${d.restaurant?.name ?? ""}: ${d.dishes?.length ?? 0} dishes`;
-    case "add_to_cart":
-    case "update_cart_item":
-    case "clear_cart":
-    case "view_cart":
-      return `${d.item_count ?? 0} items · ${rupees(d.total_rupees ?? 0)}`;
-    case "preview_order":
-      return `${rupees(d.total_rupees)} · ${d.eta_min} min${d.required_acknowledgements?.length ? ` · needs ${d.required_acknowledgements.join(", ")}` : ""}`;
-    case "place_order":
-    case "track_order":
-    case "cancel_order":
-      return `${d.status} · ${String(d.order_id).slice(0, 8)}`;
-    default:
-      return "done";
-  }
-}
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 const short = (v: unknown) => {
   const s = JSON.stringify(v, null, 2) ?? "";
   return s.length > 4000 ? `${s.slice(0, 4000)}\n…` : s;
 };
 
-/** Collapsible trace row: tool name, args and a short result. */
-export function ToolCall({ part }: { part: ToolPart }) {
+function duration(t: { start?: number; end?: number } | undefined): string | null {
+  if (!t?.start || !t.end || t.end < t.start) return null;
+  const s = (t.end - t.start) / 1000;
+  if (s < 0.1) return "<0.1 s";
+  return s < 10 ? `${s.toFixed(1)} s` : `${Math.round(s)} s`;
+}
+
+function StepRow({
+  part,
+  names,
+  diet,
+  time,
+}: {
+  part: ToolPart;
+  names: Names;
+  diet?: string;
+  time?: { start?: number; end?: number };
+}) {
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
+  const status = stepStatus(part);
   const err = toolError(part);
-  const running = part.state === "input-streaming" || part.state === "input-available";
-  const out = part.output as McpResult | undefined;
+  const out = part.output as { structuredContent?: unknown } | undefined;
+  const took = duration(time);
   return (
-    <details
-      className={`my-1.5 rounded-md border text-xs ${err ? "border-destructive/30 bg-danger-soft" : "bg-muted/50"}`}
+    <li
       data-testid="tool-call"
       data-tool={part.toolName}
-      data-status={running ? "running" : err ? "error" : "ok"}
+      data-status={status}
+      className="py-2 first:pt-0 last:pb-0"
     >
-      <summary className="cursor-pointer px-2.5 py-1.5 font-mono">
+      <div className="flex items-start gap-2.5">
         <span
-          className={err ? "text-destructive" : running ? "text-muted-foreground" : "text-success"}
+          className={cn(
+            "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full",
+            status === "ok" && "bg-success/15 text-success",
+            status === "error" && "bg-warning-soft text-warning",
+            status === "running" && "text-muted-foreground",
+          )}
         >
-          {err ? "✕" : running ? "…" : "✓"}
-        </span>{" "}
-        <span className="font-semibold">{part.toolName}</span>{" "}
-        <span className="text-muted-foreground">{summarize(part)}</span>
-      </summary>
-      <div className="space-y-1 border-t px-2.5 py-1.5">
-        <div className="text-muted-foreground">args</div>
-        <pre className="overflow-x-auto whitespace-pre-wrap">{short(part.input ?? {})}</pre>
-        {!running && (
-          <>
-            <div className="text-muted-foreground">result</div>
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap">
-              {short(err ?? out?.structuredContent ?? out ?? part.errorText)}
+          {status === "ok" ? (
+            <Check className="size-3" aria-label="Done" />
+          ) : status === "error" ? (
+            <X className="size-3" aria-label="Didn't go through" />
+          ) : (
+            <LoaderCircle
+              className="size-3 animate-spin motion-reduce:animate-none"
+              aria-label="Running"
+            />
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="text-foreground">{doneLabel(part, names, { diet })}</span>
+            {took && <span className="num text-muted-foreground">{took}</span>}
+          </div>
+          <div className="text-muted-foreground">{stepResult(part)}</div>
+          <button
+            type="button"
+            className="mt-0.5 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+            aria-expanded={open}
+            aria-controls={detailsId}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? "Hide details" : "Show details"}
+          </button>
+          {/* Raw tool call for the curious; kept in the DOM so its text is findable. */}
+          <div id={detailsId} hidden={!open} className="mt-1 space-y-1 font-mono">
+            <div className="text-muted-foreground">tool · {part.toolName}</div>
+            <pre className="overflow-x-auto rounded bg-muted/60 p-2 whitespace-pre-wrap">
+              {short(part.input ?? {})}
             </pre>
-          </>
-        )}
+            {status !== "running" && (
+              <pre className="max-h-64 overflow-auto rounded bg-muted/60 p-2 whitespace-pre-wrap">
+                {short(err ?? out?.structuredContent ?? part.output ?? part.errorText)}
+              </pre>
+            )}
+          </div>
+        </div>
       </div>
-    </details>
+    </li>
+  );
+}
+
+/** "How I did this · 3 steps": the tool trace, collapsed by default. */
+export function StepsDisclosure({
+  parts,
+  names,
+  diet,
+  times,
+}: {
+  parts: ToolPart[];
+  names: Names;
+  diet?: string;
+  times?: StepTimes;
+}) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  if (parts.length === 0) return null;
+  const blocked = parts.filter((p) => stepStatus(p) === "error").length;
+  return (
+    <div className="mt-2 text-xs" data-testid="steps">
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 rounded text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        How I did this · {plural(parts.length, "step")}
+        {blocked > 0 && <span> · {blocked} didn&apos;t go through</span>}
+        <ChevronDown
+          className={cn("size-3.5 transition-transform", open && "rotate-180")}
+          aria-hidden
+        />
+      </button>
+      <ol
+        id={listId}
+        hidden={!open}
+        className="mt-2 divide-y rounded-lg border bg-background/60 px-3 py-2"
+      >
+        {parts.map((p) => (
+          <StepRow
+            key={p.toolCallId}
+            part={p}
+            names={names}
+            diet={diet}
+            time={times?.[p.toolCallId]}
+          />
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -136,3 +224,5 @@ export function PreviewNotice({ part }: { part: ToolPart }) {
     </p>
   );
 }
+
+export { toolData, type ToolPart };

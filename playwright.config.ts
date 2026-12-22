@@ -10,6 +10,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // One `next dev` server with a single-connection PGlite serves every browser. More than a
+  // few parallel workers queue requests behind cold route compiles and trip the 5 s asserts.
+  workers: 3,
   reporter: process.env.CI ? "github" : "list",
   timeout: 60_000,
   use: { baseURL, trace: "retain-on-failure" },

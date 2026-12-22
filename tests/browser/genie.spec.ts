@@ -22,7 +22,9 @@ async function signUp(page: Page, budget: number) {
   await page.getByRole("button", { name: "Create account" }).last().click();
   await expect(page.getByRole("heading", { name: /^What are you craving in/ })).toBeVisible();
   await page.getByRole("link", { name: "Genie", exact: true }).first().click();
-  await expect(page.getByRole("heading", { name: "Genie" })).toBeVisible();
+  // The test server is `next dev`: the first visit compiles /genie on demand, which can
+  // take longer than the default 5 s while other workers load it too.
+  await expect(page.getByRole("heading", { name: "Genie" })).toBeVisible({ timeout: 30_000 });
 }
 
 async function say(page: Page, text: string) {
@@ -39,9 +41,22 @@ const lastCall = (page: Page, tool: string) =>
 test("order flow with trace, live cart, gate and tracking", async ({ page }) => {
   await signUp(page, 300);
 
-  // Guardrail: a non-veg dish is refused by the server, and the trace says why.
+  // Guardrail: a non-veg dish is refused by the server. The chat says so in plain words
+  // (no error code), and the collapsed trace keeps the raw code.
   await say(page, "add D0002");
+  await expect(page.getByTestId("step-note").last()).toContainText(/^Skipped .+ — not allowed/);
+  await expect(page.getByTestId("step-note").last()).not.toContainText("DIET_CONFLICT");
+  const steps = page
+    .getByTestId("msg-assistant")
+    .last()
+    .getByRole("button", { name: /How I did this · 1 step/ });
+  await expect(steps).toHaveAttribute("aria-expanded", "false");
+  await expect(lastCall(page, "add_to_cart")).toBeHidden();
+  await steps.click();
+  await expect(lastCall(page, "add_to_cart")).toBeVisible();
   await expect(lastCall(page, "add_to_cart")).toHaveAttribute("data-status", "error");
+  await expect(lastCall(page, "add_to_cart")).toContainText("Blocked: not allowed");
+  await lastCall(page, "add_to_cart").getByRole("button", { name: "Show details" }).click();
   await expect(lastCall(page, "add_to_cart")).toContainText("DIET_CONFLICT");
 
   // Add to cart: the trace shows it and the cart panel refreshes.
@@ -51,19 +66,26 @@ test("order flow with trace, live cart, gate and tracking", async ({ page }) => 
   await expect(cart).toContainText("2× Mysore Masala Dosa");
   await expect(cart).toContainText("over");
 
-  // The trace row expands to show args and result.
-  await lastCall(page, "add_to_cart").locator("summary").click();
+  // The trace expands to human steps, and "Show details" reveals args and result.
+  await page
+    .getByTestId("msg-assistant")
+    .last()
+    .getByRole("button", { name: /How I did this/ })
+    .click();
+  await expect(lastCall(page, "add_to_cart")).toContainText("Added Mysore Masala Dosa");
+  await expect(lastCall(page, "add_to_cart")).toContainText("2 items");
+  await lastCall(page, "add_to_cart").getByRole("button", { name: "Show details" }).click();
   await expect(lastCall(page, "add_to_cart")).toContainText('"dish_id": "D0001"');
 
   // Preview: over the ₹300 budget, so it needs an acknowledgement.
   await say(page, "preview");
-  await expect(lastCall(page, "preview_order")).toContainText("needs over_budget");
+  await expect(lastCall(page, "preview_order")).toContainText("needs your OK: over your budget");
   await expect(page.getByTestId("ack-notice").last()).toContainText("over your budget");
 
   // First yes: the code gate refuses and asks for a second confirmation.
   await say(page, "yes");
   await expect(lastCall(page, "place_order")).toHaveAttribute("data-status", "error");
-  await expect(lastCall(page, "place_order")).toContainText("SECOND_CONFIRMATION_REQUIRED");
+  await expect(lastCall(page, "place_order")).toContainText("Waiting for your second yes");
   await expect(page.getByTestId("order-card")).toHaveCount(0);
 
   // Second yes: placed. The cart empties and the tracking card appears and advances.
@@ -81,6 +103,47 @@ test("place without a shown preview is refused by the gate", async ({ page }) =>
   await signUp(page, 5000);
   await say(page, "add D0001");
   await say(page, `place ${"a".repeat(32)}`);
-  await expect(lastCall(page, "place_order")).toContainText("PREVIEW_NOT_SHOWN");
+  await expect(lastCall(page, "place_order")).toContainText("Held until you see a preview");
   await expect(page.getByTestId("order-card")).toHaveCount(0);
+});
+
+test("a status line while Genie works, a collapsed trace after, and a note for an empty reply", async ({
+  page,
+}) => {
+  await signUp(page, 500);
+
+  // Working: one friendly status line (no tool names), announced politely.
+  await page.getByLabel("Message Genie").fill("search dosa; slow");
+  await page.getByRole("button", { name: "Send" }).click();
+  const status = page.getByTestId("genie-status");
+  await expect(status).toBeVisible();
+  await expect(status).toHaveAttribute("role", "status");
+  await expect(status).toContainText(/…$/);
+  await expect(status).not.toContainText("search_restaurants");
+  // The trace link only appears once the reply is done.
+  await expect(page.getByRole("button", { name: /How I did this/ })).toHaveCount(0);
+
+  // Replied: the status line is gone and the trace is a quiet, collapsed link.
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+  await expect(status).toHaveCount(0);
+  const reply = page.getByTestId("msg-assistant").last();
+  const trace = reply.getByRole("button", { name: /How I did this · 1 step/ });
+  await expect(trace).toHaveAttribute("aria-expanded", "false");
+  await trace.click();
+  await expect(lastCall(page, "search_restaurants")).toContainText(
+    "Searched restaurants (veg, dosa)",
+  );
+  await expect(lastCall(page, "search_restaurants")).toContainText(
+    /Found \d+ restaurants?|No matches/,
+  );
+
+  // A model that returns no text after a tool still leaves a readable message.
+  await say(page, "search dosa; silent");
+  await expect(page.getByTestId("empty-reply").last()).toBeVisible();
+  await expect(
+    page
+      .getByTestId("msg-assistant")
+      .last()
+      .getByRole("button", { name: /How I did this/ }),
+  ).toBeVisible();
 });

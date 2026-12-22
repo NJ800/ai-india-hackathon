@@ -40,6 +40,9 @@ describe("systemPrompt", () => {
     // Limits survive "pick for me"; quantity is never cut to fit the budget.
     expect(p).toMatch(/"Pick for me".*never break a limit/);
     expect(p).toMatch(/Never cut it to fit the budget/);
+    // Thin results are explained with one offered relaxation; carts are never replaced silently.
+    expect(p).toMatch(/only one or two places.*Don't relax a limit without asking/s);
+    expect(p).toMatch(/CART_RESTAURANT_CONFLICT.*only after the user agrees/s);
   });
 
   it("mentions the usual only when there is one", () => {

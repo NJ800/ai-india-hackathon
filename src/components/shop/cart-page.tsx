@@ -21,6 +21,7 @@ import {
 } from "../app/bits";
 import { ACK_LABEL, istTime, rupees } from "../app/format";
 import { useSession } from "../app/session";
+import { plural } from "@/lib/plural";
 
 /** Errors that mean "this preview is no longer usable": show them and offer a fresh review. */
 const STALE = new Set(["CART_CHANGED", "CONFIRMATION_EXPIRED", "CONFIRMATION_NOT_FOUND"]);
@@ -400,7 +401,7 @@ export function CartPage() {
         open={confirmClear}
         onOpenChange={setConfirmClear}
         title="Clear your cart?"
-        description={`This removes all ${cart.item_count} item${cart.item_count === 1 ? "" : "s"} from ${cart.restaurant?.name ?? "your cart"}.`}
+        description={`This removes all ${plural(cart.item_count, "item")} from ${cart.restaurant?.name ?? "your cart"}.`}
         confirmLabel="Clear cart"
         destructive
         busy={busy === "clear"}

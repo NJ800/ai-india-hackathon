@@ -3,6 +3,7 @@ import { chatErrorMessage } from "@/agent/errors";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { connectMcp, runGenieTurn } from "@/agent/genie";
+import { stepTimingMetadata } from "@/agent/timing";
 import { genieModel } from "@/agent/model";
 import { env } from "@/env";
 import { getDb } from "@/server/db/client";
@@ -123,6 +124,8 @@ export async function POST(req: NextRequest) {
       return result.toUIMessageStreamResponse({
         originalMessages: messages,
         headers: { "Cache-Control": "no-store" },
+        // Step timestamps for "How I did this" (timing only, no content).
+        messageMetadata: ({ part }) => stepTimingMetadata(part),
         // Also called for each failed tool call (the loop continues), so it must
         // not close the MCP client: cleanup happens in the onEnd hooks only.
         onError: (err) => {
