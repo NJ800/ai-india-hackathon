@@ -12,7 +12,7 @@ import { checkPlaceOrder } from "./gate";
 import { systemPrompt, type PromptProfile } from "./prompt";
 
 /** Upper bound on model steps (tool calls + replies) per user message. */
-export const GENIE_MAX_STEPS = 8;
+export const GENIE_MAX_STEPS = 10;
 /**
  * Only the most recent messages are sent to the model (cost and quota bound).
  * The confirmation gate still reads the whole conversation.
@@ -107,6 +107,10 @@ export async function runGenieTurn(turn: GenieTurn) {
     }),
     tools,
     stopWhen: isStepCount(GENIE_MAX_STEPS),
+    // The last step has no tools, so a turn that used up its steps still ends with a reply
+    // instead of silence (seen in evals: 10 searches, then nothing). stepNumber counts from 0.
+    prepareStep: ({ stepNumber }) =>
+      stepNumber >= GENIE_MAX_STEPS - 1 ? { toolChoice: "none" as const } : undefined,
     temperature: 0,
     abortSignal: turn.abortSignal,
     // Replaces the SDK's default logging, which prints the whole failed request

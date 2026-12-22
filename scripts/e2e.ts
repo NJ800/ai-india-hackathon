@@ -5,55 +5,18 @@
  * - Otherwise: build if needed, seed local PGlite, start `next start` on a free
  *   port with SIM_SPEED=100, run the suite against it, then stop the server.
  */
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
 import path from "node:path";
+import { run, startLocalServer, type LocalServer } from "./lib/local-server";
 
-const root = process.cwd();
-const node = process.execPath;
-const nextBin = path.join(root, "node_modules", "next", "dist", "bin", "next");
-const vitestBin = path.join(root, "node_modules", "vitest", "vitest.mjs");
-const tsxCli = path.join(root, "node_modules", "tsx", "dist", "cli.mjs");
-
-function run(args: string[], env: NodeJS.ProcessEnv = process.env): number {
-  return spawnSync(node, args, { stdio: "inherit", env }).status ?? 1;
-}
-
-async function waitFor(url: string, ms: number) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    try {
-      if ((await fetch(url)).status < 500) return;
-    } catch {
-      /* not up yet */
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error(`Server did not start at ${url}`);
-}
+const vitestBin = path.join(process.cwd(), "node_modules", "vitest", "vitest.mjs");
 
 async function main(): Promise<number> {
-  const remote = process.env.MCP_BASE_URL;
-  let server: ChildProcess | undefined;
-  let base = remote;
+  let server: LocalServer | null = null;
+  let base = process.env.MCP_BASE_URL;
   if (!base) {
-    if (!existsSync(path.join(root, ".next", "BUILD_ID"))) {
-      if (run([nextBin, "build"]) !== 0) return 1;
-    }
-    if (run([tsxCli, "scripts/db-seed.ts"]) !== 0) return 1;
-    const port = 3210 + Math.floor(Math.random() * 500);
-    base = `http://localhost:${port}`;
-    server = spawn(node, [nextBin, "start", "-p", String(port)], {
-      stdio: ["ignore", "inherit", "inherit"],
-      env: {
-        ...process.env,
-        DATABASE_URL: "",
-        SIM_SPEED: "100",
-        AUTH_SECRET: process.env.AUTH_SECRET || randomBytes(32).toString("hex"),
-      },
-    });
-    await waitFor(`${base}/`, 60_000);
+    server = await startLocalServer({ SIM_SPEED: "100" });
+    if (!server) return 1;
+    base = server.base;
   }
   console.log(`\nMCP e2e against ${base}\n`);
   try {
@@ -62,7 +25,7 @@ async function main(): Promise<number> {
       MCP_BASE_URL: base,
     });
   } finally {
-    server?.kill();
+    server?.stop();
   }
 }
 

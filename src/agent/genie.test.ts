@@ -184,6 +184,22 @@ describe("POST /api/chat", () => {
     expect(live).toHaveLength(0); // not even a revoked row is left behind
   });
 
+  it("a turn that uses up its steps still ends with text: the last step has no tools", async () => {
+    const { GENIE_MAX_STEPS } = await import("./genie");
+    const { cookie } = await signup({ diet: "veg" });
+    // More tool calls than the step limit allows.
+    const reply = await conversation(cookie).say(
+      Array(GENIE_MAX_STEPS + 3)
+        .fill("search dosa")
+        .join("; "),
+    );
+    expect(toolParts(reply)).toHaveLength(GENIE_MAX_STEPS - 1);
+    const text = reply.parts
+      .filter((p) => p.type === "text")
+      .map((p) => (p as { text: string }).text);
+    expect(text.join(" ")).toContain(`Stopped after ${GENIE_MAX_STEPS - 1} tool calls.`);
+  });
+
   it("server guardrails still apply to Genie (diet)", async () => {
     const { cookie } = await signup({ diet: "veg" });
     const reply = await conversation(cookie).say("add D0002"); // Chettinad Chicken

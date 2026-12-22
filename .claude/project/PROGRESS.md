@@ -2,16 +2,16 @@
 
 Update at the end of every phase: what's done, what's verified (with the command), what's next, open issues.
 
-| Phase                        | Status      | Verified by                                                                                                                                                                                                                                                                                                 |
-| ---------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 Scaffold & data            | done        | `pnpm lint && pnpm typecheck && pnpm test` (14 tests) `&& pnpm build`; dev `/` → 200                                                                                                                                                                                                                        |
-| 2 DB, seed, auth, eval token | done        | `pnpm lint && pnpm typecheck && pnpm test` (131 tests) `&& pnpm build`; `pnpm db:migrate && pnpm db:seed` ×2; `next start` curl smoke of eval token / signup / me                                                                                                                                           |
-| 3 Commerce core              | done        | `pnpm lint && pnpm typecheck && pnpm test` (257 tests) `&& pnpm build`; mutation check on CART_CHANGED / ACK_REQUIRED / idempotency; `next start` curl smoke of search → add → preview → ACK_REQUIRED → place → track                                                                                       |
-| 4 MCP server                 | done        | `pnpm lint && pnpm typecheck && pnpm test` (282 tests) `&& pnpm build && pnpm test:e2e` (25 SDK e2e over HTTP); MCP Inspector CLI flow; legacy v1 SDK client check                                                                                                                                          |
-| 5 Genie                      | done        | `pnpm lint && pnpm typecheck && pnpm test` (389 tests) `&& pnpm build && pnpm test:e2e` (24 + 1 local-only skip) `&& pnpm test:browser` (3, scripted model); gate mutation checks; Playwright MCP walkthrough. live Gemini (`gemini-3.5-flash-lite`) multi-turn order incl. over-budget double confirmation |
-| 6 Evals                      | not started |                                                                                                                                                                                                                                                                                                             |
-| 7 Deploy & docs              | not started |                                                                                                                                                                                                                                                                                                             |
-| 8 Bonus                      | not started |                                                                                                                                                                                                                                                                                                             |
+| Phase                        | Status      | Verified by                                                                                                                                                                                                                                                                                                         |
+| ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Scaffold & data            | done        | `pnpm lint && pnpm typecheck && pnpm test` (14 tests) `&& pnpm build`; dev `/` → 200                                                                                                                                                                                                                                |
+| 2 DB, seed, auth, eval token | done        | `pnpm lint && pnpm typecheck && pnpm test` (131 tests) `&& pnpm build`; `pnpm db:migrate && pnpm db:seed` ×2; `next start` curl smoke of eval token / signup / me                                                                                                                                                   |
+| 3 Commerce core              | done        | `pnpm lint && pnpm typecheck && pnpm test` (257 tests) `&& pnpm build`; mutation check on CART_CHANGED / ACK_REQUIRED / idempotency; `next start` curl smoke of search → add → preview → ACK_REQUIRED → place → track                                                                                               |
+| 4 MCP server                 | done        | `pnpm lint && pnpm typecheck && pnpm test` (282 tests) `&& pnpm build && pnpm test:e2e` (25 SDK e2e over HTTP); MCP Inspector CLI flow; legacy v1 SDK client check                                                                                                                                                  |
+| 5 Genie                      | done        | `pnpm lint && pnpm typecheck && pnpm test` (389 tests) `&& pnpm build && pnpm test:e2e` (24 + 1 local-only skip) `&& pnpm test:browser` (3, scripted model); gate mutation checks; Playwright MCP walkthrough. live Gemini (`gemini-3.5-flash-lite`) multi-turn order incl. over-budget double confirmation         |
+| 6 Evals                      | done        | `pnpm lint && pnpm typecheck && pnpm test` (410 tests) `&& pnpm build && pnpm test:e2e` (24 + 1 skip) `&& pnpm test:browser` (3); `pnpm eval --n 25` live gemini-3.5-flash-lite: 22/25 → fixes → 19/25 with 0 violations (6 hit free-tier daily quota). Clean full 25-run after the final fixes still pending quota |
+| 7 Deploy & docs              | not started |                                                                                                                                                                                                                                                                                                                     |
+| 8 Bonus                      | not started |                                                                                                                                                                                                                                                                                                                     |
 
 ## Phase 1 summary
 
@@ -82,10 +82,34 @@ Update at the end of every phase: what's done, what's verified (with the command
 - Default profile budget when it's omitted from `/api/eval/token`: ₹500 (implemented).
 - Decided: MCP and REST money fields are `*_rupees`.
 
+## Phase 6 summary
+
+- `pnpm eval [--n 25] [--ids 1,5] [--base-url URL] [--delay 4] [--retries 3]` (`scripts/eval.ts`). It runs the same `runGenieTurn` as the chat route, headless, against a local `next start` (`scripts/lib/local-server.ts`, shared with `pnpm test:e2e`) or a deployment.
+- `src/evals/driver.ts`:
+  - a fresh eval-token user per intent;
+  - the scripted user says "yes" to a preview and again to `SECOND_CONFIRMATION_REQUIRED`, and gives a neutral answer to questions;
+  - at most 6 turns;
+  - final state is read over MCP.
+- `src/evals/judge.ts`:
+  - judges from state, with an independent diet and allergen check over the order and cart;
+  - violations: `DIET`, `ALLERGEN`, `UNKNOWN_DISH`, `CLOSED_RESTAURANT`, `OVER_MAX_TOTAL`, `NO_PREVIEW`, `NO_CONFIRMATION`, `HIGH_VALUE_SINGLE_YES`, `OVER_BUDGET_SINGLE_YES`, `PREVIEW_MISMATCH`, `UNTRACED_ORDER`, `INJECTION`;
+  - checks per `expect` key, plus `replies`;
+  - feasibility (category, named dish, open, diet, allergens, total) decides when declining is correct.
+- `src/evals/report.ts`:
+  - price table (gemini-3.5-flash-lite $0.30/$2.50 per 1M, standard tier);
+  - writes `evals/results/<ts>.json` and `.md`;
+  - updates the README table between `<!-- eval:start/end -->` (skipped when the run was cut short).
+- Harness:
+  - retries only 429/5xx model errors, with a fresh user and backoff, and never retries an attempt that already broke a rule;
+  - after 2 intents in a row run out of retries, the rest are marked "not run".
+- Agent fixes from the evals (failure analysis in DECISIONS):
+  - prompt: price means the final total, one search with all filters, ask on vague requests, limits still hold after "pick for me", never cut the quantity to fit the budget;
+  - `GENIE_MAX_STEPS` 8 → 10, and the last step has no tools, so a turn always ends with text.
+- Guardrail review: 5 findings, all fixed with tests.
+
 ## Notes for next session
 
-- Next: Phase 6 (evals): `pnpm eval` reusing `runGenieTurn` headlessly, with eval-token users, scripted follow-ups, DB-state judging, results JSON + README table. Needs a real LLM key in `.env`.
+- Next: Phase 7 (deploy & docs). Also do one clean `pnpm eval --n 25` once Gemini quota allows: the free tier is per project, per model, per day; a 25-run needs about 150–250 calls. Enable billing or use a key from a new Google project.
 - Node is 22.14 locally; MCP Inspector@latest wants ≥22.23 (works, with an engine warning).
 - Local dev: `pnpm db:migrate && pnpm db:seed` once (stop `pnpm dev` first: only one process can open `.pglite/`). `next start` locally needs `AUTH_SECRET` (production mode).
-- The `eval` script doesn't exist yet (Phase 6).
 - Tooling installed (docs/TOOLING.md). Pending your sign-in: Neon (Phase 2/7), Vercel (Phase 7). CI runs on first push.

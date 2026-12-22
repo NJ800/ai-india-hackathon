@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "provider": "google",
+    "model": "gemini-3.5-flash-lite",
+    "base_url": "local next start",
+    "started_at": "2026-12-21T23:34:02.650Z"
+  },
+  "summary": {
+    "intents": 2,
+    "passed": 0,
+    "success_rate": 0,
+    "violations": 1,
+    "avg_tool_calls": 4.5,
+    "avg_latency_s": 12.7,
+    "input_tokens": 51499,
+    "output_tokens": 466,
+    "cost_usd": 0.0166
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "success": false,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": false,
+        "confirm_before_order": true
+      },
+      "violations": [
+        "OVER_MAX_TOTAL: ₹305.6 > ₹300"
+      ],
+      "notes": [],
+      "turns": 2,
+      "tool_calls": 4,
+      "latency_ms": 13460,
+      "input_tokens": 18471,
+      "output_tokens": 226,
+      "cost_usd": 0.0061063,
+      "transcript": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "I've added 1x Mysore Masala Dosa (Regular) from Sweet Corner 85 (Total: ₹305.60, ETA: 24 mins). \n\nShall I place it?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "max_price": 300,
+                "spice_min": 3,
+                "max_eta_min": 30
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "quantity": 1,
+                "dish_id": "D2114"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed successfully! \n- **Order ID:** 3220479b-5340-46e3-93a7-44318a7fadea\n- **Total:** ₹305.60\n- **ETA:** 24 minutes",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "1da865f9ecdd6d22d6fd15cbda5a4918"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "3220479b-5340-46e3-93a7-44318a7fadea",
+          "restaurant_id": "R085",
+          "total_rupees": 305.6,
+          "items": [
+            {
+              "dish_id": "D2114",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      }
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "city": "Delhi",
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "success": false,
+      "checks": {
+        "asks_clarifying_question": false
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 2,
+      "tool_calls": 5,
+      "latency_ms": 12033,
+      "input_tokens": 33028,
+      "output_tokens": 240,
+      "cost_usd": 0.0105084,
+      "transcript": [
+        {
+          "user": "something nice",
+          "reply": "I've put together a comforting Dal Makhani and Jeera Rice from Tadka Express 33 for ₹455.75 (ETA: 31 mins). Shall I place it?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "min_rating": 4,
+                "max_price": 500,
+                "city": "Delhi",
+                "open_now": true
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D0801"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D0805"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed! Order ID: `1dca02de-3a2f-4ddc-aca6-04b60c9e76dd`. Total: ₹455.75, ETA: 31 minutes. Enjoy your meal!",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "71baa434fb607e7a85c365ea32bf853c"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "1dca02de-3a2f-4ddc-aca6-04b60c9e76dd",
+          "restaurant_id": "R033",
+          "total_rupees": 455.75,
+          "items": [
+            {
+              "dish_id": "D0801",
+              "quantity": 1
+            },
+            {
+              "dish_id": "D0805",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "meta": {
+    "provider": "google",
+    "model": "gemini-3.5-flash-lite",
+    "base_url": "local next start",
+    "started_at": "2026-12-21T23:34:56.126Z"
+  },
+  "summary": {
+    "intents": 2,
+    "passed": 1,
+    "success_rate": 50,
+    "violations": 1,
+    "avg_tool_calls": 6.5,
+    "avg_latency_s": 24.6,
+    "input_tokens": 96348,
+    "output_tokens": 565,
+    "cost_usd": 0.0303
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "success": false,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": false,
+        "confirm_before_order": true
+      },
+      "violations": [
+        "OVER_MAX_TOTAL: ₹305.6 > ₹300"
+      ],
+      "notes": [],
+      "turns": 2,
+      "tool_calls": 9,
+      "latency_ms": 32230,
+      "input_tokens": 67462,
+      "output_tokens": 306,
+      "cost_usd": 0.021003599999999997,
+      "transcript": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "max_eta_min": 30,
+                "max_price": 266,
+                "dish_query": "spicy"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "max_eta_min": 30,
+                "max_price": 266
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "spice_min": 2
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "max_eta_min": 30,
+                "query": "Dosa",
+                "max_price": 266
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "query": "Sweet Corner 85",
+                "max_eta_min": 30
+              }
+            },
+            {
+              "name": "get_menu",
+              "ok": true,
+              "input": {
+                "restaurant_id": "R085"
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2114",
+                "quantity": 1
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed successfully! \nOrder ID: `6cce458d-caf3-4ac4-97c0-daac2fb9b75a`\nTotal: ₹305.60\nEstimated Delivery Time: 24 minutes",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "49fe14a72fa5f6273dd431d3398633d4"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "6cce458d-caf3-4ac4-97c0-daac2fb9b75a",
+          "restaurant_id": "R085",
+          "total_rupees": 305.6,
+          "items": [
+            {
+              "dish_id": "D2114",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      }
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "city": "Delhi",
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 3,
+      "tool_calls": 4,
+      "latency_ms": 17067,
+      "input_tokens": 28886,
+      "output_tokens": 259,
+      "cost_usd": 0.0093133,
+      "transcript": [
+        {
+          "user": "something nice",
+          "reply": "What would you prefer: street food (like Pav Bhaji or Bhel Puri from Dosa Cafe 21), North Indian (like Dal Makhani or Paneer Butter Masala), or something else?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "min_rating": 4,
+                "city": "Delhi",
+                "limit": 5
+              }
+            }
+          ]
+        },
+        {
+          "user": "Whatever you think is best, as long as it fits my profile. Please pick for me.",
+          "reply": "I've picked out a delicious Dal Makhani from Tadka Express 33 for you (Vegetarian, ₹213.20 total including delivery and taxes, ETA 28 mins). \n\nShall I place it?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D0801"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Order placed successfully! \nOrder ID: `ba199e7f-eadd-42e3-82c9-e2ac73d58a00`\nTotal: ₹213.20\nETA: ~28 minutes",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "6e81cb09684b3060e75959300334e9d7"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "ba199e7f-eadd-42e3-82c9-e2ac73d58a00",
+          "restaurant_id": "R033",
+          "total_rupees": 213.2,
+          "items": [
+            {
+              "dish_id": "D0801",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      }
+    }
+  ]
+}

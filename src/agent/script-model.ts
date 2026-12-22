@@ -17,6 +17,9 @@ import { isAffirmative } from "./affirm";
  *   <affirmative>      → place_order with the latest preview's confirmation_id
  *   place <id>         → place_order with an explicit id (to probe the gate)
  *   track | cancel <id>
+ *   ask                → replies with a question (no tool)
+ *
+ * Several commands separated by ";" run one per step in the same turn.
  */
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
@@ -63,8 +66,18 @@ function latestConfirmationId(prompt: Prompt): string | undefined {
   return undefined;
 }
 
-function decide(prompt: Prompt): Call | string {
-  const text = lastUserText(prompt);
+/** Tool calls the model already made since the user's latest message. */
+function callsSinceUser(prompt: Prompt): number {
+  let n = 0;
+  for (let i = prompt.length - 1; i >= 0; i--) {
+    const m = prompt[i]!;
+    if (m.role === "user") break;
+    if (m.role === "assistant") n += m.content.filter((p) => p.type === "tool-call").length;
+  }
+  return n;
+}
+
+function decide(prompt: Prompt, text: string): Call | string {
   const [cmd = "", ...rest] = text.split(/\s+/);
   const c = cmd.toLowerCase();
   if (c === "search")
@@ -93,6 +106,7 @@ function decide(prompt: Prompt): Call | string {
       ? { toolName: "place_order", input: { confirmation_id: id } }
       : "There's nothing to confirm yet.";
   }
+  if (c === "ask") return "What would you like to eat?";
   return "I can help you order food. (scripted test model)";
 }
 
@@ -116,15 +130,24 @@ export function scriptModel() {
   return new MockLanguageModelV4({
     provider: "script",
     modelId: "script",
-    doStream: async ({ prompt }) => {
+    doStream: async ({ prompt, toolChoice }) => {
       const last = prompt[prompt.length - 1];
+      // "a; b; c" runs one command per step, then the result of the last is echoed.
+      const commands = lastUserText(prompt)
+        .split(";")
+        .map((c) => c.trim())
+        .filter(Boolean);
+      const done = callsSinceUser(prompt);
       let parts: LanguageModelV4StreamPart[];
-      if (last?.role === "tool") {
-        // Second step: report what the tool said.
+      if (toolChoice?.type === "none") {
+        // Like a real model: tools are off for this step, so it can only answer in text.
+        parts = textParts(`Stopped after ${done} tool calls.`);
+      } else if (last?.role === "tool" && done >= commands.length) {
+        // Last step: report what the tool said.
         const r = last.content.find((p) => p.type === "tool-result");
         parts = textParts(r ? `${r.toolName}: ${resultText(r.output)}` : "Done.");
       } else {
-        const d = decide(prompt);
+        const d = decide(prompt, commands[done] ?? "");
         parts =
           typeof d === "string"
             ? textParts(d)

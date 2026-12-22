@@ -33,6 +33,12 @@ describe("systemPrompt", () => {
     expect(p).toMatch(/second yes/);
     expect(p).toMatch(/Ask exactly one short question/);
     expect(p).toMatch(/Never invent restaurants/);
+    // "under ₹N" is the final total, with the max_price formula and an example.
+    expect(p).toMatch(/caps the FINAL total.*under ₹300 → max_price 266/s);
+    expect(p).toMatch(/"something nice"/);
+    // Limits survive "pick for me"; quantity is never cut to fit the budget.
+    expect(p).toMatch(/"Pick for me".*never break a limit/);
+    expect(p).toMatch(/Never cut it to fit the budget/);
   });
 
   it("mentions the usual only when there is one", () => {
