@@ -9,6 +9,8 @@ describe("parseEnv", () => {
     expect(env.DATABASE_URL).toBeUndefined();
     expect(env.LLM_PROVIDER).toBe("google");
     expect(env.LLM_MODEL).toBe("gemini-3.5-flash-lite");
+    expect(env.LLM_FALLBACK_MODEL).toBe("openai/gpt-oss-120b");
+    expect(env.GOOGLE_GENERATIVE_AI_API_KEY_2).toBeUndefined();
     expect(env.SIM_SPEED).toBe(1);
     expect(env.ENFORCE_OPEN_HOURS).toBe(false);
     expect(env.EVAL_TOKEN_ENABLED).toBe(true);

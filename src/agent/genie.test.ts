@@ -14,7 +14,7 @@ import { loadDataset } from "@/server/data/dataset";
 import { getDb, type Db } from "@/server/db/client";
 import { mcpTokens, orders, users } from "@/server/db/schema";
 import { seedCatalog } from "@/server/db/seed";
-import { genieModel } from "./model";
+import { genieModel, modelChain } from "./model";
 
 const ORIGIN = "http://twiggy.test";
 let db: Db;
@@ -329,6 +329,35 @@ describe("genieModel", () => {
       GOOGLE_GENERATIVE_AI_API_KEY: "k",
     });
     expect(m).toMatchObject({ modelId: "m" });
+  });
+
+  it("only the main Gemini key → that single model, exactly as before", async () => {
+    const env = { ...base, LLM_PROVIDER: "google" as const, GOOGLE_GENERATIVE_AI_API_KEY: "k" };
+    expect(await modelChain(env)).toHaveLength(1);
+    expect(await genieModel(env)).not.toMatchObject({ provider: "genie-fallback" });
+  });
+
+  it("backup keys → Gemini key 1, Gemini key 2, then Groq (no network call)", async () => {
+    const env = {
+      ...base,
+      LLM_PROVIDER: "google" as const,
+      GOOGLE_GENERATIVE_AI_API_KEY: "k1",
+      GOOGLE_GENERATIVE_AI_API_KEY_2: "k2",
+      GROQ_API_KEY: "g",
+      LLM_FALLBACK_MODEL: "openai/gpt-oss-120b",
+    };
+    const chain = await modelChain(env);
+    expect(chain.map((m) => [m.provider.split(".")[0], m.modelId])).toEqual([
+      ["google", "m"],
+      ["google", "m"],
+      ["groq", "openai/gpt-oss-120b"],
+    ]);
+    expect(await genieModel(env)).toMatchObject({ provider: "genie-fallback", modelId: "m" });
+  });
+
+  it("Groq as the main provider has no Groq backup of itself", async () => {
+    const chain = await modelChain({ ...base, LLM_PROVIDER: "groq", GROQ_API_KEY: "g" });
+    expect(chain).toHaveLength(1);
   });
 
   it("never serves the scripted model in production", async () => {

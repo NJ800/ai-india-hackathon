@@ -167,6 +167,11 @@ Update at the end of every phase: what's done, what's verified (with the command
 - `docs/DESIGN_SYSTEM.md` rewritten (+ bonus feature patterns); DECISIONS section; screenshots `docs/screenshots/v3-*.png`.
 - Verified: `pnpm lint && pnpm typecheck && pnpm test` (1111) `&& pnpm build && pnpm test:e2e` (32 + 1 skip) `&& pnpm test:browser` (36 + 1 skip, incl. axe light/dark on 5 pages, reduced motion, 390x844 / 390x600); `/mcp-smoke` on localhost 41 pass / 0 fail / 5 n/a; `git diff b0e717e -- src/server src/agent` empty. Not pushed or deployed.
 
+## Genie model fallback (Gemini key 2, then Groq)
+
+- `src/agent/fallback.ts` (`withFallback`, `shouldFallBack`, 60 s cooldown) + `modelChain()` in `model.ts`; env `GOOGLE_GENERATIVE_AI_API_KEY_2`, `LLM_FALLBACK_MODEL` (default `openai/gpt-oss-120b`).
+- Tests: `fallback.test.ts` (13, incl. real Gemini/Groq providers with fake HTTP and a `streamText` run), chain cases in `genie.test.ts`, env defaults.
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.

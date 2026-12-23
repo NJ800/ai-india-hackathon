@@ -156,6 +156,8 @@ Genie can't order on its own: `place_order` runs only after a preview was shown 
 
 Set `LLM_PROVIDER` (`google` | `groq` | `openrouter`), `LLM_MODEL` and the matching API key. The default is Gemini `gemini-3.5-flash-lite` with `GOOGLE_GENERATIVE_AI_API_KEY`. In production, also set `APP_URL` (the public URL Genie uses to reach `/mcp`).
 
+**Backups when the model is rate-limited.** Optional: set `GOOGLE_GENERATIVE_AI_API_KEY_2` (a key from another Google project) and/or `GROQ_API_KEY`. When a call gets 429, 5xx or no connection before any output, Genie tries Gemini key 2, then Groq (`LLM_FALLBACK_MODEL`, default `openai/gpt-oss-120b`). A rate-limited key is skipped for 60 s. Bad requests and bad keys are not retried elsewhere. The logs show `[genie] model fallback: link 1 → 2 (429)`, never keys.
+
 ## Evals
 
 `pnpm eval --n 25` (or `--ids 1,5,6`, `--base-url https://...`) runs dataset intents through the same Genie code headlessly. Each intent gets a fresh user via `/api/eval/token`. The simulated user says "yes" to a preview (and again if Genie asks for a second confirmation) and gives a neutral answer to questions. Each run is then judged from the final order and cart, read over MCP and checked against the raw dataset, not from the agent's words. Results go to `evals/results/`.
@@ -223,6 +225,7 @@ Without `DATABASE_URL`, the app uses PGlite. Set `DATABASE_URL` (Neon) and `AUTH
    - `DATABASE_URL` (Neon, pooled);
    - `AUTH_SECRET` and `CRON_SECRET` (32+ random bytes each);
    - `LLM_PROVIDER`, `LLM_MODEL` and `GOOGLE_GENERATIVE_AI_API_KEY`;
+   - optional backups: `GOOGLE_GENERATIVE_AI_API_KEY_2`, `GROQ_API_KEY`, `LLM_FALLBACK_MODEL`;
    - `EVAL_TOKEN_ENABLED=true`;
    - `APP_URL` (the production URL);
    - optional: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` (test mode only; all three together in production).

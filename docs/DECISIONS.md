@@ -525,3 +525,20 @@ Source: `design/BRIEF.md`. No server, agent, MCP or gate code changed (`git diff
   - The existing, more specific step labels were kept.
   - Tokens were done before the chat (step order swapped) so every later screen used the final colours.
 - **Private research screenshots** in `design/genie-design-research/` are gitignored and never published.
+
+## Genie model fallback: Gemini key 1, then Gemini key 2, then Groq
+
+- **Why:** the Gemini free tier hits per-minute and per-project daily limits at random, and Genie then stops.
+- **How:**
+  - `src/agent/fallback.ts` `withFallback(models)` is a model that tries each link in order. `src/agent/model.ts` builds the chain from env, and only links with a key are included. With no backup keys, it is exactly the single model it was before.
+  - It is a plain `LanguageModelV4` object, not middleware, because skipping a cooling-down link means not calling the first model at all.
+  - The AI SDK's `fallbackProvider` is only for unknown model ids, not for errors.
+  - We did not use AI Gateway: it needs a new account, and the keys stay where they are now.
+- **When it switches:**
+  - HTTP 429, 5xx, or no connection, before any output. A raw `fetch failed` counts as no connection; it was found by testing the real provider with a fake fetch.
+  - 400/401/403, aborts and unknown errors are thrown unchanged: a bad request is never sent to another provider.
+  - A started stream is never replayed, so a reply can't be doubled.
+- **Cooldown:** a 429'd link is skipped for 60 s, per instance and in memory, like the rate limiter. If every link is cooling down, all are tried anyway.
+- **Retries:** `streamText`'s retries sit above the wrapper, so a limited key costs one request, not three with backoff (tested through `streamText`).
+- **Groq model:** `openai/gpt-oss-120b`, which Groq lists as the replacement for its retired Llama 3.3 70B. It can be changed with `LLM_FALLBACK_MODEL`.
+- **Mixed-provider turns:** a turn can start on Gemini and continue on Groq, because tool calls and results use the SDK's standard message format. Genie's rules don't depend on the model: the gate, diet and allergen checks are in code.
