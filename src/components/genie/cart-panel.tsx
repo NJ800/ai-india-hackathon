@@ -7,6 +7,9 @@ import { rupees } from "../api";
 import { useSession } from "../app/session";
 import { useEffect, useRef, useState } from "react";
 import { VegMark } from "../app/bits";
+import { popCartBadge } from "../app/fly-to-cart";
+import { Photo } from "../app/photo";
+import { dishImage } from "../app/pick-image";
 
 /** "₹383.40 left of your ₹500 budget"; over budget: full, amber, by how much (BRIEF §5). */
 export function BudgetBar({ total, budget }: { total: number; budget: number }) {
@@ -48,14 +51,26 @@ export function CartPanel({ bare = false }: { bare?: boolean } = {}) {
   const sig = cart ? `${cart.item_count}:${cart.total_rupees}` : "";
   const prev = useRef(sig);
   const [flash, setFlash] = useState(0);
+  // Dishes that just arrived (not in the cart before this change): they fly in from the chat side.
+  const ids = (cart?.items ?? []).map((i) => i.dish_id).join(",");
+  const prevIds = useRef<string | null>(null);
+  const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     if (prev.current && sig && prev.current !== sig) {
-      const t = setTimeout(() => setFlash((n) => n + 1), 0);
+      const before = new Set((prevIds.current ?? "").split(",").filter(Boolean));
+      const fresh = new Set(ids.split(",").filter((id) => id && !before.has(id)));
+      const t = setTimeout(() => {
+        setFlash((n) => n + 1);
+        setArrived(fresh);
+        if (fresh.size > 0) popCartBadge();
+      }, 0);
       prev.current = sig;
+      prevIds.current = ids;
       return () => clearTimeout(t);
     }
     prev.current = sig;
-  }, [sig]);
+    prevIds.current = ids;
+  }, [sig, ids]);
 
   return (
     <section
@@ -78,9 +93,10 @@ export function CartPanel({ bare = false }: { bare?: boolean } = {}) {
           <p className="text-sm text-muted-foreground">{cart.restaurant?.name}</p>
           <ul className="mt-3 space-y-1.5 text-sm">
             {cart.items.map((i) => (
-              <li key={i.dish_id} className="flex justify-between gap-3">
-                <span className="flex min-w-0 items-start gap-2">
-                  <VegMark type={i.veg_type} className="mt-1" />
+              <li key={i.dish_id} className="flex items-center justify-between gap-3">
+                <span className="flex min-w-0 items-center gap-2">
+                  <CartThumb name={i.name} arrived={arrived.has(i.dish_id)} />
+                  <VegMark type={i.veg_type} />
                   <span>
                     {i.quantity}× {i.name}
                   </span>
@@ -124,5 +140,19 @@ export function CartPanel({ bare = false }: { bare?: boolean } = {}) {
         </>
       )}
     </section>
+  );
+}
+
+/** A small photo of a dish in the cart (it's in the cart, so it fits the profile). */
+function CartThumb({ name, arrived }: { name: string; arrived: boolean }) {
+  const photo = dishImage({ name, allowed: true });
+  if (!photo) return null;
+  return (
+    <Photo
+      photo={photo}
+      alt=""
+      sizes="40px"
+      className={cn("size-9 flex-none rounded-lg", arrived && "cart-arrive")}
+    />
   );
 }

@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { rupees, type CartView } from "../api";
 import { VegMark } from "../app/bits";
+import { Celebrate } from "../app/celebrate";
 import { allergenLabel } from "../app/format";
+import { Photo } from "../app/photo";
+import { dishImage } from "../app/pick-image";
 
 /**
  * The confirm card (design/BRIEF.md §5): shown under every successful
@@ -89,6 +92,52 @@ function useCountdown(expiresAt: string, live: boolean): number {
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
+const RING = 2 * Math.PI * 8; // r = 8 in a 20 px ring
+
+/** A ring that empties with the price hold. Decorative: the text beside it gives the time. */
+function HoldRing({ left, total }: { left: number; total: number }) {
+  const share = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
+  return (
+    <svg viewBox="0 0 20 20" className="size-5 -rotate-90" aria-hidden>
+      <circle cx="10" cy="10" r="8" fill="none" strokeWidth="2.5" className="stroke-muted" />
+      <circle
+        cx="10"
+        cy="10"
+        r="8"
+        fill="none"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeDasharray={RING}
+        strokeDashoffset={RING * (1 - share)}
+        className="hold-ring stroke-primary"
+      />
+    </svg>
+  );
+}
+
+/** Order placed: a drawn tick, then (only when it just happened, live) one burst. */
+function PlacedNote({ celebrate }: { celebrate: boolean }) {
+  return (
+    <p className="flex items-center gap-2 text-muted-foreground" data-testid="placed-note">
+      <span className="relative grid size-6 place-items-center rounded-full bg-success-soft text-success">
+        <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
+          <path
+            d="M3.5 8.5 6.5 11.5 12.5 4.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={celebrate ? "tick-draw" : undefined}
+          />
+        </svg>
+        {celebrate && <Celebrate delay={300} />}
+      </span>
+      You confirmed this order.
+    </p>
+  );
+}
+
 function dishFacts(item: CartView["items"][number] | undefined): string {
   if (!item) return "";
   const spice = item.spice_level ? `Spice ${item.spice_level} of 5` : "Not spicy";
@@ -118,6 +167,21 @@ export function ConfirmCard({
   const open = !facts.placed && !facts.newer && !facts.cartChanged && facts.active;
   const left = useCountdown(preview.expires_at, open);
   const state = cardState({ ...facts, expired: left <= 0 });
+  // The ring's full length: the hold left when this card first showed.
+  const [holdTotal] = useState(left);
+  // Celebrate only a placement seen live: a card that was already placed when it
+  // first rendered (history, reload) shows the tick without a burst. A card turns
+  // "placed" only when place_order succeeded with its confirmation id, so an order
+  // that needs two yeses never celebrates early.
+  const firstState = useRef(state);
+  const [celebrate, setCelebrate] = useState(false);
+  useEffect(() => {
+    if (state !== "placed" || firstState.current === "placed") return;
+    firstState.current = "placed";
+    const t = setTimeout(() => setCelebrate(true), 0);
+    return () => clearTimeout(t);
+  }, [state]);
+  const photo = preview.items[0] ? dishImage({ name: preview.items[0].name, allowed: true }) : null;
   const [pay, setPay] = useState<"cod" | "online">("cod");
   const acks = preview.required_acknowledgements;
   const byId = new Map((cart?.items ?? []).map((i) => [i.dish_id, i]));
@@ -126,7 +190,7 @@ export function ConfirmCard({
   return (
     <section
       className={cn(
-        "enter-rise my-2 max-w-md overflow-hidden rounded-2xl border bg-card text-sm",
+        "my-2 max-w-md overflow-hidden rounded-2xl border bg-card text-sm",
         state === "replaced" && "opacity-70",
       )}
       data-testid="confirm-card"
@@ -145,7 +209,10 @@ export function ConfirmCard({
         </p>
       )}
       <div className="p-4">
-        <h3 className="font-heading text-[19px] leading-[22px]">{preview.restaurant.name}</h3>
+        <div className="confirm-pop flex items-center gap-3">
+          {photo && <Photo photo={photo} sizes="64px" className="size-14 flex-none rounded-xl" />}
+          <h3 className="font-heading text-[19px] leading-[22px]">{preview.restaurant.name}</h3>
+        </div>
         <ul className="mt-3 space-y-2.5">
           {preview.items.map((i) => {
             const c = byId.get(i.dish_id);
@@ -185,7 +252,7 @@ export function ConfirmCard({
         </dl>
 
         <div className="mt-3 border-t pt-3">
-          {state === "placed" && <p className="text-muted-foreground">You confirmed this order.</p>}
+          {state === "placed" && <PlacedNote celebrate={celebrate} />}
           {state === "replaced" && (
             <p className="text-muted-foreground">Replaced by a newer summary below.</p>
           )}
@@ -214,7 +281,10 @@ export function ConfirmCard({
           )}
           {(state === "ready" || state === "needs-ack" || state === "placing") && (
             <div className="space-y-3" data-testid={facts.active ? "payment-choice" : undefined}>
-              <p className="num text-[13px] text-muted-foreground">Price held for {mmss(left)}</p>
+              <p className="num flex items-center gap-2 text-[13px] text-muted-foreground">
+                <HoldRing left={left} total={holdTotal} />
+                Price held for {mmss(left)}
+              </p>
               {onlineEnabled && facts.active && (
                 <div
                   role="radiogroup"

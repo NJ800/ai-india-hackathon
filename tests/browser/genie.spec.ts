@@ -98,11 +98,19 @@ test("order flow with trace, live cart, gate and tracking", async ({ page }) => 
   await expect(summary).toHaveAttribute("data-state", "after-first-yes");
   await expect(summary.getByTestId("second-yes-note")).toContainText("type yes");
   await expect(summary.getByRole("button")).toHaveCount(0);
+  // Nothing is placed yet, so nothing celebrates.
+  await expect(page.getByTestId("celebrate")).toHaveCount(0);
 
   // Second yes: placed. The cart empties and the tracking card appears and advances.
   await say(page, "haan");
   await expect(lastCall(page, "place_order")).toHaveAttribute("data-status", "ok");
   await expect(summary).toHaveAttribute("data-state", "placed");
+  // Placed: the tick, then one burst of at most 26 bits that is gone within ~1.1 s.
+  await expect(summary.getByTestId("placed-note")).toContainText("You confirmed this order.");
+  const burst = page.getByTestId("celebrate");
+  await expect(burst).toHaveCount(1);
+  expect(await burst.evaluate((el) => el.childElementCount)).toBeLessThanOrEqual(26);
+  await expect.poll(() => burst.evaluate((el) => el.childElementCount), { timeout: 2_000 }).toBe(0);
   await expect(cart).toContainText("Empty");
   const card = page.getByTestId("order-card");
   await expect(card).toBeVisible();

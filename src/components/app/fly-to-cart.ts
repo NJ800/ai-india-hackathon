@@ -40,14 +40,20 @@ export function flyToCart(from: HTMLElement | null) {
   );
   const done = () => {
     ghost.remove();
-    badge.animate(
-      [{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }],
-      {
-        duration: 280,
-        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-      },
-    );
+    popCartBadge();
   };
   flight.onfinish = done;
   flight.oncancel = () => ghost.remove();
+}
+
+/** The cart badge pops once (280 ms). Nothing under reduced motion. */
+export function popCartBadge() {
+  if (typeof window === "undefined") return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document
+    .querySelector<HTMLElement>('[data-testid="cart-count"]')
+    ?.animate([{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }], {
+      duration: 280,
+      easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+    });
 }

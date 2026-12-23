@@ -84,4 +84,36 @@ test.describe("reduced motion", () => {
     expect(looping).toBe(0);
     await page.getByRole("button", { name: "Stop" }).click();
   });
+
+  test("placing an order: no running animations and zero particles", async ({ page }) => {
+    await signUp(page);
+    await page.goto("/genie");
+    await expect(page.getByRole("heading", { name: "Genie" })).toBeVisible({ timeout: 30_000 });
+    const say = async (text: string) => {
+      const before = await page.getByTestId("msg-assistant").count();
+      await page.getByLabel("Message Genie").fill(text);
+      await page.getByRole("button", { name: "Send" }).click();
+      await expect(page.getByTestId("msg-assistant")).toHaveCount(before + 1, { timeout: 20_000 });
+      await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+    };
+    await say("add D0001");
+    await say("preview");
+    await say("yes");
+    const card = page.getByTestId("confirm-card").last();
+    await expect(card).toHaveAttribute("data-state", "placed");
+    await expect(card.getByTestId("placed-note")).toBeVisible();
+    await page.waitForTimeout(150);
+    const state = await page.evaluate(() => ({
+      running: document
+        .getAnimations()
+        .filter((a) => a.playState === "running")
+        .map((a) => (a as CSSAnimation).animationName ?? a.constructor.name),
+      particles: [...document.querySelectorAll('[data-testid="celebrate"]')].reduce(
+        (n, el) => n + el.childElementCount,
+        0,
+      ),
+    }));
+    expect(state.particles).toBe(0);
+    expect(state.running).toEqual([]);
+  });
 });

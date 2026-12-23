@@ -432,3 +432,52 @@
 html.has-cart-bar [data-sonner-toaster][data-y-position="bottom"] {
   bottom: calc(6.5rem + 0.25rem) !important;
 }
+
+/* ---------- Design v2: Genie (BRIEF_V2 §4) ---------- */
+
+/* Confirm card: only the photo and title scale in; prices, total and buttons are static. */
+.confirm-pop {
+  animation: confirm-pop 260ms var(--ease-out-soft) both;
+  transform-origin: left center;
+}
+@keyframes confirm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+/* The price-hold ring empties with the timer, one second at a time. */
+.hold-ring {
+  transition: stroke-dashoffset 1s linear;
+}
+/* Order placed: the tick draws once. */
+.tick-draw {
+  stroke-dasharray: 24;
+  animation: tick-draw 380ms var(--ease-out-soft) both;
+}
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+/* A dish Genie just added arrives in the cart panel from the chat side. */
+.cart-arrive {
+  animation: cart-arrive 480ms var(--ease-out-soft) both;
+}
+@keyframes cart-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-56px) scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-pop,
+  .tick-draw,
+  .cart-arrive {
+    animation: none;
+  }
+  .hold-ring {
+    transition: none;
+  }
+}
