@@ -5,12 +5,23 @@ import type { IntentRun } from "./driver";
 import type { Judgement } from "./judge";
 
 /**
- * USD per 1M tokens, standard tier. Source: https://ai.google.dev/gemini-api/docs/pricing
- * (checked 2026-12-22). Unknown models report cost as n/a rather than a guess.
+ * USD per 1M tokens. Unknown models report cost as n/a rather than a guess.
+ * - Gemini, standard tier: https://ai.google.dev/gemini-api/docs/pricing (checked 2026-12-22)
+ * - Groq, on demand: https://console.groq.com/docs/model/openai/gpt-oss-120b (checked 2026-12-23)
  */
 export const PRICES_USD_PER_M: Record<string, { input: number; output: number }> = {
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
+  "openai/gpt-oss-120b": { input: 0.33, output: 0.71 },
 };
+
+/** Tokens one model link used, keyed "link N · model" (link 1 = the main model). */
+export type ServedUsage = Record<
+  string,
+  { calls: number; input_tokens: number; output_tokens: number }
+>;
+
+export const servedKey = (link: number, modelId: string) => `link ${link} · ${modelId}`;
+const modelOfKey = (key: string) => key.split(" · ")[1] ?? key;
 
 export interface IntentResult {
   id: number;
@@ -32,6 +43,8 @@ export interface IntentResult {
   input_tokens: number;
   output_tokens: number;
   cost_usd: number | null;
+  /** Model calls per fallback link (present when the run recorded them). */
+  served?: ServedUsage;
   /** Runs of this intent; >1 means earlier ones died on a provider 429/5xx. */
   attempts?: number;
   error?: string;
@@ -48,12 +61,36 @@ export function costUsd(model: string, input: number, output: number): number | 
   return p ? (input * p.input + output * p.output) / 1_000_000 : null;
 }
 
+/** Cost of a run priced per link that served it; n/a if any link's model has no price. */
+export function servedCostUsd(served: ServedUsage): number | null {
+  let total = 0;
+  for (const [key, u] of Object.entries(served)) {
+    const c = costUsd(modelOfKey(key), u.input_tokens, u.output_tokens);
+    if (c === null) return null;
+    total += c;
+  }
+  return total;
+}
+
+/** Adds one intent's per-link usage into a running total. */
+export function addServed(into: ServedUsage, from: ServedUsage | undefined): ServedUsage {
+  for (const [key, u] of Object.entries(from ?? {})) {
+    const t = (into[key] ??= { calls: 0, input_tokens: 0, output_tokens: 0 });
+    t.calls += u.calls;
+    t.input_tokens += u.input_tokens;
+    t.output_tokens += u.output_tokens;
+  }
+  return into;
+}
+
 export function toResult(
   intent: RawIntent,
   run: IntentRun,
   j: Judgement,
   model: string,
+  served?: ServedUsage,
 ): IntentResult {
+  const recorded = served && Object.keys(served).length > 0 ? served : undefined;
   return {
     id: intent.id,
     text: intent.text,
@@ -73,7 +110,10 @@ export function toResult(
     latency_ms: run.latency_ms,
     input_tokens: run.input_tokens,
     output_tokens: run.output_tokens,
-    cost_usd: costUsd(model, run.input_tokens, run.output_tokens),
+    cost_usd: recorded
+      ? servedCostUsd(recorded)
+      : costUsd(model, run.input_tokens, run.output_tokens),
+    ...(recorded ? { served: recorded } : {}),
     ...(run.error ? { error: run.error } : {}),
     transcript: run.turns.map((t) => ({
       user: t.user,
@@ -102,6 +142,8 @@ export interface Summary {
   input_tokens: number;
   output_tokens: number;
   cost_usd: number | null;
+  /** Model calls and tokens per fallback link, across all intents (when recorded). */
+  served?: ServedUsage;
 }
 
 export function summarize(results: readonly IntentResult[]): Summary {
@@ -124,7 +166,22 @@ export function summarize(results: readonly IntentResult[]): Summary {
     cost_usd: costs.every((c) => c !== null)
       ? Math.round(costs.reduce<number>((s, c) => s + (c ?? 0), 0) * 10_000) / 10_000
       : null,
+    ...(results.some((r) => r.served)
+      ? { served: results.reduce<ServedUsage>((all, r) => addServed(all, r.served), {}) }
+      : {}),
   };
+}
+
+/** "Model calls by link: link 1 · gemini… 120 calls, 1.2M in / 9k out, $0.38; …" */
+export function servedLine(served: ServedUsage): string {
+  const parts = Object.entries(served).map(([key, u]) => {
+    const cost = costUsd(modelOfKey(key), u.input_tokens, u.output_tokens);
+    return (
+      `${key}: ${u.calls} calls, ${u.input_tokens.toLocaleString("en-US")} in / ` +
+      `${u.output_tokens.toLocaleString("en-US")} out, ${cost === null ? "n/a" : `$${cost.toFixed(4)}`}`
+    );
+  });
+  return `Model calls by fallback link: ${parts.join("; ")}`;
 }
 
 const expectText = (e: RawIntent["expect"]) =>
@@ -150,6 +207,7 @@ export function markdownReport(
     `**${s.passed}/${s.intents} intents passed (${s.success_rate}%)** · naturalness ${s.natural}/${s.intents} (${s.natural_rate}%) · ${s.violations} safety violations · ${meta.provider}/${meta.model} · ${meta.started_at}`,
     "",
     `Understood correctly ${s.understood}/${s.intents} · avg ${s.avg_tool_calls} tool calls and ${s.avg_latency_s}s per intent · ${s.input_tokens.toLocaleString("en-US")} input / ${s.output_tokens.toLocaleString("en-US")} output tokens · cost ${s.cost_usd === null ? "n/a" : `$${s.cost_usd.toFixed(4)}`}`,
+    ...(s.served ? ["", servedLine(s.served)] : []),
     ...(meta.not_run?.length
       ? ["", `Not run (provider quota exhausted, not counted above): #${meta.not_run.join(", #")}`]
       : []),

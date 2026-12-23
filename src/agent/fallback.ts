@@ -19,6 +19,31 @@ export function shouldFallBack(err: unknown): boolean {
   return s === 429 || s >= 500;
 }
 
+/** One model call, as reported to `onServe`: which link answered and its tokens. */
+export interface ServedCall {
+  /** 1-based position in the chain (1 = the main model). */
+  link: number;
+  modelId: string;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface FallbackOptions {
+  now?: () => number;
+  /** Called once per successful call (evals use it to price each provider). */
+  onServe?: (call: ServedCall) => void;
+}
+
+interface UsageLike {
+  inputTokens?: { total?: number };
+  outputTokens?: { total?: number };
+}
+
+const tokensOf = (usage: UsageLike | undefined) => ({
+  inputTokens: usage?.inputTokens?.total ?? 0,
+  outputTokens: usage?.outputTokens?.total ?? 0,
+});
+
 /**
  * One model that tries `links` in order (Genie: Gemini key 1, Gemini key 2,
  * Groq). The switch happens only when a call fails before producing anything:
@@ -33,12 +58,15 @@ export function shouldFallBack(err: unknown): boolean {
  */
 export function withFallback(
   links: readonly LanguageModelV4[],
-  { now = Date.now }: { now?: () => number } = {},
+  { now = Date.now, onServe }: FallbackOptions = {},
 ): LanguageModelV4 {
   if (links.length === 0) throw new Error("withFallback needs at least one model");
   const coolUntil = new Array<number>(links.length).fill(0);
 
-  async function attempt<T>(call: (m: LanguageModelV4) => PromiseLike<T>): Promise<T> {
+  /** Runs `call` on the first link that can serve it; returns the result and the link used. */
+  async function attempt<T>(
+    call: (m: LanguageModelV4) => PromiseLike<T>,
+  ): Promise<{ result: T; index: number }> {
     const t = now();
     let order = links.map((_, i) => i).filter((i) => coolUntil[i]! <= t);
     if (order.length === 0) order = links.map((_, i) => i);
@@ -46,7 +74,7 @@ export function withFallback(
     for (let k = 0; k < order.length; k++) {
       const i = order[k]!;
       try {
-        return await call(links[i]!);
+        return { result: await call(links[i]!), index: i };
       } catch (err) {
         if (!shouldFallBack(err)) throw err;
         lastError = err;
@@ -63,6 +91,9 @@ export function withFallback(
     throw lastError;
   }
 
+  const report = (index: number, usage: UsageLike | undefined) =>
+    onServe?.({ link: index + 1, modelId: links[index]!.modelId, ...tokensOf(usage) });
+
   const primary = links[0]!;
   return {
     specificationVersion: "v4",
@@ -70,7 +101,26 @@ export function withFallback(
     modelId: primary.modelId,
     // Only URLs every link can fetch itself (Genie sends text only, so this is moot today).
     supportedUrls: {},
-    doGenerate: (options: LanguageModelV4CallOptions) => attempt((m) => m.doGenerate(options)),
-    doStream: (options: LanguageModelV4CallOptions) => attempt((m) => m.doStream(options)),
+
+    async doGenerate(options: LanguageModelV4CallOptions) {
+      const { result, index } = await attempt((m) => m.doGenerate(options));
+      report(index, result.usage as UsageLike);
+      return result;
+    },
+
+    async doStream(options: LanguageModelV4CallOptions) {
+      const { result, index } = await attempt((m) => m.doStream(options));
+      if (!onServe) return result;
+      // Pass every part through unchanged; read the token usage from the finish part.
+      const stream = result.stream.pipeThrough(
+        new TransformStream({
+          transform(part, controller) {
+            if (part.type === "finish") report(index, part.usage as UsageLike);
+            controller.enqueue(part);
+          },
+        }),
+      );
+      return { ...result, stream };
+    },
   };
 }

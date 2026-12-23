@@ -5,7 +5,7 @@ import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { LanguageModel } from "ai";
 import type { Env } from "@/env";
 import { AppError } from "@/server/errors";
-import { withFallback } from "./fallback";
+import { withFallback, type FallbackOptions } from "./fallback";
 
 const notConfigured = (key: string) =>
   new AppError("LLM_NOT_CONFIGURED", `Genie is not configured: set ${key} on the server.`, 503);
@@ -33,9 +33,14 @@ const DEFAULT_GROQ_FALLBACK = "openai/gpt-oss-120b";
  * 2. Groq (GROQ_API_KEY) with LLM_FALLBACK_MODEL.
  * With no backup keys this is exactly the single model it always was.
  */
-export async function genieModel(e: ModelEnv): Promise<LanguageModel> {
+export async function genieModel(
+  e: ModelEnv,
+  { onServe }: Pick<FallbackOptions, "onServe"> = {},
+): Promise<LanguageModel> {
   const chain = await modelChain(e);
-  return chain.length === 1 ? chain[0]! : withFallback(chain);
+  // One link and nobody asking which served: the plain model, exactly as before.
+  if (chain.length === 1 && !onServe) return chain[0]!;
+  return withFallback(chain, { onServe });
 }
 
 /** The models Genie tries, in order (exported for tests). */

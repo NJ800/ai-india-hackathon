@@ -245,3 +245,29 @@ describe("through streamText (as Genie calls it)", () => {
     expect(Date.now() - started).toBeLessThan(1000);
   });
 });
+
+describe("onServe: which link answered, with its tokens (for eval cost per provider)", () => {
+  it("reports the serving link and the tokens from the stream's finish part", async () => {
+    const served: unknown[] = [];
+    const m = withFallback([link("a", apiError(429)), link("b")], {
+      now: () => 0,
+      onServe: (s) => served.push(s),
+    });
+    expect(await textOf(m)).toBe("b"); // the stream is passed through unchanged
+    expect(served).toEqual([{ link: 2, modelId: "b", inputTokens: 1, outputTokens: 1 }]);
+  });
+
+  it("reports doGenerate calls too, and nothing for a failed call", async () => {
+    const served: unknown[] = [];
+    const ok = withFallback([link("a")], { now: () => 0, onServe: (s) => served.push(s) });
+    await ok.doGenerate(opts);
+    expect(served).toEqual([{ link: 1, modelId: "a", inputTokens: 1, outputTokens: 1 }]);
+
+    const failing = withFallback([link("a", apiError(400))], {
+      now: () => 0,
+      onServe: (s) => served.push(s),
+    });
+    await expect(Promise.resolve(failing.doGenerate(opts))).rejects.toBeTruthy();
+    expect(served).toHaveLength(1);
+  });
+});

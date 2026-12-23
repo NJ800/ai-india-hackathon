@@ -29,7 +29,14 @@ import {
   type IntentRun,
 } from "../src/evals/driver";
 import { indexDataset, judgeIntent } from "../src/evals/judge";
-import { markdownReport, summarize, toResult, type IntentResult } from "../src/evals/report";
+import {
+  markdownReport,
+  servedKey,
+  summarize,
+  toResult,
+  type IntentResult,
+  type ServedUsage,
+} from "../src/evals/report";
 import { startLocalServer, type LocalServer } from "./lib/local-server";
 
 function arg(name: string): string | undefined {
@@ -42,7 +49,20 @@ const README_END = "<!-- eval:end -->";
 
 async function main(): Promise<number> {
   const e = env();
-  const model = await genieModel(e); // fails fast (503-style message) if no key is set
+  // Which fallback link served each model call, per intent (priced per provider).
+  let served: ServedUsage = {};
+  const model = await genieModel(e, {
+    onServe: (call) => {
+      const u = (served[servedKey(call.link, call.modelId)] ??= {
+        calls: 0,
+        input_tokens: 0,
+        output_tokens: 0,
+      });
+      u.calls++;
+      u.input_tokens += call.inputTokens;
+      u.output_tokens += call.outputTokens;
+    },
+  }); // fails fast (503-style message) if no key is set
   const dataset = loadDataset();
   const ds = indexDataset(dataset);
 
@@ -119,6 +139,7 @@ async function main(): Promise<number> {
         notRun.push(intent.id);
         continue;
       }
+      served = {};
       let run = await attempt(intent);
       let judgement = judge(intent, run);
       let attempts = 1;
@@ -131,12 +152,16 @@ async function main(): Promise<number> {
         const wait = 20_000 * attempts;
         console.log(`  … #${intent.id} ${run.error}; retrying in ${wait / 1000}s`);
         await sleep(wait);
+        served = {};
         run = await attempt(intent);
         judgement = judge(intent, run);
         attempts++;
       }
       exhaustedInARow = isTransientModelError(run.error) ? exhaustedInARow + 1 : 0;
-      const result: IntentResult = { ...toResult(intent, run, judgement, e.LLM_MODEL), attempts };
+      const result: IntentResult = {
+        ...toResult(intent, run, judgement, e.LLM_MODEL, served),
+        attempts,
+      };
       results.push(result);
       console.log(
         `${result.success ? "PASS" : "FAIL"} #${intent.id} ${intent.text.slice(0, 50).padEnd(50)} ` +
