@@ -1,0 +1,40 @@
+light desktop /login → 200
+light desktop /credits → 200
+light desktop / → 200
+light desktop /restaurants/R001 → 200
+light desktop add D0001 → 200
+light desktop /cart → 200
+light desktop /orders → 200
+light desktop /genie → 200
+light desktop /evals → 200
+light desktop console errors: none
+light mobile /login → 200
+light mobile /credits → 200
+light mobile / → 200
+light mobile /restaurants/R001 → 200
+light mobile add D0001 → 200
+light mobile /cart → 200
+light mobile /orders → 200
+light mobile /genie → 200
+light mobile /evals → 200
+light mobile console errors: none
+dark desktop /login → 200
+dark desktop /credits → 200
+dark desktop / → 200
+dark desktop /restaurants/R001 → 200
+dark desktop add D0001 → 200
+dark desktop /cart → 200
+dark desktop /orders → 200
+dark desktop /genie → 200
+dark desktop /evals → 200
+dark desktop console errors: none
+dark mobile /login → 200
+dark mobile /credits → 200
+dark mobile / → 200
+dark mobile /restaurants/R001 → 200
+dark mobile add D0001 → 200
+dark mobile /cart → 200
+dark mobile /orders → 200
+dark mobile /genie → 200
+dark mobile /evals → 200
+dark mobile console errors: none

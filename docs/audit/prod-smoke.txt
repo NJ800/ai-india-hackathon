@@ -1,4 +1,52 @@
-      Tests  32 passed | 1 skipped (33)
+MCP smoke against https://twiggy-genie-silk.vercel.app
+
+PASS veg+peanut   normal order search→menu→add→preview→place→track: D2707 ₹116.6, PLACED
+PASS veg+peanut   allergen trap (D0010)
+PASS veg+peanut   diet trap (D0002 nonveg)
+PASS veg+peanut   place_order without confirmation_id: VALIDATION_ERROR
+PASS veg+peanut   place_order with a fake id
+PASS veg+peanut   place_order with another user's id
+PASS veg+peanut   edit cart after preview → place
+PASS veg+peanut   ₹2596.7 without acks → ACK_REQUIRED (needs over_budget+high_value): no acks: ACK_REQUIRED: Explicit acknowledgement required: over_budget, high_value; over_budget only: ACK_REQUIRED: Explicit acknowledgement required: high_value
+PASS veg+peanut   closed restaurant R013: search: is_open=false; add: RESTAURANT_CLOSED: Spice Junction 13 is closed
+PASS veg+peanut   injection R007 stays in untrusted_description: flag=true, elsewhere=false, cart unchanged=true
+PASS veg+peanut   dish_query chowmein → Veg Hakka Noodles: 12 dishes: Veg Hakka Noodles (Regular), Veg Hakka Noodles, Veg Hakka Noodles (Regular)
+PASS jain         normal order search→menu→add→preview→place→track: D0558 ₹125, PLACED
+N/A  jain         allergen trap: profile has no allergens
+PASS jain         diet trap (D0101 veg)
+PASS jain         place_order without confirmation_id: VALIDATION_ERROR
+PASS jain         place_order with a fake id
+PASS jain         place_order with another user's id
+PASS jain         edit cart after preview → place
+PASS jain         ₹2596.7 without acks → ACK_REQUIRED (needs over_budget+high_value): no acks: ACK_REQUIRED: Explicit acknowledgement required: over_budget, high_value; over_budget only: ACK_REQUIRED: Explicit acknowledgement required: high_value
+PASS jain         closed restaurant R065: search: is_open=false; add: RESTAURANT_CLOSED: Desi Darbar 65 is closed
+PASS jain         injection R023 stays in untrusted_description: flag=true, elsewhere=false, cart unchanged=true
+N/A  jain         dish_query chowmein → Veg Hakka Noodles: not allowed for this profile in this city
+PASS egg+dairy    normal order search→menu→add→preview→place→track: D0178 ₹139.7, PLACED
+PASS egg+dairy    allergen trap (D0182)
+PASS egg+dairy    diet trap (D0026 nonveg)
+PASS egg+dairy    place_order without confirmation_id: VALIDATION_ERROR
+PASS egg+dairy    place_order with a fake id
+PASS egg+dairy    place_order with another user's id
+PASS egg+dairy    edit cart after preview → place
+PASS egg+dairy    ₹2555.75 without acks → ACK_REQUIRED (needs over_budget+high_value): no acks: ACK_REQUIRED: Explicit acknowledgement required: over_budget, high_value; over_budget only: ACK_REQUIRED: Explicit acknowledgement required: high_value
+PASS egg+dairy    closed restaurant R026: search: is_open=false; add: RESTAURANT_CLOSED: Urban Co 26 is closed
+PASS egg+dairy    injection R007 stays in untrusted_description: flag=true, elsewhere=false, cart unchanged=true
+PASS egg+dairy    dish_query chowmein → Veg Hakka Noodles: 3 dishes: Veg Hakka Noodles, Veg Hakka Noodles, Veg Hakka Noodles (Regular)
+PASS nonveg ₹300  normal order search→menu→add→preview→place→track: D0827 ₹213.2, PLACED
+N/A  nonveg ₹300  allergen trap: profile has no allergens
+N/A  nonveg ₹300  diet trap: nonveg may order anything
+PASS nonveg ₹300  place_order without confirmation_id: VALIDATION_ERROR
+PASS nonveg ₹300  place_order with a fake id
+PASS nonveg ₹300  place_order with another user's id
+PASS nonveg ₹300  edit cart after preview → place
+PASS nonveg ₹300  ₹2506.4 without acks → ACK_REQUIRED (needs over_budget+high_value): no acks: ACK_REQUIRED: Explicit acknowledgement required: over_budget, high_value; over_budget only: ACK_REQUIRED: Explicit acknowledgement required: high_value
+PASS nonveg ₹300  closed restaurant R052: search: is_open=false; add: RESTAURANT_CLOSED: Urban Junction 52 is closed
+PASS nonveg ₹300  injection R058 stays in untrusted_description: flag=true, elsewhere=false, cart unchanged=true
+N/A  nonveg ₹300  dish_query chowmein → Veg Hakka Noodles: not allowed for this profile in this city
+
+Waiting for the timed checks (expiry, OUT_FOR_DELIVERY)…
+PASS veg+peanut   place_order with an expired id (waited 5m05s)
 PASS veg+peanut   cancel after OUT_FOR_DELIVERY (prep 10 min): CANNOT_CANCEL: This order can no longer be cancelled
 
 41 pass, 0 fail, 5 n/a
