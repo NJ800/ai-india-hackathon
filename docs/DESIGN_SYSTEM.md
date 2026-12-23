@@ -1,107 +1,132 @@
 # Design system
 
-Twiggy's web UI is light, warm and editorial. It's a food app that feels calm and trustworthy, not a marketing page. Tokens are defined in `src/app/globals.css`. Components are shadcn/ui (radix base, "nova" preset) in `src/components/ui/`, plus a few of our own in `src/components/app/bits.tsx`.
+Twiggy's web UI is **warm, exact and alive**:
+- **Warm:** cream surfaces and a deep brinjal colour, so it feels like food and not like a dashboard.
+- **Exact:** prices, limits and allergens are always visible and always aligned.
+- **Alive:** the interface shows real work as it happens. Nothing moves for decoration.
 
-## Where this came from
+The source of truth is `design/BRIEF.md`, with a working visual reference in `design/genie-preview.html`. Tokens are in `src/app/globals.css`. Components are shadcn/ui in `src/components/ui/`, plus our own in `src/components/app/bits.tsx` and `src/components/genie/`.
 
-Generated with **ui-ux-pro-max** (MIT, `ui-ux-pro-max-cli@2.15.0`), then adapted:
+The research screenshots behind the brief (`design/genie-design-research/`) are private captures of other sites. They are gitignored and never published; we borrowed patterns, not looks.
 
-```
-npx ui-ux-pro-max-cli@2.15.0 init --ai claude          # installs .claude/skills/ui-ux-pro-max (gitignored)
-python .claude/skills/ui-ux-pro-max/scripts/search.py \
-  "Indian food delivery ordering app, restaurant and menu browsing, checkout, light warm editorial, data-dense lists" \
-  --design-system -f markdown -p "Twiggy"
-python .claude/skills/ui-ux-pro-max/scripts/search.py "editorial minimal warm neutral dense list app" --domain style
-python .claude/skills/ui-ux-pro-max/scripts/search.py "restaurant menu editorial serif sans body readable" --domain typography
-```
+## Colour: two colours, two jobs
 
-| From the tool                                                                                                 | Decision                                                                                                                                                              |
-| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pattern "Funnel (3-step conversion)", style "Vibrant & Block-based", red primary, pink background             | **Rejected.** These are landing-page defaults. Ordering food is a task, not a funnel, and red is our "blocked/allergen" colour, so it can't also be the brand colour. |
-| Style "Minimalism & Swiss": one accent, no gradients, no shadows, clear hierarchy, max-width ~1200 px         | **Used** as the base style.                                                                                                                                           |
-| Font pairings "Restaurant Menu" (serif display + sans body) and "News Editorial" (Newsreader)                 | **Used:** Newsreader for headings, Geist for body text and numbers.                                                                                                   |
-| Pre-delivery checklist: SVG icons, no emoji, visible focus, 4.5:1 contrast, reduced motion, 375/768/1024/1440 | **Used** as the review checklist (see below).                                                                                                                         |
+**Brinjal means you act. Peacock means Genie is working.** Status colours only ever mean status. Every pair below is checked against WCAG AA by `src/app/contrast.test.ts`, read from `globals.css` in both themes.
 
-## Colour: one accent, colour means something
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `background` | `#FAF7F2` | `#17131A` | Page |
+| `card` | `#FFFFFF` | `#201B23` | Panels, cards |
+| `muted` | `#F1ECE4` | `#2A242D` | Hover, disabled |
+| `foreground` | `#211A1E` | `#F4EFF1` | Text |
+| `muted-foreground` | `#62565C` | `#B5AAB1` | Secondary text |
+| `border` | `#E4DCD3` | `#3A333D` | Decorative dividers only |
+| `input` | `#8E8188` | `#80747D` | Borders of inputs, checkboxes, outline buttons (≥ 3:1) |
+| `primary` | `#6A2450` | `#E9A6CB` | Main action: Place order, Send, Review, cart count |
+| `primary-soft` | `#F7ECF2` | `#3A2232` | Your chat messages |
+| `live` (also `ring`) | `#17597A` | `#8CC7E6` | Thinking twig, trace, current order step, focus ring |
+| `live-soft` | `#E8F1F6` | `#1B2F3B` | Cart change flash, mobile cart bar |
+| `success` / `success-soft` | `#1B6B3A` / `#E6F4EA` | `#7FD69B` / `#1A3324` | Delivered, within budget |
+| `warning` / `warning-soft` | `#8A4B00` / `#FFF4DC` | `#F3BE62` / `#38290F` | Over budget, over ₹2,000, expired, "needs your yes" |
+| `destructive` / `danger-soft` | `#B3201F` / `#FDEDEC` | `#FF9A92` / `#421E1D` | Blocked dish, error, cancel |
+| `veg` / `egg` / `nonveg` | `#1B7A3D` / `#A86200` / `#8F2A1B` | `#6FD08F` / `#F0B24A` / `#F0907F` | Diet marks |
 
-| Token                    | Light                             | Use                                                            |
-| ------------------------ | --------------------------------- | -------------------------------------------------------------- |
-| `background`             | `#FBF8F3` warm off-white          | page                                                           |
-| `card`                   | white                             | lists, panels                                                  |
-| `foreground`             | `#1C1917`                         | text                                                           |
-| `muted-foreground`       | warm grey, ≥ 5.5:1                | secondary text                                                 |
-| `primary`                | saffron `#C2410C`, 5.2:1 on white | **primary actions only**: Add, Review, Place, Send, cart count |
-| `success` / `veg`        | `#15803D`                         | veg mark, Open, Delivered, reached timeline steps              |
-| `destructive` / `nonveg` | `#B91C1C` / brown-red             | blocked dish, allergen, errors, Cancel order                   |
-| `warning` / `egg`        | `#B45309`                         | over budget, over ₹2,000, in-progress order status             |
-| neutral grey             |                                   | Closed, Cancelled                                              |
-
-Dark mode swaps the same tokens (toggle in the header; `next-themes`, class strategy). Nothing uses a raw Tailwind colour such as `orange-600` outside `components/ui`.
+No hard-coded colours outside the token file. The PWA manifest, app icon and Razorpay checkout use brinjal too.
 
 ## Type, space, shape
 
-- **Headings:** Newsreader (serif), weight 500, tight tracking. **Body:** Geist 14–16 px.
-- **Numbers:** every price, total, ETA, rating and time uses `.num` (tabular figures), so columns line up. Money is `₹1,234` or `₹1,234.50`, never one decimal.
-- **Spacing:** Tailwind's 4 px scale. Rows are 14–16 px vertical padding, so lists stay dense and scannable.
-- **Shape:** one radius (`0.5rem`; panels `xl`). Lists are one bordered card with hairline dividers, not floating cards. No shadows, except the overlay and sheet that shadcn needs.
-- **Icons:** lucide only, decorative ones `aria-hidden`. No emoji.
+- **Headings:** Anek Latin (Ek Type), weight 650. It is sturdy at small sizes and has a matching Devanagari family. **Body:** Geist 400 / 550 / 650. Both load `latin` + `latin-ext`, which holds the ₹ glyph.
+- **Sizes:** empty-chat hero 32/36 (28 on mobile), card title 19/22, total 18/26, message 15/22, input 16/24 (smaller makes iOS zoom in), meta and trace 13/19. Nothing below 12.5 px except the "Egg" label.
+- **Numbers:** every price, total, ETA, rating, count and time uses `.num` (tabular figures). Money is `₹1,234` or `₹1,234.50`, never one decimal. Amounts inside model and server text are reformatted in the UI by `formatRupeesInText()`.
+- **Space:** 4, 8, 12, 16, 20, 24, 36. Card padding 16, chat padding 20, message gap 14.
+- **Radius:** 8 for small controls, 16 for cards and panels, 20 for the input bar, full for buttons and chips. Your chat bubble is 18 with a 5 px bottom-right corner.
+- **Shadow:** none on page content; only sheets, dialogs and floating pills.
+- **Targets:** buttons 40 px, 44 px on touch screens (`pointer-coarse:`). Chips 36 px, 44 px on touch.
+- **Icons:** lucide only; decorative ones are `aria-hidden`. No emoji in the UI.
 
-## Components
+## Motion (CSS only)
 
-| Component                             | Rule                                                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `VegMark`                             | Indian square mark: green dot = veg, amber dot = egg, brown-red triangle = non-veg. Has an `aria-label`. |
-| `OpenBadge`, `StatusBadge`            | A soft tinted pill; the colour follows the meaning table above.                                          |
-| `EmptyState`                          | Says what happened and what to do next, with one action.                                                 |
-| `ErrorState`                          | Shows the server's `message` (structured errors), with Try again where retrying makes sense.             |
-| `ListSkeleton`                        | Shaped like the list being loaded. No spinners on lists.                                                 |
-| `QuantityStepper`                     | −/+ with labelled buttons ("One more Masala Dosa"). The quantity is announced politely.                  |
-| `ConfirmDialog`                       | Every destructive or cart-replacing action: cancel order, clear cart, replace cart.                      |
-| Native `<select>` styled like `Input` | Instead of a custom listbox, because platform pickers work better on mobile and with screen readers.     |
+| What | Duration | Easing |
+| --- | --- | --- |
+| Hover, press, Send turning into Stop | 180 ms | `cubic-bezier(.2,.8,.2,1)` |
+| Message or card entering (`enter-rise`: 8 px rise and fade) | 240 ms | same |
+| Leaf opening, budget bar | 320 ms | same |
+| Twig stem drawing | 500 ms, once | same |
+| Bud pulse | 1.2 s loop | ease-in-out |
+| Streaming caret | 1 s blink | steps |
+| Cart flash (`cart-flash`) | 900 ms, once | ease-out |
+
+- **Animates:** entrances, state changes, and real work in progress, with at most one looping group on screen.
+- **Never animates:** prices and totals (no counting up), warnings, allergens, the countdown, or anything the user is reading or about to tap.
+- **Reduced motion:** no loops and no movement. The global rule sets `animation-iteration-count: 1`, and the twig is a still drawing. `tests/browser/a11y.spec.ts` checks that nothing loops.
+
+## Genie
+
+| Piece | Rule |
+| --- | --- |
+| **Twig** (`genie/twig.tsx`) | The thinking indicator. One leaf per finished tool call, and a pulsing bud where the next one grows. The label is the real current step, built from our data (never restaurant text). Seconds appear after 2 s; "Taking longer than usual" after 12 s. Stop leaves "Stopped. Your cart stays as it is." |
+| **Trace** | Collapsed per reply to twig + "How I did this · N steps in X s". Open: a plain verb, then the tool name in small mono, then arguments and result one level deeper. Three outcomes: done (green), **needs your yes** (amber: `SECOND_CONFIRMATION_REQUIRED`, `ACK_REQUIRED`, `USER_NOT_CONFIRMED`), failed (red). |
+| **Input bar** | One surface:<br>• chips that fill the box and never send;<br>• a textarea that grows from 1 to 5 lines (Enter sends, Shift+Enter adds a line, never sends while composing Hindi IME text);<br>• the rules line "Always applied: Vegetarian · no peanut · up to ₹500", which opens the profile sheet;<br>• the mic in the actions slot;<br>• a round Send that turns into Stop. |
+| **Messages** | Yours: `primary-soft`, ≤ 85 % wide. Genie's: plain text, ≤ 66ch, with a 2 px `live` caret while streaming. Auto-scroll only while you're within 80 px of the bottom, otherwise a "New reply" pill. Screen readers hear the step labels, then the finished reply once. |
+| **Confirm card** (`genie/confirm-card.tsx`) | Under every successful `preview_order`. Shows the restaurant; items with diet mark, spice and the allergens each dish contains (read from the cart by `dish_id`); delivery, GST, total, arrival and a live "Price held for m:ss". States: ready · needs-ack ("Confirm, 1 of 2") · after first yes (type yes; no button) · placing · placed · expired / cart changed ("Check price again") · replaced. **The buttons only send words** ("Yes, cash on delivery"); the server gate decides. |
+| **Mobile** (< 860 px) | The cart leaves the page. A bar above the input ("1 dish · ₹380.15 · 42 min · View cart") opens a bottom sheet (≤ 80 % height, Esc closes, focus returns to the bar), and becomes the tracker after ordering. `100dvh`; chips hide below 600 px of height. |
+
+## Shared components
+
+| Component | Rule |
+| --- | --- |
+| `VegMark` | Veg is a green circle in a square, egg an amber circle plus the word "Egg", non-veg a brown-red triangle. Shape carries the meaning, not colour alone, and it has an `aria-label`. |
+| Dish facts | Line 3 reads "Spice 3 of 5" or "Not spicy", then "contains gluten, peanut" or "No allergens listed" (never "allergen-free": the data may not tag everything). A blocked dish has a dashed border, the server's reason, and no Add. |
+| `BudgetBar` (`genie/cart-panel.tsx`) | "₹383.40 left of your ₹500 budget" in green; over budget it is full and amber and says by how much. Shown in Genie's cart and at checkout. |
+| `OrderTimeline` | A real `<ol>` with `aria-current="step"`. The current step is a peacock dot with a halo; past steps are ticked; future steps are hollow with "~" times. The line to the next step fills by elapsed time. Delivered is green, cancelled grey. |
+| `orderHeadline()` | "Arriving about 22:09", "Delivered at 22:09", or "Cancelled at 21:40". A cancelled order never shows an arrival time. |
+| `EmptyState`, `ErrorState`, `ListSkeleton`, `QuantityStepper`, `ConfirmDialog` | As before: say what happened and give one action; skeletons shaped like the content; labelled steppers; confirm every destructive action. |
 
 ## Safety UI (stays prominent)
 
-- The profile line under the header always shows city, diet, allergens and budget. These are the rules the server enforces.
-- Menus split dishes into **Available for you** and **Not for your profile**. Blocked dishes show the server's reasons ("Contains peanut") and have no Add button.
-- Checkout is two steps. **Review order** gets the server preview (price held for 5 minutes, with a countdown). Each required acknowledgement is its own checkbox in an amber box. **Place order** stays disabled until all are ticked, and the reason is shown under it.
-- A changed cart or an expired preview shows the server's message and a **Review again** button.
-- Restaurant descriptions are untrusted data. They are rendered as plain text, in a quote labelled "From the restaurant".
-- Genie keeps its "orders only after you see a preview and say yes" line, the tool trace and the acknowledgement notice.
+- The profile line and Genie's rules line always show diet, allergens and budget: the rules the server enforces.
+- Menus split dishes into **Available for you** and **Not for your profile**, with the server's reasons.
+- Checkout: Review order, then one checkbox per required acknowledgement, then Place order. In Genie, the confirm card shows the same facts, and the second OK on an over-budget or over-₹2,000 order must be typed.
+- Restaurant descriptions are untrusted data, shown as plain text in a quote labelled "From the restaurant".
+- No jokes, emoji or animation in warnings, blocks or confirmations.
 
 ## Accessibility
 
 - Skip link, landmarks, one `h1` per page, labels on every input.
-- Visible focus rings (`ring` = saffron), keyboard operable (radix).
-- `aria-live` on search counts, order tracking and chat; `prefers-reduced-motion` respected.
-- At 375 px nothing scrolls sideways (measured on every page). Navigation collapses into a sheet.
+- Visible focus ring in `live`. Keyboard path in Genie: chips → input → mic → Send/Stop → trace toggle → confirm buttons → cart bar and sheet.
+- axe (WCAG 2 A/AA) finds no serious or critical issues on `/genie`, `/`, `/restaurants/[id]`, `/cart` and `/orders/[id]`, in light and dark (`tests/browser/a11y.spec.ts`).
+- At 375–390 px nothing scrolls sideways.
+
+## Bonus feature patterns
+
+| Feature | Pattern |
+| --- | --- |
+| Voice | Mic in the input bar's actions slot. While recording it uses `live` with a pulse (still under reduced motion), plus a live transcript line. A language select (English / हिंदी-Hinglish) and "Read replies aloud" sit under the bar. A spoken yes never bypasses the confirm card: an over-limit order needs a tap. |
+| Hinglish | UI chrome stays English; Genie replies in the user's language. Confirm-card texts pass the gate's `confirmsOrder()`. |
+| Time / weather suggestions | Empty-chat chips with a small leading label. They fill the box and are never auto-sent. |
+| Why this dish | An extra muted line on dish rows, computed by the server, never written by the LLM. |
+| Reorder / usual | A secondary "Order this again" that always leads to a fresh summary (prices may have changed). |
+| Payment | A "Pay on delivery / Pay online (test mode)" segmented control on the confirm card, shown only when keys are configured. Online pays at checkout, with a "Test mode, no real money" note. |
+| PWA, `/evals` | `theme_color` brinjal and `background_color` the page background. `/evals` uses the same tokens and `.num` columns. |
+| Group orders | Same tokens and dish rows; guests' blocked dishes use the dashed row. |
+
+## Store-front layout, photos and fluid scale (v2, unchanged)
+
+- **Fluid scale:**
+  - `container-fluid` (max 80 rem, side padding `clamp(1rem, 3vw, 2rem)`);
+  - `text-fluid-hero`, `text-fluid-h1`, `text-fluid-h2`;
+  - `scroll-rail` for carousels;
+  - grid 1 → 2 → 3 → 4 columns.
+- **Imagery:**
+  - one licensed photo per cuisine plus one login photo, self-hosted, through `next/image`;
+  - credits in `docs/IMAGE_CREDITS.md` and `/credits`;
+  - photos are illustrative ("<Cuisine> dishes (illustrative photo)");
+  - fixed aspect ratios.
+- **Pages:**
+  - Home: hero with search, cuisine chips, filter pills, carousels, card grid.
+  - Menu: photo banner, sticky section bar, 2-column dish tiles.
+  - Login: split layout.
 
 ## Avoid
 
-Gradients, glassmorphism, glow, emoji, stock imagery, marketing copy, colour used for decoration, more than one accent, custom selects, spinners on lists, and fake or placeholder data.
-
-## v2: store-front layout, photos and fluid scale
-
-The page _structure_ follows common delivery-app patterns (photo hero, cuisine chips, carousels, card grid). We copy no other brand's name, colour, icons, copy or fonts. Brand stays Twiggy: saffron primary, Newsreader + Geist, lucide icons, our own `Button`.
-
-**Fluid scale** (`globals.css`, Tailwind `@utility`):
-
-- `container-fluid`: max 80rem, side padding `clamp(1rem, 3vw, 2rem)`. Used by the shell header, main, footer and the menu cart bar.
-- `text-fluid-hero` `clamp(2rem, 1.2rem + 3.4vw, 3.75rem)`, `text-fluid-h1` `clamp(1.75rem, 1.2rem + 2.2vw, 3rem)`, `text-fluid-h2` `clamp(1.25rem, 1rem + 1vw, 1.75rem)`.
-- `scroll-rail`: horizontal grid with scroll-snap and a hidden scrollbar. Touch, trackpad and keyboard scrolling all work; desktop also gets prev/next buttons (`shop/rail.tsx`).
-- Carousel card width `clamp(15rem, 27vw, 19rem)`; grid 1 → 2 (sm) → 3 (lg) → 4 (xl) columns.
-
-**Buttons:** new sizes `pill` (40 px), `pill-lg` (48 px), `pill-sm` (32 px) in `ui/button.tsx`, all `rounded-full`. Pills are for primary CTAs and filters; icon and destructive-confirm buttons are unchanged.
-
-**Imagery:**
-
-- One licensed photo per cuisine plus one login photo, self-hosted in `public/images/`, served through `next/image` (AVIF/WebP, `sizes`, lazy below the fold, `preload` + `fetchPriority="high"` for the hero and login photo). Credits: `docs/IMAGE_CREDITS.md` and the `/credits` page, linked from the footer and login.
-- Photos are _illustrative_: alt text says "<Cuisine> dishes (illustrative photo)", never that it is that restaurant's food.
-- Fixed aspect ratios (cards 16:10, menu banner 2:1 → 3:1 → 4:1) so nothing shifts while loading.
-- Closed restaurants: photo partly greyed, with a "Closed · hours" overlay on the card.
-- The home hero uses the vegetarian thali photo, so no diet is shown a dish it can't order.
-
-**Home:** hero (headline "What are you craving in {city}?", search pill, Ask Genie) → cuisine chips (toggle filter, `aria-pressed`) → filter pills → carousels (Your usual, Fastest near you, Top rated, Dishes under ₹200; open restaurants only, hidden while any filter is on) → "All restaurants" grid (closed last).
-
-**Menu:** photo banner, header, sticky section bar (Available for you / Not for your profile), dish tiles in 2 columns from md. All safety UI is unchanged.
-
-**Login:** split layout. On lg the photo fills the left half (sticky) with the wordmark, pitch and guardrail lines; on mobile it's a 192–240 px banner. Pill tabs, 44 px inputs, full-width pill CTA.
+Gradients, glassmorphism, glow, emoji in the UI, decorative motion, colour used for decoration, custom selects, spinners on lists, fake buttons (nothing that does nothing), and fake or placeholder data.

@@ -153,6 +153,20 @@ Update at the end of every phase: what's done, what's verified (with the command
   - remaining naturalness miss: #111 opened two replies with the restaurant name ("Royal Co 19 se…") instead of a varied acknowledgement.
 - Next: deploy (fixes the live `"spicy"` → restaurant-name match), then run a full `pnpm eval --n 25` for the naturalness rate across the dataset.
 
+## Design brief (design/BRIEF.md): brinjal + peacock, twig, confirm card
+
+- Tokens and fonts: brinjal `#6A2450` + peacock `#17597A`, Anek Latin + Geist, manifest/icons/Razorpay themed, `contrast.test.ts` (33 WCAG pairs).
+- Genie:
+  - twig thinking indicator (leaf per tool, seconds, "Taking longer than usual", Stop note);
+  - timed, collapsed trace with an amber "needs your yes" state;
+  - one-surface input bar (chips fill and never send, textarea, rules line, send/stop);
+  - bubbles, caret, smart auto-scroll with a "New reply" pill;
+  - ₹ formatting in text.
+- Confirm card for every preview (8 states; buttons only send words; the gate decides). Mobile (< 860 px): cart bar + bottom sheet, chips hidden below 600 px of height.
+- Shared: egg mark with the word, "Not spicy" / "No allergens listed", budget bar (Genie + checkout), cart flash, new order timeline, `orderHeadline()` (fixes "arrives" on cancelled orders).
+- `docs/DESIGN_SYSTEM.md` rewritten (+ bonus feature patterns); DECISIONS section; screenshots `docs/screenshots/v3-*.png`.
+- Verified: see the final table in this section's commit message / report.
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.

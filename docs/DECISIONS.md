@@ -505,3 +505,23 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 
 - Fake typing delays: speed matters more.
 - Hinglish UI labels: all UI chrome stays English. The chat text is already in the user's language, and translating twig steps would mean a second string table for little gain.
+
+## Design brief: brinjal + peacock, the twig, the confirm card (UI only)
+
+Source: `design/BRIEF.md`. No server, agent, MCP or gate code changed (`git diff b0e717e -- src/server src/agent` is empty).
+
+- **Two colours, two jobs.** Brinjal `#6A2450` marks the user's actions. Peacock `#17597A` means Genie is working. Status colours only ever mean status. A unit test (`src/app/contrast.test.ts`) reads `globals.css` and checks every text pair ≥ 4.5:1 and every graphic ≥ 3:1, in both themes.
+- **Anek Latin headings, Geist body.** Both load `latin-ext` for ₹.
+- **The twig instead of a spinner.** It grows one leaf per finished tool call, so the wait shows real progress, and its label is the real current step. It shows seconds after 2 s and "Taking longer than usual" after 12 s. Under reduced motion it is a still drawing, and a global `animation-iteration-count: 1` stops every loop.
+- **The confirm card buttons only send words** ("Yes, cash on delivery" / "Haan, cash on delivery"). The server-side gate still decides, from the conversation, whether an order may be placed. So the card cannot place anything the typed path couldn't, and a unit test pins that both texts pass `confirmsOrder()` while the label "Confirm, 1 of 2" does not.
+- **No one-tap second confirmation.** After `SECOND_CONFIRMATION_REQUIRED` the card shows "Not placed yet. Confirm once more…: type yes below" and no button. Kept from the earlier guardrail decision: an over-budget or over-₹2,000 order needs a deliberate second act.
+- **"Needs your yes" is amber, not red** in the trace. `SECOND_CONFIRMATION_REQUIRED`, `ACK_REQUIRED` and `USER_NOT_CONFIRMED` are the gate working, not failures. Browser tests now expect `data-status="needs-yes"`.
+- **Bug #7:** a cancelled order said "arrives ~HH:MM". `orderHeadline()` now says "Cancelled at HH:MM" and never an arrival time (tested).
+- **"No allergens listed", never "allergen-free"**, because the data may not tag everything.
+- **Deviations from the brief:**
+  - Confirm labels keep "cash on delivery" (existing tests and the Hinglish COD path rely on it).
+  - Paying, Failed and Paid stay on the checkout page; the chat card links there.
+  - The voice settings row stays under the input bar.
+  - The existing, more specific step labels were kept.
+  - Tokens were done before the chat (step order swapped) so every later screen used the final colours.
+- **Private research screenshots** in `design/genie-design-research/` are gitignored and never published.
