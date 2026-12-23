@@ -543,3 +543,12 @@ Source: `design/BRIEF.md`. No server, agent, MCP or gate code changed (`git diff
 - **Groq model:** `openai/gpt-oss-120b`, which Groq lists as the replacement for its retired Llama 3.3 70B. It can be changed with `LLM_FALLBACK_MODEL`.
 - **Third Gemini key (final audit):** Groq's free plan allows 8K tokens per minute and 100 requests per day for `openai/gpt-oss-120b` ([rate limits](https://console.groq.com/docs/rate-limits)). One Genie turn sends about 26K input tokens, so Groq answered HTTP 413 on turn 2 of eval #5. A third Gemini key (`GOOGLE_GENERATIVE_AI_API_KEY_3`, another Google project) gives the same model and behaviour with its own quota, so it goes before Groq. Groq stays as the last try; it only helps on a paid plan.
 - **Mixed-provider turns:** a turn can start on Gemini and continue on Groq, because tool calls and results use the SDK's standard message format. Genie's rules don't depend on the model: the gate, diet and allergen checks are in code.
+
+## Final audit: live order tracking over Server-Sent Events (G3)
+
+- **What:** `GET /api/orders/:id/events` streams the order as `order` events: at once, then whenever its status changes. The order page, the Genie order card and the mobile cart bar follow it through `useOrder`.
+- **How it works:** an order's status is computed from its stored schedule when it is read, so there is no event to push. The stream re-reads the order every 2 s (`src/server/order-events.ts`) and sends it only on a change. It sends a `: ping` comment every 15 s and closes after 50 s (`maxDuration` 60). The browser's `EventSource` reconnects after 3 s (`retry: 3000`).
+- **Safety:** the session and the order are checked before the stream opens: 401 without a session, 404 `ORDER_NOT_FOUND` for another user's order (route tests). A failed re-read closes the stream without sending the error.
+- **Fallback:** without `EventSource`, or when the server refuses the stream, `useOrder` polls `GET /api/orders/:id` every 3 s as before.
+- **Tests:** `order-events.test.ts` (8), route tests in `commerce-routes.test.ts`, and `tests/browser/tracking.spec.ts` (the status updates with polling blocked; without EventSource it polls). A mutation check (wrong stream URL) makes the first browser test fail.
+- **Why not WebSockets:** updates only go one way, and SSE works on the default Node.js runtime with plain HTTP and cookies.

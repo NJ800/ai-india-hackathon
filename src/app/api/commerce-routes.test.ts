@@ -11,6 +11,7 @@ import {
   POST as addToCart,
 } from "./cart/route";
 import { POST as cancel } from "./orders/[id]/cancel/route";
+import { GET as orderEvents } from "./orders/[id]/events/route";
 import { GET as track } from "./orders/[id]/route";
 import { GET as history } from "./orders/history/route";
 import { POST as preview } from "./orders/preview/route";
@@ -110,6 +111,22 @@ describe("REST commerce flow", () => {
 
     const t = await track(req(`/api/orders/${order.order_id}`, { cookie }), params(order.order_id));
     expect(t.status).toBe(200);
+
+    // Live tracking (G3): an event stream whose first event is the order itself.
+    const live = await orderEvents(
+      req(`/api/orders/${order.order_id}/events`, { cookie }),
+      params(order.order_id),
+    );
+    expect(live.status).toBe(200);
+    expect(live.headers.get("content-type")).toContain("text/event-stream");
+    const reader = live.body!.getReader();
+    let text = "";
+    while (!text.includes("event: order\n")) {
+      text += new TextDecoder().decode((await reader.read()).value);
+    }
+    await reader.cancel();
+    expect(text).toContain(`"order_id":"${order.order_id}"`);
+    expect(text).toContain(`"status":"PLACED"`);
     expect(
       ((await (await latest(req("/api/orders", { cookie }))).json()) as { order_id: string })
         .order_id,
@@ -142,6 +159,7 @@ describe("REST commerce flow", () => {
       await place(req("/api/orders", { method: "POST", body: { confirmation_id: "x" } })),
       await latest(req("/api/orders")),
       await history(req("/api/orders/history")),
+      await orderEvents(req("/api/orders/O1/events"), params("O1")),
     ];
     expect(r.map((x) => x.status)).toEqual(Array(r.length).fill(401));
   });
@@ -173,6 +191,12 @@ describe("REST commerce flow", () => {
       params(ob.order_id),
     );
     expect(cx.status).toBe(404);
+    const spy = await orderEvents(
+      req(`/api/orders/${ob.order_id}/events`, { cookie: a }),
+      params(ob.order_id),
+    );
+    expect(spy.status).toBe(404);
+    expect(((await spy.json()) as { code: string }).code).toBe("ORDER_NOT_FOUND");
 
     const ha = (await (await history(req("/api/orders/history", { cookie: a }))).json()) as {
       orders: { order_id: string }[];

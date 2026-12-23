@@ -10,9 +10,10 @@ const POLL_MS = 3000;
 const FINAL = new Set(["DELIVERED", "CANCELLED"]);
 
 /**
- * Order tracking (G3). Polls GET /api/orders/:id every 3 s until the order is
- * delivered or cancelled. Status is computed on the server from the stored
- * schedule, so polling is all it takes: no worker, no long-lived stream.
+ * Order tracking (G3). Loads GET /api/orders/:id once, then follows the order live
+ * over Server-Sent Events (GET /api/orders/:id/events) until it is delivered or
+ * cancelled. When the browser has no EventSource, or the server refuses the
+ * stream, it polls GET /api/orders/:id every 3 s instead.
  * With no `orderId`, it follows the user's latest order, if any.
  */
 export function useOrder(orderId: string | null) {
@@ -20,6 +21,11 @@ export function useOrder(orderId: string | null) {
   const [error, setError] = useState<{ status: number; message: string } | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [tick, setTick] = useState(0);
+  const [streamFailed, setStreamFailed] = useState(false);
+
+  // The order to follow live: set while it can still change.
+  const liveId = order && !FINAL.has(order.status) ? order.order_id : null;
+  const streaming = liveId !== null && !streamFailed && typeof EventSource !== "undefined";
 
   useEffect(() => {
     let live = true;
@@ -50,12 +56,29 @@ export function useOrder(orderId: string | null) {
     };
   }, [orderId, tick]);
 
+  useEffect(() => {
+    if (!liveId || streamFailed || typeof EventSource === "undefined") return;
+    const source = new EventSource(`/api/orders/${encodeURIComponent(liveId)}/events`);
+    source.addEventListener("order", (event) => {
+      const next = JSON.parse((event as MessageEvent<string>).data) as OrderView;
+      setOrder(next);
+      setError(null);
+      if (FINAL.has(next.status)) source.close();
+    });
+    // A dropped connection reconnects by itself; a refused one (an error status) is CLOSED.
+    source.onerror = () => {
+      if (source.readyState === EventSource.CLOSED) setStreamFailed(true);
+    };
+    return () => source.close();
+  }, [liveId, streamFailed]);
+
+  // Polling, only while there is no live stream.
   const status = order?.status;
   useEffect(() => {
-    if (!status || FINAL.has(status)) return;
+    if (!status || FINAL.has(status) || streaming) return;
     const t = setTimeout(() => setTick((n) => n + 1), POLL_MS);
     return () => clearTimeout(t);
-  }, [status, tick]);
+  }, [status, tick, streaming]);
 
   const cancel = useCallback(async (): Promise<string | null> => {
     if (!order) return null;
