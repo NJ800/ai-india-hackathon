@@ -150,7 +150,6 @@ test("cuisine rail filters the grid and carousels hide while filtering", async (
   await chip.click();
   await expect(chip).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
-  await expect(page.getByLabel("Cuisine", { exact: true })).toHaveValue("Desserts");
   if (hadRails) await expect(rails).toBeHidden();
   await expect(list).toHaveAttribute("aria-busy", "false");
   const rows = list.getByTestId("restaurant-row");
@@ -201,4 +200,18 @@ test("'Right now' suggestions: headline for the city, chips search for a dish th
   await expect(
     page.getByTestId("restaurant-list").getByTestId("restaurant-row").first(),
   ).toBeVisible();
+});
+
+test("mobile home: the first restaurant's photo is in the first screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signUp(page);
+  const first = page.getByTestId("restaurant-row").first();
+  await expect(first).toBeVisible();
+  const box = await first.locator(".card-photo").boundingBox();
+  expect(box).not.toBeNull();
+  // The whole 4:3 photo (with its rating and dish chips) fits above the fold.
+  expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+  ).toBeLessThanOrEqual(0);
 });

@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
  */
 const DECORATIVE = new Set([
   "src/components/app/kolam.tsx",
+  "src/components/app/cuisine-icons.tsx",
   "src/components/app/celebrate.tsx",
   "src/components/shop/restaurants-page.tsx",
   "src/components/shop/rail.tsx",

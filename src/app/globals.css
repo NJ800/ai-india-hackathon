@@ -372,3 +372,58 @@
     animation: none;
   }
 }
+
+/* ---------- Design v2: home (decoration only, BRIEF_V2 §4 timings) ---------- */
+
+/* Kolam at about a quarter strength behind text, full on the right. */
+.kolam-fade {
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.25) 30%, #000 65%);
+}
+
+/* Card photo: a small lift and zoom on hover, a press on tap. Never on prices. */
+.card-photo {
+  transition:
+    transform 220ms var(--ease-out-soft),
+    box-shadow 220ms var(--ease-out-soft);
+}
+.card-photo-img {
+  transition: transform 400ms var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .group:hover .card-photo {
+    transform: translateY(-4px);
+    box-shadow: var(--lift);
+  }
+  .group:hover .card-photo-img {
+    transform: scale(1.03);
+  }
+}
+.group:active .card-photo {
+  transform: scale(0.98);
+}
+
+/* Cards rise into view once (stagger set inline), only when JS has marked them. */
+.card-rise {
+  animation: card-rise 320ms var(--ease-out-soft) both;
+}
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-photo,
+  .card-photo-img {
+    transition: none;
+  }
+  .group:hover .card-photo,
+  .group:hover .card-photo-img,
+  .group:active .card-photo {
+    transform: none;
+  }
+  .card-rise {
+    animation: none;
+  }
+}

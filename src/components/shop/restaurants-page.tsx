@@ -1,16 +1,19 @@
 "use client";
 
 import { RotateCcw, Search, Sparkles, X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { api, type SearchView } from "../api";
 import { EmptyState, ErrorState } from "../app/bits";
-import { CUISINES, cuisineImage } from "../app/cuisine-image";
+import { Kolam } from "../app/kolam";
+import { Photo } from "../app/photo";
+import { pickRowImages } from "../app/pick-image";
 import { useSession } from "../app/session";
 import { SuggestionChips, useSuggestions } from "../app/suggestions";
+import { dishPhotos, type Photo as PhotoData, type PhotoDiet } from "@/lib/photos";
+import { CuisineChips } from "./cuisine-chips";
 import { CardSkeletons, RestaurantCard } from "./restaurant-card";
 import { ReorderButton } from "./reorder";
 import { Rail } from "./rail";
@@ -40,7 +43,42 @@ const EMPTY: Filters = {
 };
 const CARD_SIZES =
   "(min-width: 1280px) 300px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw";
-const RAIL_SIZES = "(min-width: 768px) 300px, 70vw";
+const RAIL_SIZES = "(min-width: 1024px) 300px, (min-width: 640px) 45vw, 78vw";
+/** The hero plate: the thali, cropped by the hero's right edge. */
+const HERO_PLATE = dishPhotos("Veg Thali")[0];
+
+type Restaurant = SearchView["restaurants"][number];
+const DIETS = new Set<string>(["veg", "egg", "nonveg"]);
+
+/** Photos for one row of cards: no photo repeats inside the row, diet-safe (pick-image.ts). */
+function rowPhotos(list: readonly Restaurant[]): (PhotoData | null)[] {
+  return pickRowImages(
+    list.map((r) => {
+      const d = r.matching_dishes[0];
+      return {
+        restaurantId: r.restaurant_id,
+        cuisine: r.cuisine,
+        // Unknown diet → veg, the strictest: only veg photos fit.
+        dish: d
+          ? { name: d.name, veg_type: DIETS.has(d.veg_type) ? (d.veg_type as PhotoDiet) : "veg" }
+          : null,
+      };
+    }),
+  );
+}
+
+/** The grid picks per chunk of 4 (one desktop row), so neighbours never share a photo. */
+function gridPhotos(list: readonly Restaurant[]): (PhotoData | null)[] {
+  const out: (PhotoData | null)[] = [];
+  for (let i = 0; i < list.length; i += 4) out.push(...rowPhotos(list.slice(i, i + 4)));
+  return out;
+}
+
+/** Rail items rise in once, 40 ms apart (none under reduced motion, see globals.css). */
+const rise = (i: number) => ({
+  className: "card-rise",
+  style: { animationDelay: `${Math.min(i, 5) * 40}ms` },
+});
 
 function searchUrl(f: Filters, extra: Record<string, string> = {}) {
   const p = new URLSearchParams({ limit: "50", ...extra });
@@ -55,7 +93,7 @@ function searchUrl(f: Filters, extra: Record<string, string> = {}) {
 
 /** Native select styled as a pill. */
 const pillSelect =
-  "h-9 rounded-full border border-input bg-card pr-8 pl-3.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-9 shrink-0 rounded-full border border-input bg-card pr-8 pl-3.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function RestaurantsPage() {
   const { profile } = useSession();
@@ -116,29 +154,37 @@ export function RestaurantsPage() {
     [open],
   );
   const showRails = !filtered && data !== null && !error;
+  const fastestPhotos = useMemo(() => rowPhotos(fastest), [fastest]);
+  const topPhotos = useMemo(() => rowPhotos(topRated), [topRated]);
+  const cheapList = useMemo(() => (cheap?.restaurants ?? []).slice(0, 10), [cheap]);
+  const cheapPhotos = useMemo(() => rowPhotos(cheapList), [cheapList]);
+  const allPhotos = useMemo(() => gridPhotos(data?.restaurants ?? []), [data]);
 
   return (
     <div>
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden rounded-2xl">
-        <Image
-          src="/images/login.jpg"
-          alt=""
-          fill
-          preload
-          fetchPriority="high"
-          sizes="(min-width: 1280px) 1216px, 100vw"
-          className="-z-10 object-cover"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/50 to-black/20" />
-        <div className="flex min-h-[clamp(15rem,30vw,22rem)] flex-col justify-center gap-5 px-[clamp(1.25rem,4vw,3.5rem)] py-10 text-white">
+      {/* Hero: turmeric, kolam, the thali cropped by the edge (decoration only) */}
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-linear-[115deg] from-hero-a to-hero-b text-hero-ink">
+        <Kolam className="-z-10" />
+        {HERO_PLATE && (
+          <div
+            aria-hidden
+            className="absolute top-1/2 -right-16 -z-10 hidden aspect-square w-[clamp(18rem,36vw,31rem)] -translate-y-1/2 overflow-hidden rounded-full shadow-[0_30px_60px_-20px_rgb(74_29_22/0.55)] md:block"
+          >
+            <Photo
+              photo={HERO_PLATE}
+              alt=""
+              eager
+              sizes="(min-width: 768px) 500px, 1px"
+              className="size-full"
+            />
+          </div>
+        )}
+        <div className="flex min-h-[clamp(14rem,30vw,23.75rem)] flex-col justify-center gap-3.5 px-[clamp(1.25rem,4vw,3.5rem)] py-[clamp(1.25rem,4vw,3rem)] sm:gap-4 md:max-w-[62%] md:gap-5">
           <div>
-            <p className="text-sm font-medium text-white/80">
+            <p className="hidden text-sm font-semibold sm:block">
               Twiggy · delivery in about 30–60 min
             </p>
-            <h1 className="text-fluid-hero mt-1 max-w-2xl font-medium">
-              What are you craving in {profile.city}?
-            </h1>
+            <h1 className="text-display sm:mt-2">What are you craving in {profile.city}?</h1>
           </div>
           <form
             role="search"
@@ -146,7 +192,7 @@ export function RestaurantsPage() {
               e.preventDefault();
               setUrl(searchUrl(filters));
             }}
-            className="flex w-full max-w-xl items-center gap-1.5 rounded-full bg-card p-1.5 pl-4 text-foreground"
+            className="flex w-full max-w-xl items-center gap-1.5 rounded-full bg-card p-1.5 pl-4 text-foreground shadow-[0_10px_30px_-14px_rgb(74_29_22/0.5)]"
           >
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <label htmlFor="q" className="sr-only">
@@ -171,7 +217,7 @@ export function RestaurantsPage() {
               asChild
               size="pill-sm"
               variant="outline"
-              className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              className="border-hero-ink/30 bg-card/70 text-hero-ink hover:bg-card hover:text-hero-ink"
             >
               <Link href="/genie">
                 <Sparkles aria-hidden /> Not sure? Ask Genie
@@ -181,63 +227,15 @@ export function RestaurantsPage() {
         </div>
       </section>
 
-      {/* Cuisine rail */}
-      <nav aria-label="Cuisines" className="mt-8">
-        <ul className="scroll-rail auto-cols-max gap-4 pb-1">
-          {CUISINES.map((c) => {
-            const img = cuisineImage(c);
-            const on = filters.cuisine === c;
-            return (
-              <li key={c}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => set("cuisine", on ? "" : c)}
-                  className="group flex w-20 flex-col items-center gap-2 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/60 sm:w-24"
-                >
-                  <span
-                    className={cn(
-                      "relative size-16 overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-background transition sm:size-20",
-                      on ? "ring-primary" : "ring-transparent group-hover:ring-border",
-                    )}
-                  >
-                    {img ? (
-                      <Image src={img.src} alt="" fill sizes="80px" className="object-cover" />
-                    ) : (
-                      <span className="block size-full bg-muted" />
-                    )}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-center text-xs leading-tight sm:text-sm",
-                      on && "font-semibold",
-                    )}
-                  >
-                    {c}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {/* Cuisines: one row of chips (also the cuisine filter) */}
+      <CuisineChips value={filters.cuisine} onChange={(c) => set("cuisine", c)} />
 
       {/* Filter pills */}
-      <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
-        <label htmlFor="cuisine" className="sr-only">
-          Cuisine
-        </label>
-        <select
-          id="cuisine"
-          className={pillSelect}
-          value={filters.cuisine}
-          onChange={(e) => set("cuisine", e.target.value)}
-        >
-          <option value="">All cuisines</option>
-          {CUISINES.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+      <div
+        className="-mx-1 mt-3 flex items-center gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] sm:flex-wrap"
+        role="group"
+        aria-label="Filters"
+      >
         <label htmlFor="max-price" className="sr-only">
           Max price per dish
         </label>
@@ -330,8 +328,21 @@ export function RestaurantsPage() {
               </div>
             </section>
           )}
+          {fastest.length > 2 && (
+            <Rail
+              tone="mint"
+              title="Fastest near you"
+              description="Open now, quickest delivery first"
+            >
+              {fastest.map((r, i) => (
+                <li key={r.restaurant_id} {...rise(i)}>
+                  <RestaurantCard r={r} photo={fastestPhotos[i] ?? null} sizes={RAIL_SIZES} />
+                </li>
+              ))}
+            </Rail>
+          )}
           <SuggestionChips
-            className="mt-8"
+            className="mt-6 sm:mt-8"
             data={suggestions}
             onPick={(s) =>
               setFilters({
@@ -342,29 +353,20 @@ export function RestaurantsPage() {
               })
             }
           />
-          {fastest.length > 2 && (
-            <Rail title="Fastest near you" description="Open now, quickest delivery first">
-              {fastest.map((r, i) => (
-                <li key={r.restaurant_id}>
-                  <RestaurantCard r={r} sizes={RAIL_SIZES} eager={i < 2} />
-                </li>
-              ))}
-            </Rail>
-          )}
           {topRated.length > 2 && (
             <Rail title="Top rated">
-              {topRated.map((r) => (
-                <li key={r.restaurant_id}>
-                  <RestaurantCard r={r} sizes={RAIL_SIZES} />
+              {topRated.map((r, i) => (
+                <li key={r.restaurant_id} {...rise(i)}>
+                  <RestaurantCard r={r} photo={topPhotos[i] ?? null} sizes={RAIL_SIZES} />
                 </li>
               ))}
             </Rail>
           )}
-          {cheap && cheap.restaurants.length > 2 && (
-            <Rail title="Dishes under ₹200" description="Before delivery and GST">
-              {cheap.restaurants.slice(0, 10).map((r) => (
-                <li key={r.restaurant_id}>
-                  <RestaurantCard r={r} sizes={RAIL_SIZES} />
+          {cheapList.length > 2 && (
+            <Rail tone="turmeric" title="Dishes under ₹200" description="Before delivery and GST">
+              {cheapList.map((r, i) => (
+                <li key={r.restaurant_id} {...rise(i)}>
+                  <RestaurantCard r={r} photo={cheapPhotos[i] ?? null} sizes={RAIL_SIZES} />
                 </li>
               ))}
             </Rail>
@@ -375,7 +377,7 @@ export function RestaurantsPage() {
       {/* All restaurants */}
       <section aria-labelledby="all-h" className="mt-10">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-          <h2 id="all-h" className="text-fluid-h2 font-medium">
+          <h2 id="all-h" className="text-section">
             {filtered ? "Results" : "All restaurants"}
           </h2>
           {data && !error && (
@@ -413,15 +415,20 @@ export function RestaurantsPage() {
         ) : data ? (
           <ul
             className={cn(
-              "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+              "grid grid-cols-1 gap-x-[18px] gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
               loading && "opacity-60",
             )}
             data-testid="restaurant-list"
             aria-busy={loading}
           >
-            {data.restaurants.map((r) => (
+            {data.restaurants.map((r, i) => (
               <li key={r.restaurant_id}>
-                <RestaurantCard r={r} sizes={CARD_SIZES} />
+                <RestaurantCard
+                  r={r}
+                  photo={allPhotos[i] ?? null}
+                  sizes={CARD_SIZES}
+                  eager={!showRails && i < 2}
+                />
               </li>
             ))}
           </ul>

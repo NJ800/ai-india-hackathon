@@ -18,7 +18,8 @@ import {
 import { allergenLabel, rupees } from "../app/format";
 import { useSession } from "../app/session";
 import { StartGroupButton } from "../group/start-group";
-import { CuisinePhoto } from "./restaurant-card";
+import { cuisineImage } from "../app/cuisine-image";
+import { Photo, PhotoPlaceholder } from "../app/photo";
 
 type MenuDish = MenuView["dishes"][number];
 
@@ -127,15 +128,18 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
   return (
     <div className={cn(showCartBar && "pb-20")}>
       <BackLink />
-      <CuisinePhoto
-        cuisine={r.cuisine}
-        eager
-        sizes="(min-width: 1280px) 1216px, 100vw"
-        className={cn(
-          "mt-3 aspect-[2/1] rounded-2xl sm:aspect-[3/1] lg:aspect-[4/1]",
+      {(() => {
+        const banner = cuisineImage(r.cuisine);
+        const cls = cn(
+          "mt-3 aspect-[2/1] w-full rounded-2xl sm:aspect-[3/1] lg:aspect-[4/1]",
           !r.is_open && "grayscale-[60%]",
-        )}
-      />
+        );
+        return banner ? (
+          <Photo photo={banner} eager sizes="(min-width: 1280px) 1216px, 100vw" className={cls} />
+        ) : (
+          <PhotoPlaceholder cuisine={r.cuisine} className={cls} />
+        );
+      })()}
       <header className="mt-5 pb-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-fluid-h1 font-medium">{r.name}</h1>
