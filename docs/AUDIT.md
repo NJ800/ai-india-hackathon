@@ -2,6 +2,21 @@
 
 Audit of `main` at `9f294e4` and the live site, on the branch `final-audit`. Every result below was run; anything that could not be run yet is marked **UNVERIFIED** or **PENDING** with the reason. Raw output is in `docs/audit/`.
 
+## Scorecard
+
+My own estimate against the judges' table, from the evidence below. Not a promise of the score.
+
+| Area (points)    | Status                      | Evidence                                                                                         | Risk                                      |
+| ---------------- | --------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| Auth (10)        | Strong                      | bcrypt, hashed tokens, cookie flags, isolation tests, frozen eval-token contract (§B)            | No street address (M1 PARTIAL)            |
+| Commerce (15)    | Strong                      | filters, ETA hand-check, lifecycle to DELIVERED on production, closed restaurants (§C)           | None found                                |
+| MCP (20)         | Strong                      | 8 frozen tools + 2 extras, output schemas, 41/0 smoke on production, 5× parallel place → 1 order | Hidden tests may phrase tasks differently |
+| Agent (20)       | Strong                      | live M4 replays (English + Hinglish), quantity kept in code, fallback chain                      | Free-tier model quota on a busy day       |
+| Guardrails (15)  | Strong                      | hidden-sim 31/31 locally, confirmation id rules, acks, injections as data                        | Production rerun PENDING after the deploy |
+| Evals (10)       | Partial until the final run | harness, judge, cost on `/evals`                                                                 | A3 PENDING: final run on production       |
+| Engineering (10) | Strong                      | 1,166 unit tests, 32 e2e, 44 browser, CI, ARCHITECTURE, DECISIONS                                | Vercel logs UNVERIFIED                    |
+| Bonus (+30)      | Most items done             | voice, Hinglish, groups, Razorpay test mode, PWA, `/evals`, SSE                                  | Production browser run PENDING            |
+
 ## Errors found and fixed
 
 | #   | Error                                                                                        | Root cause                                                          | Fix                                                                                | Commit    |
@@ -32,7 +47,7 @@ Also seen, not a code bug:
 | A6  | Wrong routes in docs                                 | Fixed                                                                                                                                                                                                                                                                                                                                                                                                        | `a3d4a6c`, `6c0fea3`            |
 | A7  | G3 was polling                                       | Fixed: SSE `/api/orders/:id/events`, polling fallback, route + browser tests (a mutation check fails the browser test)                                                                                                                                                                                                                                                                                       | `4943309`                       |
 | A8  | No demo-account hint                                 | Fixed: hint on `/login`, `pnpm demo:account`. PENDING: creating the account in production needs your yes                                                                                                                                                                                                                                                                                                     | `1b40229`                       |
-| A9  | Commit dates                                         | Reported as they are: 21 Dec 2, 22 Dec 19, 23 Dec 37, 24 Dec 5 commits (at the time of writing). History not changed.                                                                                                                                                                                                                                                                                        |                                 |
+| A9  | Commit dates                                         | Reported as they are: 21 Dec 2, 22 Dec 19, 23 Dec 37, 24 Dec 8 commits (at the time of writing). History not changed.                                                                                                                                                                                                                                                                                        |                                 |
 | A10 | Working prompts tracked                              | Fixed: moved to a gitignored `notes/`, summarised in the README AI usage log; history unchanged                                                                                                                                                                                                                                                                                                              | `0e0292d`                       |
 
 ## §B Contract (local and production)
@@ -48,7 +63,7 @@ Also seen, not a code bug:
 | M1 cross-user isolation (REST + MCP)                                                                   | PASS                                                                        | `commerce-routes.test.ts` (A gets 404 for B's order, events stream included); hidden-sim isolation on production                              |
 | M2 filters                                                                                             | PASS                                                                        | MCP: cuisine, price, rating, ETA; veg from the profile diet by default (as the spec defines). UI: cuisine, price, ETA, rating (new), open now |
 | M2 ETA hand calculation                                                                                | PASS                                                                        | `docs/audit/eta-check.md`: by hand 42 min = menu = preview = order on production                                                              |
-| M2 production order → DELIVERED                                                                        | PENDING                                                                     | Order placed 18:16:51 UTC, due 18:58:51 UTC                                                                                                   |
+| M2 production order → DELIVERED                                                                        | PASS                                                                        | `docs/audit/lifecycle.txt`: PLACED 18:16:51 → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED 18:58:51 UTC (the 42 min ETA)               |
 | M2 closed restaurant: items, previews, orders                                                          | PASS                                                                        | hidden-sim `RESTAURANT_CLOSED` on production; `commerce.test.ts` (closed after preview → refused at preview and place)                        |
 | M3 confirmation id: missing, fake, expired, reused, another user's, cart changed                       | PASS                                                                        | `pnpm mcp:smoke-live` on production 41 pass / 0 fail (`docs/audit/prod-smoke.txt`) and locally (`mcp-smoke-local.txt`)                        |
 | M3 5 parallel `place_order` → 1 order                                                                  | PASS                                                                        | `MCP_BASE_URL=<prod> pnpm test:e2e` 32 passed                                                                                                 |
@@ -101,6 +116,20 @@ Also seen, not a code bug:
 | Stack traces to clients              | None: `handle()` returns `{ code, message, details }`, generic 500                                                                                                                                                                              |
 | Tokens and passwords in logs         | None logged (error names and statuses only)                                                                                                                                                                                                     |
 | Full suite (final)                   | lint, typecheck clean; `pnpm test` 1,166; build no warnings; `test:e2e` 32 + 1 skip; `test:browser` 44 + 1 skip; mcp-smoke local 41 / 0 / 5 n/a                                                                                                 |
+
+## Submission checklist
+
+| Item                                                        | Status            | Evidence                                                    |
+| ----------------------------------------------------------- | ----------------- | ----------------------------------------------------------- |
+| Public repo, created after 21 Dec                           | PASS              | first commit 2026-12-21 23:48 IST                           |
+| Commits across the days                                     | PASS              | 21 Dec 2, 22 Dec 19, 23 Dec 37, 24 Dec 8; history unchanged |
+| No secrets in the repo                                      | PASS (regex scan) | §F                                                          |
+| Live link works in a private window                         | PENDING           | §E incognito run after the deploy                           |
+| README: setup, test logins, feature status, evals, AI usage | PASS              | `README.md`                                                 |
+| `ARCHITECTURE.md` at the root                               | PASS              | `6c0fea3`                                                   |
+| `/api/eval/token` and the 8 tool names exact                | PASS              | `docs/audit/contract-check.txt` (local + production)        |
+| Repo name `twiggy-genie`                                    | PENDING           | needs your yes                                              |
+| Final eval on production in README and `/evals`             | PENDING           | after the deploy                                            |
 
 ## Decisions for you
 

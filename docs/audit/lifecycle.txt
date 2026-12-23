@@ -1,0 +1,9 @@
+Production order lifecycle (M2), https://twiggy-genie-silk.vercel.app, SIM_SPEED=1
+Order placed over MCP with a fresh eval token; checked with track_order after the due time.
+
+checked at 2026-12-23T18:59:21.559Z  status DELIVERED
+  PLACED            2026-12-23T18:16:51.850Z reached
+  ACCEPTED          2026-12-23T18:17:11.850Z reached
+  PREPARING         2026-12-23T18:17:51.850Z reached
+  OUT_FOR_DELIVERY  2026-12-23T18:26:51.850Z reached
+  DELIVERED         2026-12-23T18:58:51.850Z reached   (= the 42 min ETA from eta-check.md)

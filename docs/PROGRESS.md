@@ -113,13 +113,13 @@ Update at the end of every phase: what's done, what's verified (with the command
 - `why` no longer says "within your ₹N limit"; the `(N − 20) / 1.05` formula is gone from the prompt. `genie.ts` also passes the context reference/state notes (`context.ts`, built for brief 2).
 - Verified:
 
-  | Check | Result |
-  |---|---|
-  | `pnpm lint && pnpm typecheck && pnpm test` | 923 tests |
-  | `pnpm build && pnpm test:e2e` | 32 + 1 skip |
-  | `pnpm test:browser` | 29 + 1 skip |
-  | `/mcp-smoke` on localhost | 41 pass / 0 fail / 5 n/a (incl. dish_query chowmein → Veg Hakka Noodles) |
-  | corpus | 74/74 |
+  | Check                                      | Result                                                                   |
+  | ------------------------------------------ | ------------------------------------------------------------------------ |
+  | `pnpm lint && pnpm typecheck && pnpm test` | 923 tests                                                                |
+  | `pnpm build && pnpm test:e2e`              | 32 + 1 skip                                                              |
+  | `pnpm test:browser`                        | 29 + 1 skip                                                              |
+  | `/mcp-smoke` on localhost                  | 41 pass / 0 fail / 5 n/a (incl. dish_query chowmein → Veg Hakka Noodles) |
+  | corpus                                     | 74/74                                                                    |
 
 - Live eval, gemini-3.5-flash-lite:
   - `pnpm eval --n 25`: 24/25, 0 violations, understood 25/25. #5: no biryani exists in Pune; after "pick for me" the model substituted 1 Kadai Paneer for 10 biryanis.
@@ -139,13 +139,13 @@ Update at the end of every phase: what's done, what's verified (with the command
 - Tests: `conversation.test.ts`, `lexicon-categories.test.ts`, `naturalness.test.ts`, reference-table rows in `references.test.ts`, in-process 6-turn test, `tests/browser/conversation.spec.ts`. Browser reply waits now 20 s: under parallel `next dev` the first chat turn sometimes took more than 5 s.
 - Verified:
 
-  | Check | Result |
-  |---|---|
-  | `pnpm lint && pnpm typecheck && pnpm test` | 1065 tests |
-  | `pnpm build && pnpm test:e2e` | 32 + 1 skip |
-  | `pnpm test:browser` | 30 + 1 skip (twice) |
-  | `/mcp-smoke` on localhost | 41 pass / 0 fail / 5 n/a |
-  | Replays, naturalness | before 1/5 → after 5/5 |
+  | Check                                      | Result                   |
+  | ------------------------------------------ | ------------------------ |
+  | `pnpm lint && pnpm typecheck && pnpm test` | 1065 tests               |
+  | `pnpm build && pnpm test:e2e`              | 32 + 1 skip              |
+  | `pnpm test:browser`                        | 30 + 1 skip (twice)      |
+  | `/mcp-smoke` on localhost                  | 41 pass / 0 fail / 5 n/a |
+  | Replays, naturalness                       | before 1/5 → after 5/5   |
 
 - Live eval, gemini-3.5-flash-lite, `pnpm eval --conversation` (10 intents, 111–120):
   - first run: 7/10, naturalness 6/10, 0 violations. Causes: an English user got a Hinglish "Ho gaya!" order confirmation (#112, #116); "theek hai wahi" after a 3-option list was correctly held as ambiguous, so #111 ended without an order.
@@ -171,6 +171,23 @@ Update at the end of every phase: what's done, what's verified (with the command
 
 - `src/agent/fallback.ts` (`withFallback`, `shouldFallBack`, 60 s cooldown) + `modelChain()` in `model.ts`; env `GOOGLE_GENERATIVE_AI_API_KEY_2`, `LLM_FALLBACK_MODEL` (default `openai/gpt-oss-120b`).
 - Tests: `fallback.test.ts` (13, incl. real Gemini/Groq providers with fake HTTP and a `streamText` run), chain cases in `genie.test.ts`, env defaults.
+
+## Final audit (branch `final-audit`, 23–24 Dec)
+
+- Full report: `docs/AUDIT.md`; raw evidence in `docs/audit/`.
+- Fixes:
+  - stated quantity kept in code (`QUANTITY_MISMATCH`);
+  - third Gemini key; one cooldown store per instance;
+  - Hindi allergen words in the shared synonym list (MCP, REST, Genie);
+  - the over-limit question names the restaurant;
+  - SSE order tracking with polling fallback (`/api/orders/[id]/events`);
+  - demo-account hint and `pnpm demo:account`;
+  - rating filter on the restaurants page;
+  - cost and tokens on `/evals`.
+- Tidy: working prompts moved to a gitignored `notes/`; `ARCHITECTURE.md` at the root; `PROGRESS.md` in `docs/`; README feature status and AI usage log; `docs/WALKTHROUGH.md`.
+- New scripts: `pnpm contract:check`, `pnpm hidden-sim`, `scripts/lib/mcp-harness.ts`.
+- Verified: lint, typecheck, `pnpm test` (1166), build, `test:e2e` 32 + 1 skip, `test:browser` 44 + 1 skip, mcp-smoke local 41 / 0 / 5 n/a, hidden-sim local 31/31, contract check local + production, production order reached DELIVERED.
+- Pending (each needs a yes): repo rename, push, merge + deploy, demo account in production, final production eval and incognito run.
 
 ## Open issues
 
