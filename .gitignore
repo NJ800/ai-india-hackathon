@@ -31,3 +31,6 @@ coverage/
 
 # ui-ux-pro-max installer output (local design tool; install cmd in docs/DESIGN_SYSTEM.md)
 /.claude/skills/
+
+# Design research: private screenshots of other sites (never commit or publish)
+design/genie-design-research/
