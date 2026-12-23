@@ -155,6 +155,22 @@ describe("withFallback", () => {
     expect(a.doStreamCalls).toHaveLength(2);
   });
 
+  it("chains that share a cooldown store skip a 429'd link across requests", async () => {
+    // The chat route builds a new chain for every request; the store outlives them.
+    const cooldowns = new Map<string, number>();
+    const a = new MockLanguageModelV4({
+      modelId: "a",
+      doStream: async () => {
+        throw apiError(429);
+      },
+    });
+    const first = withFallback([a, link("b")], { now: () => 0, cooldowns });
+    expect(await textOf(first)).toBe("b");
+    const second = withFallback([a, link("b")], { now: () => 1_000, cooldowns });
+    expect(await textOf(second)).toBe("b");
+    expect(a.doStreamCalls).toHaveLength(1);
+  });
+
   it("all links rate-limited → the last error, which the chat shows as 'busy'", async () => {
     const m = withFallback([link("a", apiError(429)), link("b", apiError(503))], { now: () => 0 });
     const err = await Promise.resolve(m.doStream(opts)).catch((e: unknown) => e);

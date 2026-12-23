@@ -32,6 +32,12 @@ export interface FallbackOptions {
   now?: () => number;
   /** Called once per successful call (evals use it to price each provider). */
   onServe?: (call: ServedCall) => void;
+  /**
+   * Where cooldowns are kept: link key → time it may be tried again. Pass one store
+   * for the whole server so a rate-limited key stays skipped across requests (the
+   * chat route builds a new chain for each). Default: a store for this chain only.
+   */
+  cooldowns?: Map<string, number>;
 }
 
 interface UsageLike {
@@ -50,25 +56,27 @@ const tokensOf = (usage: UsageLike | undefined) => ({
  * provider rate limits and outages are reported when the call starts, so a
  * stream that has begun is never replayed elsewhere and a reply is never doubled.
  *
- * A link that answered 429 is skipped for COOLDOWN_MS (per server instance), so
- * later steps of the same turn don't wait on a key that is already limited. If
- * every link is cooling down, all are tried anyway rather than failing outright.
+ * A link that answered 429 is skipped for COOLDOWN_MS, in `cooldowns` (shared by the
+ * whole server instance in production), so later calls don't wait on a key that is
+ * already limited. If every link is cooling down, all are tried anyway.
  *
  * Logs only link numbers and HTTP status: never keys, prompts or replies.
  */
 export function withFallback(
   links: readonly LanguageModelV4[],
-  { now = Date.now, onServe }: FallbackOptions = {},
+  { now = Date.now, onServe, cooldowns = new Map() }: FallbackOptions = {},
 ): LanguageModelV4 {
   if (links.length === 0) throw new Error("withFallback needs at least one model");
-  const coolUntil = new Array<number>(links.length).fill(0);
+  // Position, provider and model identify a link (key 1 and key 2 differ by position).
+  const keys = links.map((m, i) => `${i}:${m.provider}:${m.modelId}`);
+  const coolingUntil = (i: number) => cooldowns.get(keys[i]!) ?? 0;
 
   /** Runs `call` on the first link that can serve it; returns the result and the link used. */
   async function attempt<T>(
     call: (m: LanguageModelV4) => PromiseLike<T>,
   ): Promise<{ result: T; index: number }> {
     const t = now();
-    let order = links.map((_, i) => i).filter((i) => coolUntil[i]! <= t);
+    let order = links.map((_, i) => i).filter((i) => coolingUntil(i) <= t);
     if (order.length === 0) order = links.map((_, i) => i);
     let lastError: unknown;
     for (let k = 0; k < order.length; k++) {
@@ -79,7 +87,7 @@ export function withFallback(
         if (!shouldFallBack(err)) throw err;
         lastError = err;
         const status = (err as APICallError).statusCode;
-        if (status === 429) coolUntil[i] = now() + COOLDOWN_MS;
+        if (status === 429) cooldowns.set(keys[i]!, now() + COOLDOWN_MS);
         const next = order[k + 1];
         if (next !== undefined) {
           console.warn(

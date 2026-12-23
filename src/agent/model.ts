@@ -26,6 +26,9 @@ type ModelEnv = Pick<
     >
   >;
 
+/** Link cooldowns for this server instance, shared by every chat request's chain. */
+const LINK_COOLDOWNS = new Map<string, number>();
+
 /** The Groq model used when Groq is only the backup (see env LLM_FALLBACK_MODEL). */
 const DEFAULT_GROQ_FALLBACK = "openai/gpt-oss-120b";
 
@@ -43,10 +46,16 @@ export async function genieModel(
   e: ModelEnv,
   { onServe }: Pick<FallbackOptions, "onServe"> = {},
 ): Promise<LanguageModel> {
-  const chain = await modelChain(e);
-  // One link and nobody asking which served: the plain model, exactly as before.
+  return chainModel(await modelChain(e), { onServe });
+}
+
+/** A chain as one model. One link and nobody asking which served: the plain model. */
+export function chainModel(
+  chain: readonly LanguageModelV4[],
+  { onServe }: Pick<FallbackOptions, "onServe"> = {},
+): LanguageModel {
   if (chain.length === 1 && !onServe) return chain[0]!;
-  return withFallback(chain, { onServe });
+  return withFallback(chain, { onServe, cooldowns: LINK_COOLDOWNS });
 }
 
 /** The models Genie tries, in order (exported for tests). */
