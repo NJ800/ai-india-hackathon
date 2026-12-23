@@ -27,7 +27,9 @@
     "eval": "tsx --env-file-if-exists=.env scripts/eval.ts",
     "mcp:smoke-live": "tsx scripts/mcp-smoke.ts",
     "hidden-sim": "tsx scripts/hidden-sim.ts",
-    "contract:check": "tsx scripts/contract-check.ts"
+    "contract:check": "tsx scripts/contract-check.ts",
+    "images:fetch": "tsx scripts/images/fetch.ts",
+    "images:check": "tsx scripts/images/check.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.147",
@@ -69,6 +71,7 @@
     "eslint-config-next": "16.5.3",
     "prettier": "3.10.3",
     "shadcn": "4.24.1",
+    "sharp": "0.35.6",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.16",
     "typescript": "6.0.3",

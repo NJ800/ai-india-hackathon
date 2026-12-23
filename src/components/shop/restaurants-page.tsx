@@ -185,7 +185,7 @@ export function RestaurantsPage() {
       <nav aria-label="Cuisines" className="mt-8">
         <ul className="scroll-rail auto-cols-max gap-4 pb-1">
           {CUISINES.map((c) => {
-            const img = cuisineImage(c)!;
+            const img = cuisineImage(c);
             const on = filters.cuisine === c;
             return (
               <li key={c}>
@@ -201,7 +201,11 @@ export function RestaurantsPage() {
                       on ? "ring-primary" : "ring-transparent group-hover:ring-border",
                     )}
                   >
-                    <Image src={img.src} alt="" fill sizes="80px" className="object-cover" />
+                    {img ? (
+                      <Image src={img.src} alt="" fill sizes="80px" className="object-cover" />
+                    ) : (
+                      <span className="block size-full bg-muted" />
+                    )}
                   </span>
                   <span
                     className={cn(

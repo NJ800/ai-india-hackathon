@@ -1,21 +1,21 @@
-/** Illustrative photo per cuisine (public/images/cuisines, credits in src/lib/image-credits.ts). */
-const SLUG: Record<string, string> = {
-  "South Indian": "south-indian",
-  "North Indian": "north-indian",
-  Biryani: "biryani",
-  Chinese: "chinese",
-  "Street Food": "street-food",
-  Seafood: "seafood",
-  Healthy: "healthy",
-  Desserts: "desserts",
-};
+import { poolPhotos, type Photo } from "@/lib/photos";
 
-export const CUISINES = Object.keys(SLUG);
+/** The cuisines with photos, in the order the home page lists them. */
+export const CUISINES = [
+  "South Indian",
+  "North Indian",
+  "Biryani",
+  "Chinese",
+  "Street Food",
+  "Seafood",
+  "Healthy",
+  "Desserts",
+];
 
-/** `null` for an unknown cuisine: callers show a neutral tile instead of a wrong photo. */
-export function cuisineImage(cuisine: string): { src: string; alt: string } | null {
-  const slug = SLUG[cuisine];
-  if (!slug) return null;
-  // The alt text says it's illustrative: it is not this restaurant's own dish.
-  return { src: `/images/cuisines/${slug}.jpg`, alt: `${cuisine} dishes (illustrative photo)` };
+/**
+ * An illustrative photo for a cuisine: its first vegetarian pool photo, so it is
+ * safe to show to anyone. `null` for an unknown cuisine (callers show a neutral tile).
+ */
+export function cuisineImage(cuisine: string): Photo | null {
+  return poolPhotos(cuisine).find((p) => p.diet === "veg") ?? null;
 }

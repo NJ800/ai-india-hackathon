@@ -189,9 +189,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/evals" className="underline underline-offset-2 hover:text-foreground">
               How Genie scores
             </Link>
-            <Link href="/credits" className="underline underline-offset-2 hover:text-foreground">
-              Photo credits
-            </Link>
+            <span>
+              Photos are illustrative ·{" "}
+              <Link href="/credits" className="underline underline-offset-2 hover:text-foreground">
+                Photo credits
+              </Link>
+            </span>
           </span>
         </div>
       </footer>

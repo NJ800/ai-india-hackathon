@@ -1,5 +1,5 @@
 {
-  "status": "selected, files not downloaded yet",
+  "status": "downloaded (originals, SHA-1 checked)",
   "images": [
     {
       "id": "mysore-masala-dosa",
@@ -15,7 +15,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2013-07-03",
       "sha1_prefix": "ecca430fa3",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Mysore masala dosa with coconut chutney",
+      "dish_name": "Mysore Masala Dosa",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAAAwAgCdASoMAAkAA4BaJbACdAYr7q2olFvjAAD32eZMWlnmf5nkmXUpJFrwDKdPcWxKBf/UEhRFFBKo6R8Yb67vUWPaCiBk/Qx7f/OHd9SFahaZblg4LUtiQAA=",
+      "sha1_verified": true
     },
     {
       "id": "chettinad-chicken",
@@ -31,7 +37,13 @@
       "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "photo_date": "2026-03-13",
       "sha1_prefix": "e98729f37f",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Chettinad Chicken",
+      "dish_name": "Chettinad Chicken",
+      "width": 1200,
+      "height": 904,
+      "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAQCdASoMAAkAA4BaJbACdADMidMFgAD797L4RwoJ+sIgIn9kui7s5CZ7tU+Kvdf8vfz5hHFtB48gzs7rxNdJ2HycVqM9ZFxVJS5AAAA=",
+      "sha1_verified": true
     },
     {
       "id": "chettinad-chicken-b",
@@ -47,7 +59,13 @@
       "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "photo_date": "2024-12-13",
       "sha1_prefix": "2a55713ef1",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Chettinad Chicken",
+      "dish_name": "Chettinad Chicken",
+      "width": 1200,
+      "height": 905,
+      "blur": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAADQAQCdASoMAAkAA4BaJbACdADbOl35AAD+rZ3Vngxwg3ERdQqLVPKUTsFEATwfU7rnVv7x+SyCTL/C2QcKqrFIxzK36EzqKoE63dgdpfT3fyHq6U4q56UVS7XEMpW93kAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "rava-upma",
@@ -63,7 +81,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-05-07",
       "sha1_prefix": "b3b07a8c0d",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Rava upma on a banana leaf with chutney",
+      "dish_name": "Rava Upma",
+      "width": 1200,
+      "height": 675,
+      "blur": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADwAQCdASoMAAcAA4BaJbACdADdYGTj04AA/tPn4FuK/Ju5jE/4BiGhgQcEnaEenE+5WHyIrMBaJ7M06Trxh2QR7eQ0eKylM7FoEAAA",
+      "sha1_verified": true
     },
     {
       "id": "rava-upma-b",
@@ -79,7 +103,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-06-10",
       "sha1_prefix": "890dc6e425",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Rava Upma",
+      "dish_name": "Rava Upma",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAAAwAgCdASoMAAkAA4BaJbACdAYs325GXraiIAD4Wy3pVJBKFrm53nvKRuUUE8ZkbNaXPqolpgQerJ63GVm5RZTjUrGRwmeydTIRO1L/l5R6cAAA",
+      "sha1_verified": true
     },
     {
       "id": "idli-sambar",
@@ -95,7 +125,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2020-04-05",
       "sha1_prefix": "2ff876c012",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Six idlis with a bowl of sambar",
+      "dish_name": "Idli Sambar",
+      "width": 1200,
+      "height": 984,
+      "blur": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAADwAQCdASoMAAoAA4BaJbACdADM2vBEaUgA/uX4G0xnRQrGxqRLIoiSEMYWpEsR7Ev2e/5ymCmdzVxrL3VYAQAKKC++ZOd2c63jq/4mb8Z0T5D/9zRR6PzqJQS++fj8PDxa9AAA",
+      "sha1_verified": true
     },
     {
       "id": "idli-sambar-b",
@@ -111,7 +147,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2025",
       "sha1_prefix": "736315a32d",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Idli Sambar",
+      "dish_name": "Idli Sambar",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADQAQCdASoMAAkAA4BaJQBOgBtzb+CFAAD+meSeDi7YJJwKXtuxsoDB02ruGxl4IheyAUbXku7IECdKIAH4Ed3WdgAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "medu-vada",
@@ -127,7 +169,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-06-10",
       "sha1_prefix": "e846a28b97",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Two medu vadas on a glass plate with coconut chutney",
+      "dish_name": "Medu Vada",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAwAgCdASoMAAkAA4BaJZgCdAEYGccz2Qm3wAD+9F08Rh7Ofbb3j8m8VzQPRaxkAUsIcbjlKnMsBuLDT72Rm2HQy+moiT5COyoRprNH89v11OZuDrgQQAAA",
+      "sha1_verified": true
     },
     {
       "id": "medu-vada-b",
@@ -143,7 +191,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-04-26",
       "sha1_prefix": "37a6d66a57",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Medu Vada",
+      "dish_name": "Medu Vada",
+      "width": 1200,
+      "height": 675,
+      "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoMAAcAA4BaJagCdAECpuzBJV5MAP2YYGhnkguM5ZC6qZtYCYQNGTeDhslE4AnYIJLLd8MqU6Bk/ONzC/BLXTUwRe46k7oMoE5K6nskAAA=",
+      "sha1_verified": true
     },
     {
       "id": "masala-dosa",
@@ -159,7 +213,13 @@
       "licence_url": "https://creativecommons.org/licenses/by/2.0/",
       "photo_date": "2010-03-20",
       "sha1_prefix": "ec879692f3",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Masala dosa cone with chutney and sambar",
+      "dish_name": "Masala Dosa",
+      "width": 1200,
+      "height": 775,
+      "blur": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoMAAgAA4BaJbACdAEXxI2UKYAA/lJ0GyUraC+dvq8+Y5xUeQHtuAsbE5p36PN5bLf2m3ints1sGNkMP27yAA==",
+      "sha1_verified": true
     },
     {
       "id": "masala-dosa-b",
@@ -175,7 +235,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2018-01-10",
       "sha1_prefix": "76c46cdcd9",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Masala Dosa",
+      "dish_name": "Masala Dosa",
+      "width": 1200,
+      "height": 738,
+      "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAABwAgCdASoMAAcAA4BaJYgCdEf/i1Ms7HhBbagAAPl0DoVTklQpKHeckdmNw3ZEVT+Z9+zv2Dnr3n67MrqbDiC5lFFcqBVaNy2Frc6qtiOgxLbUev3yfgAA",
+      "sha1_verified": true
     },
     {
       "id": "lemon-rice",
@@ -191,7 +257,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2014-12-17",
       "sha1_prefix": "e7b2ba99d9",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Lemon rice with curry leaves, red chilli and lime",
+      "dish_name": "Lemon Rice",
+      "width": 1200,
+      "height": 675,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAAAwAgCdASoMAAcAA4BaJZACw7YoBbTbdwybAAD+7SfnjhZd63bW4AHNU7Qj95zQQSB7tM9vkmsm1ycSBZdhLDgr/m+VKCqFpgAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "lemon-rice-b",
@@ -207,7 +279,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2014-12-03",
       "sha1_prefix": "47f2cbcca6",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Lemon Rice",
+      "dish_name": "Lemon Rice",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAADwAQCdASoMAAkAA4BaJagCdAD7FZdXcAAA/e+RxnK06yREwNI8zdkAC07En1vzq81n+337LYpBeHbDix/FXlrwAAA=",
+      "sha1_verified": true
     },
     {
       "id": "veg-manchurian",
@@ -223,7 +301,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/",
       "photo_date": "2011-01-30",
       "sha1_prefix": "60b0881257",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Gobi (cauliflower) manchurian, shown for Veg Manchurian",
+      "dish_name": "Veg Manchurian",
+      "width": 1200,
+      "height": 803,
+      "blur": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAABQAgCdASoMAAgAA4BaJbACdLoAAuQNXwaMMgAA4np9qx4gCmSj1x8dHdZ82pM2NYSS2SIIVoy/UgS7y/FZdGCa235eHlTZLgYHgAAA",
+      "sha1_verified": true
     },
     {
       "id": "veg-manchurian-b",
@@ -239,7 +323,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2022-04-21",
       "sha1_prefix": "e3cf359e6a",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Gobi (cauliflower) manchurian, shown for Veg Manchurian",
+      "dish_name": "Veg Manchurian",
+      "width": 1200,
+      "height": 1082,
+      "blur": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAABQAgCdASoMAAsAA4BaJbACdLoAAwkW5bLZTMAA/uRnxOP5aoS+Zuobu3TxK9/MwHSkaS+IDnfYmvt0CBSgFkI7oH10XVpP/xFpLueNvfpynQf/ZO/XmZGZ6T+PyVpRFFgAAA==",
+      "sha1_verified": true
     },
     {
       "id": "kung-pao-chicken",
@@ -255,7 +345,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
       "photo_date": "2008-05-29",
       "sha1_prefix": "b88b928178",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Kung Pao Chicken",
+      "dish_name": "Kung Pao Chicken",
+      "width": 1200,
+      "height": 798,
+      "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADwAQCdASoMAAgAA4BaJbACdADdoVWlpQAA/gDaI3OTiE3PSzSRvXSfHR1gK0+xNyWEHAJvwH1bGRiBZ4LzjHHf8XAOR+Ofq2GbTt82DdnUPsWfZtvRwAAA",
+      "sha1_verified": true
     },
     {
       "id": "kung-pao-chicken-b",
@@ -271,7 +367,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2022-03-10",
       "sha1_prefix": "2a5e86b400",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Kung Pao Chicken",
+      "dish_name": "Kung Pao Chicken",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAAAQAgCdASoMAAgAA4BaJQBOgCIZsyMhTlpAAPjl7fOcvOSHWiPBm42tkI69qC1OB0PHlm1+CZ1yLlnagSn5BfMJIntMzHH7EZHMfiazJJugAA==",
+      "sha1_verified": true
     },
     {
       "id": "chilli-paneer",
@@ -287,7 +389,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2026-11-12",
       "sha1_prefix": "ab5a5c507b",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Chilli Paneer",
+      "dish_name": "Chilli Paneer",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAACwAQCdASoMAAkAA4BaJaACdADzHO9AAM4xxIcRX/q+tSikEFrQN7VSQa5e9ERbWgOSvgyrmAU/fWivmBRCPnu8PmwhSccB+hYlc5reZLyrRwOs01QAAA==",
+      "sha1_verified": true
     },
     {
       "id": "chilli-paneer-b",
@@ -303,7 +411,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2026-08-11",
       "sha1_prefix": "9dee2566b7",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Chilli Paneer",
+      "dish_name": "Chilli Paneer",
+      "width": 1200,
+      "height": 904,
+      "blur": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADwAQCdASoMAAkAA4BaJQBOgCKxt3UJhTAA/mxT2qkzJ7HSAa6+0uO7HxK6d7jWoLRvBaAO9rEtgL96OTKPPub8ehjl7S+SoX6wREH0nzRUAAAA",
+      "sha1_verified": true
     },
     {
       "id": "schezwan-fried-rice",
@@ -319,7 +433,13 @@
       "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "photo_date": "2026-01-28",
       "sha1_prefix": "2fa91115d5",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Vegetable schezwan fried rice with a bowl of gravy",
+      "dish_name": "Schezwan Fried Rice",
+      "width": 1200,
+      "height": 904,
+      "blur": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAAAQAgCdASoMAAkAA4BaJbACdAEDflWgclcwAPqQ11iABAxfiRonsf3Q/aoBJ1UuxK3DHxoO9UMQPrvsjHGWMe/mWzY6YzFMt13VcaScFBAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "schezwan-fried-rice-b",
@@ -335,7 +455,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-05-10",
       "sha1_prefix": "dc06510699",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Schezwan Fried Rice",
+      "dish_name": "Schezwan Fried Rice",
+      "width": 1200,
+      "height": 675,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADwAQCdASoMAAcAA4BaJbACdAECpY5ai4AA/liF4HdeG47iNrk/lWOQYdSEhQoe2vBi5/YN29IlWh5pKu5MmDUcxByAnamo2oAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "egg-fried-rice",
@@ -351,7 +477,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/",
       "photo_date": "2013-06-21",
       "sha1_prefix": "3c53c2cdd8",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Egg Fried Rice",
+      "dish_name": "Egg Fried Rice",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAACwAQCdASoMAAkAA4BaJZgCdACUgAf8AP7iJ6JxBtWAGjcETo2Mna8mYRXIpSBfwkgbp+C8d+SsqOwOnv8DbEbt0xaC+QoAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "veg-hakka-noodles",
@@ -367,7 +499,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2012-08-12",
       "sha1_prefix": "538687c14d",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Veg Hakka Noodles",
+      "dish_name": "Veg Hakka Noodles",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADQAQCdASoMAAgAA4BaJZACdAELMatmoAD+67CarOqs3Xg8VwDds12N84PZFPeQmee2e9TWAWdrZGGtbsGBSArTBUSAAA==",
+      "sha1_verified": true
     },
     {
       "id": "veg-hakka-noodles-b",
@@ -383,7 +521,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2021-04-01",
       "sha1_prefix": "1188495dbb",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Veg Hakka Noodles",
+      "dish_name": "Veg Hakka Noodles",
+      "width": 1200,
+      "height": 888,
+      "blur": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADwAQCdASoMAAkAA4BaJYgCw7EQzTsClKAA/t4h2DrToXj5qrxC7611SbMRBshnfZAh+2sylK3u5cGHNIsAwUTmg2hw7W623/ynLlVZXTIAAA==",
+      "sha1_verified": true
     },
     {
       "id": "paneer-biryani",
@@ -400,7 +544,13 @@
       "photo_date": "2015-01-01",
       "sha1_prefix": "42b979ba82",
       "checked": "2026-12-24",
-      "near_match": "Shows paneer pulao, not a layered biryani"
+      "near_match": "Shows paneer pulao, not a layered biryani",
+      "alt": "Paneer pulao, shown for Paneer Biryani",
+      "dish_name": "Paneer Biryani",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADQAQCdASoMAAkAA4BaJZgCdADynlIAIADiMOVRdSGT7moEAJk2lguWxAWkT2KnZ9CEQB31LhqiQn8mwHwm9l3b8/F1JS/5qZhOxkAA",
+      "sha1_verified": true
     },
     {
       "id": "egg-biryani",
@@ -416,7 +566,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2013-05-05",
       "sha1_prefix": "df065fe808",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Egg Biryani",
+      "dish_name": "Egg Biryani",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQAgCdASoMAAkAA4BaJbACdAEDfa2BRIgAAP7xvKoF21bp/KnlDD+etbiGgfdP9pY8fSfTYgvUjKG6N9Gnui5ehIIIf5fDBzt2pxa/n9SW3mFMFZ69tw48Dy5xJgEGJUb1gAAA",
+      "sha1_verified": true
     },
     {
       "id": "veg-dum-biryani",
@@ -432,7 +588,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-01-29",
       "sha1_prefix": "fd0068822a",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Veg Dum Biryani",
+      "dish_name": "Veg Dum Biryani",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoMAAgAA4BaJQBOgCKxvxmXH4AA/t4E2lirE29PxlI/I1sqPk/VVCwo8oDPfffepvSMuC8H6Q2pMXvANF9qblhgAAA=",
+      "sha1_verified": true
     },
     {
       "id": "mutton-biryani",
@@ -448,7 +610,13 @@
       "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "photo_date": null,
       "sha1_prefix": "69c8214b99",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Mutton Biryani",
+      "dish_name": "Mutton Biryani",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABQAgCdASoMAAkAA4BaJbACdAYplwURp5ZER8AA/sKFs8SNPLCFfWMttkzF670h98aCfoLK+4Q2SUeeBgmQHSzmbonDsqO5dgP/N9R8bnF8Drc47Er52D7O73mVMuHGAAA=",
+      "sha1_verified": true
     },
     {
       "id": "mutton-biryani-b",
@@ -464,7 +632,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2011-06-11",
       "sha1_prefix": "6b76ab8cc8",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Mutton Biryani",
+      "dish_name": "Mutton Biryani",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAAAQAgCdASoMAAkAA4BaJbACdAEDfpDA9xZwAPlyEntbOTvtGfgGqn0JbZPGYywbc2hvThhQWuzseprPoUBZymt+iLBfCSPcXzQEXrbwcueH3v0zixWi3FhqAAA=",
+      "sha1_verified": true
     },
     {
       "id": "hyderabadi-chicken-biryani",
@@ -480,7 +654,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2014-09-24",
       "sha1_prefix": "468257ce35",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Hyderabadi Chicken Biryani",
+      "dish_name": "Hyderabadi Chicken Biryani",
+      "width": 1200,
+      "height": 797,
+      "blur": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAADQAQCdASoMAAgAA4BaJZgCdADbWt+LkAD+g/R/7MOnI8qJHBdVKzkXMYIGINQdkVX5JpFMmg/0jnA4QwoyC2uGuU3NqAAA",
+      "sha1_verified": true
     },
     {
       "id": "hyderabadi-chicken-biryani-b",
@@ -496,7 +676,13 @@
       "licence_url": "https://creativecommons.org/licenses/by/2.0/",
       "photo_date": "2011-01-16",
       "sha1_prefix": "5d2e349fb0",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Hyderabadi Chicken Biryani",
+      "dish_name": "Hyderabadi Chicken Biryani",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAADQAQCdASoMAAgAA4BaJbACdADcY2HpQAD+k5HLurjRSXUP0jnwKcG/P4A/wKFF7Xw4IRfOL1o1wP3Wn8VUZi1rOLrnPr6XGZ7NFsq9cGFHw/uAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "pav-bhaji",
@@ -512,7 +698,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2013-05-13",
       "sha1_prefix": "b305b37d14",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Pav bhaji with buttered buns, onion and lemon",
+      "dish_name": "Pav Bhaji",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAACwAQCdASoMAAkAA4BaJbACdACcvFAAAP6bp46h1Fgh1sRfJsFOh8eqVMUyXapOwO/yuUsTqawUTzy/r11/+6/B8XVsftaXQAA=",
+      "sha1_verified": true
     },
     {
       "id": "pav-bhaji-b",
@@ -528,7 +720,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-06-25",
       "sha1_prefix": "f54b732d2b",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Pav Bhaji",
+      "dish_name": "Pav Bhaji",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADwAQCdASoMAAgAA4BaJbACdAEPAEezPyAA/u+sHtoQRxdfiFnN3WbHtheUCcDroJI/2jRcCg18IKdH2ItqlZvRhEoSwnHjhuq28/mkAAA=",
+      "sha1_verified": true
     },
     {
       "id": "vada-pav",
@@ -544,7 +742,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-06-08",
       "sha1_prefix": "424b963661",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Vada Pav",
+      "dish_name": "Vada Pav",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADwAQCdASoMAAgAA4BaJbACdADdgdtPYQAA/trX2/ZmbgZ94RJg5jQLld7eFQd+oH8OV6Hdyh+ZJQ5Qp/X7jbj05+jvA9Gqfj9YJw/YgnSd0DSUfCxAAAAA",
+      "sha1_verified": true
     },
     {
       "id": "vada-pav-b",
@@ -560,7 +764,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2021-01-01",
       "sha1_prefix": "b36efe752c",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Vada Pav",
+      "dish_name": "Vada Pav",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAAAwAgCdASoMAAgAA4BaJbACdAEQXtc35HHUAAD+m+nWM8yrYku5SACFSFvPChcy7rKqfWxnuhXVdKCob1gPDHtg+lJNAUeJ0FEvFSE+Dxj4XnbgfbOfCHg3ZtIAAA==",
+      "sha1_verified": true
     },
     {
       "id": "pani-puri",
@@ -576,7 +786,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-06-15",
       "sha1_prefix": "68580912e0",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Pani Puri",
+      "dish_name": "Pani Puri",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAACwAQCdASoMAAkAA4BaJZgCdADYuTIAAPzpyXhb7pq08FDkCEnkM6+VSqGqxb0YkEjpMC2rHOuPqbYqao45t3PBCa40vQUWyyJH4ErgSVaB4gAA",
+      "sha1_verified": true
     },
     {
       "id": "pani-puri-b",
@@ -592,7 +808,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2020-04-27",
       "sha1_prefix": "20f8f193f2",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Pani Puri",
+      "dish_name": "Pani Puri",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAACwAQCdASoMAAkAA4BaJZgCdADblckwAPvz7r77jHyUoQul6QKD8AZ/cFgomnpPZOaBFPNLW5/EQ9whF62CWkgRxwhcTuE5MAA=",
+      "sha1_verified": true
     },
     {
       "id": "dabeli",
@@ -608,7 +830,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": null,
       "sha1_prefix": "3e1bdee743",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Dabeli buns filled with spiced potato, peanuts and pomegranate",
+      "dish_name": "Dabeli",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAwAgCdASoMAAkAA4BaJbACdGaAAnYzyQhYAAD+yj3a/7ljYBpFTnJ8B4D37hiNhBfnLPIJP4RtxTbSsKljXQNObMQsNl5zDXdmiDPkANvmuyti6vtxOGc2Z5EWwHr/gltd0zuQxqYsbIAA",
+      "sha1_verified": true
     },
     {
       "id": "dabeli-b",
@@ -624,7 +852,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2012-11-30",
       "sha1_prefix": "66093062f3",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Dabeli",
+      "dish_name": "Dabeli",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAQAgCdASoMAAkAA4BaJbACdAEe2PqEd38AAP3wYa224PNQxhzLaIA4Jguqg5Mx/32IFlrfXt9GIuWaJCdziy3z/xLWSlMI/3Fx616a0ncS9BoVlIEtAAAA",
+      "sha1_verified": true
     },
     {
       "id": "bhel-puri",
@@ -640,7 +874,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/",
       "photo_date": "2008-02-09",
       "sha1_prefix": "8fef77b527",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "A plate of bhel puri with tomato and coriander",
+      "dish_name": "Bhel Puri",
+      "width": 1200,
+      "height": 798,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoMAAgAA4BaJbACdADblPNjaAAA/ra4MTflLgdu2kk7jg/4HTALztRtmeOueXoUSUnTb7Xiifcjb5bt6XvGYuYAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "chicken-kathi-roll",
@@ -656,7 +896,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2014-12-13",
       "sha1_prefix": "52cddfd52a",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Chicken Kathi Roll",
+      "dish_name": "Chicken Kathi Roll",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAwAgCdASoMAAgAA4BaJbACdLoAAncOCM0iAADOBwmjITUcxL5jXk1venwyIOZCW61Iz6SFI8tl3FF4Pl9xyQe7/8DhivaP2Am9JsLsZ29yLYk29O6AAA==",
+      "sha1_verified": true
     },
     {
       "id": "sprouts-chaat",
@@ -672,7 +918,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-05-14",
       "sha1_prefix": "f7df3d0310",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Sprouts Chaat",
+      "dish_name": "Sprouts Chaat",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRkQAAABXRUJQVlA4IDgAAACQAQCdASoMAAkAA4BaJQBOgBsBaoAA933HEOfJCc5w+B0tMjPwC3Tol8T1Iwvtuv04xiMM/YFAAA==",
+      "sha1_verified": true
     },
     {
       "id": "sprouts-chaat-b",
@@ -688,7 +940,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2014-12-05",
       "sha1_prefix": "e94eaa6661",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Sprouts Chaat",
+      "dish_name": "Sprouts Chaat",
+      "width": 1200,
+      "height": 720,
+      "blur": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAACQAQCdASoMAAcAA4BaJQBOgBIxs1AA+6VNM1XXBSFQywdd151nQTVBLQz8RAvWNoXOcwxA6Ov5XiTuJwZEt4gA",
+      "sha1_verified": true
     },
     {
       "id": "paneer-tikka-salad",
@@ -705,7 +963,13 @@
       "photo_date": "2008-05-27",
       "sha1_prefix": "2efa01b593",
       "checked": "2026-12-24",
-      "near_match": "Shows grilled paneer tikka with tomato, more tikka than salad"
+      "near_match": "Shows grilled paneer tikka with tomato, more tikka than salad",
+      "alt": "Paneer tikka with tomato, shown for Paneer Tikka Salad",
+      "dish_name": "Paneer Tikka Salad",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAADwAQCdASoMAAkAA4BaJaACdAEQXMsAEBAA/uJtkV4UezKbpn3u6g0x4nUYP4t+/glg1s6qEwiYuduefdJkgzyiQucDWNfzf5dzk9Da+fEpYPREUc7KM8xt8OPjkEYhyAAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "millet-khichdi",
@@ -722,7 +986,13 @@
       "photo_date": "2015-01-22",
       "sha1_prefix": "833389212f",
       "checked": "2026-12-24",
-      "near_match": "Shows varagu (kodo millet) pongal, khichdi's southern cousin"
+      "near_match": "Shows varagu (kodo millet) pongal, khichdi's southern cousin",
+      "alt": "Kodo millet pongal, shown for Millet Khichdi",
+      "dish_name": "Millet Khichdi",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADwAQCdASoMAAkAA4BaJZgC7AD7EX9Yk4AA/sJKj/buAYlA8EUmpC0HF3PGUB8trAMYDmWR9oJ8Fh+Td5n2P797yxC57YyfP2c9PgAA",
+      "sha1_verified": true
     },
     {
       "id": "grilled-chicken-bowl",
@@ -738,7 +1008,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2024-12-19",
       "sha1_prefix": "fe36447eb2",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Grilled chicken Caesar salad, shown for Grilled Chicken Bowl",
+      "dish_name": "Grilled Chicken Bowl",
+      "width": 1200,
+      "height": 798,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoMAAgAA4BaJZACdAECoMLDSAD+7NDHtAkhq7cPcx9aJe7BiXw0siuBE8imi3UidcXJ/8U/G0PBX4qPEYpjdwTTcfoAAA==",
+      "sha1_verified": true
     },
     {
       "id": "quinoa-salad",
@@ -754,7 +1030,13 @@
       "licence_url": "https://creativecommons.org/licenses/by/2.0/",
       "photo_date": "2010-10-02",
       "sha1_prefix": "e637e82283",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Quinoa Salad",
+      "dish_name": "Quinoa Salad",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADwAQCdASoMAAgAA4BaJbACdAEf24KP5oAA+OWdbJhPK/begVpAwdpoNAz0k765Hn+HRRmNWjbSWe/ziiJEjSjUf/yGwyPXnvoN92WfeMvngsp92AAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "quinoa-salad-b",
@@ -770,7 +1052,13 @@
       "licence_url": "https://creativecommons.org/licenses/by/2.0/",
       "photo_date": "2009-03-04",
       "sha1_prefix": "116516f084",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Quinoa Salad",
+      "dish_name": "Quinoa Salad",
+      "width": 1200,
+      "height": 983,
+      "blur": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAABQAgCdASoMAAoAA4BaJYgCdAYrTuKR+UWGsGAA/cah44FBCVxlmagJVv/pqcS1Inmu3HtcMvC3Gq0tmxEv9t7TxUQrbfnLK2j1xCVXqmxc7zSx37+L8SVSAAA=",
+      "sha1_verified": true
     },
     {
       "id": "rasmalai",
@@ -786,7 +1074,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2020-09-12",
       "sha1_prefix": "d00c2d0704",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Rasmalai in saffron milk with pistachio",
+      "dish_name": "Rasmalai",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoMAAgAA4BaJYgCdAEUUxtKoAAA/u0hehBOrMoAdnqB97ciXqX9uZ4A/IyYNUbRB4ckw9RW0YaKWX4fHHim4ukOAAA=",
+      "sha1_verified": true
     },
     {
       "id": "rasmalai-b",
@@ -802,7 +1096,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2011-02-28",
       "sha1_prefix": "54533fba5f",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Rasmalai",
+      "dish_name": "Rasmalai",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADQAQCdASoMAAkAA4BaJQAAW571ZX6XAAD+CosNihcVIONk0DWAvhpWk12IPagg0FgDim4mXcoIF5iNTDEVWO107sAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "fruit-custard",
@@ -818,7 +1118,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-06-15",
       "sha1_prefix": "639f9ee755",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Fruit custard in a glass bowl",
+      "dish_name": "Fruit Custard",
+      "width": 1200,
+      "height": 674,
+      "blur": "data:image/webp;base64,UklGRkQAAABXRUJQVlA4IDgAAADQAQCdASoMAAcAA4BaJbACdADW3BW2QAD+vELOdGM27W8++We0U7rKYBIHs6r+7NXDIMCSscYgAA==",
+      "sha1_verified": true
     },
     {
       "id": "fruit-custard-b",
@@ -834,7 +1140,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2021-12-20",
       "sha1_prefix": "15d5621dbd",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Fruit Custard",
+      "dish_name": "Fruit Custard",
+      "width": 1200,
+      "height": 796,
+      "blur": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAAAwAgCdASoMAAgAA4BaJQBOgMU84FplXkoyAAD+wp7K1EV9HKHYJWC3xYCWF0gfP+PnatIAqH/oDmy0LJ9JKZGtBk7nLXqYkY/gAAAA",
+      "sha1_verified": true
     },
     {
       "id": "peanut-chikki",
@@ -850,7 +1162,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-01-11",
       "sha1_prefix": "da517300ee",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Peanut Chikki",
+      "dish_name": "Peanut Chikki",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoMAAkAA4BaJaACdAEVzNCG3ydAAP60L6bWV9MO0hw2Q2v/IYMYtBEi1XxLRQW81oU3gzd4VtWc45Wu4puac+WipbtGOvdNnvhB4jIsAAA=",
+      "sha1_verified": true
     },
     {
       "id": "peanut-chikki-b",
@@ -866,7 +1184,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2021-04-09",
       "sha1_prefix": "0159186993",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Peanut Chikki",
+      "dish_name": "Peanut Chikki",
+      "width": 1200,
+      "height": 761,
+      "blur": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADQAQCdASoMAAgAA4BaJbACdACRAvnuAAD4x9dWKHXJUsIzNHPiDSDjHJOKEtjQRlWv/B6iNPJUP3jMpNs9O5nfKhiHK6rurSvHGBAA",
+      "sha1_verified": true
     },
     {
       "id": "gulab-jamun",
@@ -882,7 +1206,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2021",
       "sha1_prefix": "13e587feac",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Two gulab jamuns in syrup",
+      "dish_name": "Gulab Jamun",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoMAAkAA4BaJYgCdAELY08KZBwAAP7iUxhwU/3c9XcqdLEHy2S3yObubPDSvoXrzClPaRzjGUTCjb6ZbnuT8e7C0+ohm5lZPaCUpDzDAAA=",
+      "sha1_verified": true
     },
     {
       "id": "gulab-jamun-b",
@@ -898,7 +1228,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2020-11-21",
       "sha1_prefix": "29c7400c95",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Gulab Jamun",
+      "dish_name": "Gulab Jamun",
+      "width": 1200,
+      "height": 675,
+      "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAQAgCdASoMAAcAA4BaJaACdAYtBad8jgJAAPE2lorP2Hccz6KFOONrcyfBI07BllUMJQNGtJzDrnR7iW53B/QPzREqTpucz7VzvP/YAAA=",
+      "sha1_verified": true
     },
     {
       "id": "chocolate-brownie",
@@ -914,7 +1250,13 @@
       "licence_url": "https://creativecommons.org/licenses/by/2.0/",
       "photo_date": "2008-05-20",
       "sha1_prefix": "d13959f116",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Chocolate Brownie",
+      "dish_name": "Chocolate Brownie",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAAAQAgCdASoMAAkAA4BaJQBOgUwAW4YIgih4AP7a1hHsRymxPpEfuh91sOD82DSKQzEGOdw9muWTYzzl+19mFGk7NNUNns94ii+XFb0DrQGXySiaJC3IITOI+x/AAA==",
+      "sha1_verified": true
     },
     {
       "id": "jeera-rice",
@@ -930,7 +1272,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2014-06-08",
       "sha1_prefix": "b5d40a9f4e",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Jeera Rice",
+      "dish_name": "Jeera Rice",
+      "width": 1200,
+      "height": 795,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoMAAgAA4BaJbACdADcR9kYYAAA/nk6xJCDcXqXeRP/E4H6o84HZTsrG4fR6mwltdQp1tmp0KD7U7qbH9rmdTsoAAA=",
+      "sha1_verified": true
     },
     {
       "id": "jeera-rice-b",
@@ -946,7 +1294,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-06-07",
       "sha1_prefix": "851867225f",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Jeera Rice",
+      "dish_name": "Jeera Rice",
+      "width": 1200,
+      "height": 879,
+      "blur": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoMAAkAA4BaJQBYdiIcrUQwWogA/u0hO4Ce0Szrz5pDnClLi/WDIcHvhBqc+RXfgTg6PP21yRm6FySTLAAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "chole-bhature",
@@ -962,7 +1316,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2024",
       "sha1_prefix": "4d36059335",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Chole Bhature",
+      "dish_name": "Chole Bhature",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAAAwAgCdASoMAAkAA4BaJbACdAYqXmxnrRqIAAD+wj5bhr/QrUBj5HBQM/v1yAy/EAw53nnNM+O/YcdXEtsLrAv1Jw1gh0W9h4AAAA==",
+      "sha1_verified": true
     },
     {
       "id": "chole-bhature-b",
@@ -978,7 +1338,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2019-03-22",
       "sha1_prefix": "e108f0db6e",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Chole Bhature",
+      "dish_name": "Chole Bhature",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoMAAgAA4BaJZQCdAERGukOcgAA/uzh9EZXsmq6R8qQ9KKGc/MZxwx2AK/Oz0Ecl7MtMo5mEIUo8MJkZ1xT6yaQwAA=",
+      "sha1_verified": true
     },
     {
       "id": "dal-makhani",
@@ -994,7 +1360,13 @@
       "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "photo_date": null,
       "sha1_prefix": "e8e9e5b458",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Dal Makhani",
+      "dish_name": "Dal Makhani",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADwAQCdASoMAAkAA4BaJagCdADdJK3VJQAA+xmuc1D2fV8/RgHdA9U1RAt6A4Kd6XAHQbzBowR9jVZS5vZzaL48cXlY+H+YQK819pgAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "dal-makhani-b",
@@ -1010,7 +1382,13 @@
       "licence_url": "https://creativecommons.org/licenses/by/2.0/",
       "photo_date": "2011-08-28",
       "sha1_prefix": "0e973ea771",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Dal Makhani",
+      "dish_name": "Dal Makhani",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAACwAQCdASoMAAkAA4BaJQBOgBsywpAAAP39KGw2m7bjCjmlajiYQtT9mGhu9rjYsGFemy01H6mH3miiW49KihuxWmEkASAA",
+      "sha1_verified": true
     },
     {
       "id": "aloo-paratha",
@@ -1026,7 +1404,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2020-10-01",
       "sha1_prefix": "7284ed6567",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Aloo parathas with butter, onion, green chillies and lassi",
+      "dish_name": "Aloo Paratha",
+      "width": 1200,
+      "height": 977,
+      "blur": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoMAAoAA4BaJYgCdAYuluHKeBjpfgD+qntVGjvVW/fL2m9SvO80ToR8UfdyY+H4zvYragR9NNBCgQdNbzgxKKJCllCJ/0RZjfQ/xxO5LtEAy5+txYLiGGioAAA=",
+      "sha1_verified": true
     },
     {
       "id": "aloo-paratha-b",
@@ -1042,7 +1426,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2026-11-03",
       "sha1_prefix": "79af76d11a",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Aloo paratha quarters with curd and pickle",
+      "dish_name": "Aloo Paratha",
+      "width": 1200,
+      "height": 922,
+      "blur": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAAAwAgCdASoMAAkAA4BaJbACdAYrTbMAjZz4gAD+bFGpRgvFhfUzCF5qUO8Nrnx5sPPF5t2KSk26k12RmRhDyGqXFj47nTKAqABYesCGA/ViFgBUroCJOvDQAAA=",
+      "sha1_verified": true
     },
     {
       "id": "rogan-josh",
@@ -1058,7 +1448,13 @@
       "licence_url": "https://creativecommons.org/licenses/by/3.0/",
       "photo_date": "2021-03-02",
       "sha1_prefix": "740d7bc1b9",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Rogan Josh",
+      "dish_name": "Rogan Josh",
+      "width": 1200,
+      "height": 829,
+      "blur": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAABwAgCdASoMAAgAA4BaJbACdGaAECkZehSjOZSAAPlgvL8QQRBfXZtyLHGEHz3wS4zjqKnpNoiy3i5SxbmdeZmP/IbZFh9p91Tcwleza4qzbSZG/RjmzLOnlS54QsRXsAA=",
+      "sha1_verified": true
     },
     {
       "id": "rogan-josh-b",
@@ -1074,7 +1470,13 @@
       "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
       "photo_date": null,
       "sha1_prefix": "d363438de9",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Rogan Josh",
+      "dish_name": "Rogan Josh",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAABwAgCdASoMAAkAA4BaJbACdLoAEIsWOn75l54AAOHbJtTixvLw+DbRzbanmufu6111owfKUWKGgjKCA9GiUN+P2w9wbFR5KaeB/UPJ3skx52seAAA=",
+      "sha1_verified": true
     },
     {
       "id": "butter-chicken",
@@ -1090,7 +1492,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/",
       "photo_date": "2008-02-20",
       "sha1_prefix": "45ba9390d9",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Butter Chicken",
+      "dish_name": "Butter Chicken",
+      "width": 1200,
+      "height": 798,
+      "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAABQAgCdASoMAAgAA4BaJbACdLoAAzpUKRZnMAAA/vNUQSrf2P/3imWKkmfKH96uFZSyfG3fYhV15mQJexWxvbvHUdcyd3CXVJL8ind/zU04Ob2YAAA=",
+      "sha1_verified": true
     },
     {
       "id": "paneer-butter-masala",
@@ -1106,7 +1514,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2026-07-14",
       "sha1_prefix": "b5e0b2589e",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Paneer butter masala finished with cream and coriander",
+      "dish_name": "Paneer Butter Masala",
+      "width": 1200,
+      "height": 904,
+      "blur": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAQAgCdASoMAAkAA4BaJZACdAEem2mc/KQAAP3ti96ASyuttQJBESJ8pJNcOhtaOAu0/B+4KLT9yZC4ZCgNgAAA",
+      "sha1_verified": true
     },
     {
       "id": "paneer-butter-masala-b",
@@ -1122,7 +1536,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2024",
       "sha1_prefix": "c5d8d79d0a",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Paneer Butter Masala",
+      "dish_name": "Paneer Butter Masala",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAAAQAgCdASoMAAkAA4BaJZgCdADcohDZ6+AAAP7ddg7m/y1rqwJSKxYhLV/SEV1vrXWWaL4JNBWThsbGEFqbvt9XfFglcFcjnLAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "kadai-paneer",
@@ -1138,7 +1558,13 @@
       "licence_url": "https://creativecommons.org/licenses/by/2.0/",
       "photo_date": "2012-12-18",
       "sha1_prefix": "e87736934d",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Kadai paneer in a steel kadai with naan",
+      "dish_name": "Kadai Paneer",
+      "width": 1200,
+      "height": 799,
+      "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAADwAQCdASoMAAgAA4BaJaACdADcXFKjmDAA/p8A77PzqfucFUyqHEvkEQ9/bdORwe6VmFNIusf+0R4Hcm8JXipXpb7VRChc9mflo1mXaMrO+TdwAAA=",
+      "sha1_verified": true
     },
     {
       "id": "kadai-paneer-b",
@@ -1154,7 +1580,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2021-03-20",
       "sha1_prefix": "de71e17af2",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Kadai Paneer",
+      "dish_name": "Kadai Paneer",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAwAgCdASoMAAgAA4BaJbACdDiAAVOUz4zGAAD79BJsF9vADHCMMutACH8W4xCgX+NJFSymHs1a4vI5jpe2rqOO+SzcyVR1n/yztNoVixAJqsXK/fCuii/ThuevhwAA",
+      "sha1_verified": true
     },
     {
       "id": "veg-thali",
@@ -1170,7 +1602,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2018-01-11",
       "sha1_prefix": "948bb76413",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Veg Thali",
+      "dish_name": "Veg Thali",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADQAQCdASoMAAkAA4BaJYgCw7Db38i3AAD+Tlz/cC4ZqJLktbYUeN5d66gQH2PeeW73+5JFLjukkTtAQ4h4H7rl1PBeK9i6aAV28zlujdT/lLfsjkgAAA==",
+      "sha1_verified": true
     },
     {
       "id": "veg-thali-b",
@@ -1186,7 +1624,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2019-02-23",
       "sha1_prefix": "8e22e5d5bd",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Veg Thali",
+      "dish_name": "Veg Thali",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADwAQCdASoMAAkAA4BaJYgCdAEU7niL1WAA/rgyGoXvUUjmIC5556KlLQO/11wr0hbAsMa43DbmpnpvJ8NeioIy37R1wg6W95T0qWqAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "fish-fry",
@@ -1202,7 +1646,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2026-11-12",
       "sha1_prefix": "501198025b",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Fish Fry",
+      "dish_name": "Fish Fry",
+      "width": 1200,
+      "height": 936,
+      "blur": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAADwAQCdASoMAAkAA4BaJYgCw7EKonWKz0AA/u0gQeFH3fhRq0GAkzlI4m8hZ/2ZdUe8f6QtBc/TVkpXRrcchwhGnxDxF0AA",
+      "sha1_verified": true
     },
     {
       "id": "fish-fry-b",
@@ -1218,7 +1668,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-06-15",
       "sha1_prefix": "9d60d285ff",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Fish Fry",
+      "dish_name": "Fish Fry",
+      "width": 1200,
+      "height": 799,
+      "blur": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAAAwAgCdASoMAAgAA4BaJbACdLoAAxuPrCbWgAD7IsJ4mrzI09hhNSloeyzMZnpxh8vu/Q6Kb3efZxgUUGPfdSDz1YEKEBpvbexrZ8UPMl2ABOhlXTv+3VfgAAA=",
+      "sha1_verified": true
     },
     {
       "id": "crab-masala",
@@ -1234,7 +1690,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-05-24",
       "sha1_prefix": "2f41228de8",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Crab Masala",
+      "dish_name": "Crab Masala",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAAAQAgCdASoMAAkAA4BaJYwCw7Efpz820u7wAP7zOFVjTv99Ea6ur8ViraQzsBZWWRiJyyAdmRX8/hZG3F8YgGAfqcAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "crab-masala-b",
@@ -1250,7 +1712,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2023",
       "sha1_prefix": "eb837889ff",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Crab Masala",
+      "dish_name": "Crab Masala",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADwAQCdASoMAAkAA4BaJbACdAEemyM5awAA4nE76KOvXcToMHJzAeeDfiuSGI1Td/SF8IoXTayo0iPuPn/Xg0C8nLeJB0Yil7RRAAAA",
+      "sha1_verified": true
     },
     {
       "id": "prawn-curry",
@@ -1266,7 +1734,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/2.0/",
       "photo_date": "2017-10-13",
       "sha1_prefix": "d32530378c",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Prawn Curry",
+      "dish_name": "Prawn Curry",
+      "width": 1200,
+      "height": 957,
+      "blur": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQAgCdASoMAAoAA4BaJbACdADdYdh9IqAAAM4Jb/oOcPfUJRDP2Iy9jWjl7G4jn5f2H3pZo7cY+j9KE2qehQ7cCu0Gl63O+SiyBDGhaHlhM+mRGP2tPpYh4eB/mSqeKTTVgGAA",
+      "sha1_verified": true
     },
     {
       "id": "prawn-curry-b",
@@ -1282,7 +1756,13 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "photo_date": "2015-05-30",
       "sha1_prefix": "8c3bcc6750",
-      "checked": "2026-12-24"
+      "checked": "2026-12-24",
+      "alt": "Prawn Curry",
+      "dish_name": "Prawn Curry",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAAAQAgCdASoMAAkAA4BaJbACdAEfvwbaK83AAP7KnC9H1p8nTHmMJ8TlsJ/PdHTf2tyRB+aOVkY3teChtE/0HACgZRn712oIXDeiHr8blX/yYoLO2VHqj1bOtvRGUIAA",
+      "sha1_verified": true
     },
     {
       "id": "south-indian-1",
@@ -1299,7 +1779,12 @@
       "photo_date": "2011-05-15",
       "sha1_prefix": "88d2329532",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "South Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAwAgCdASoMAAkAA4BaJZgCdAELz7IGiw47AAD+ilpT0nMUXe2EoszeOhpd6ghnmk3JbIjZmXjNpL/CplV9PFiYYr2VaxLS+BC/SyODdw4rgrd2WBGnrmgA",
+      "sha1_verified": true
     },
     {
       "id": "south-indian-2",
@@ -1316,7 +1801,12 @@
       "photo_date": "2020-09-28",
       "sha1_prefix": "0a2e972437",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "South Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 804,
+      "blur": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADQAQCdASoMAAgAA4BaJbACdADdazSWgADOI6ORmBDN2aBXwBhalp0hWqHTsFsvxao8EN+XLYVcmySlx5UQ3qpfn7zLnLQRNc+xxAQRwEYg+HQFyAAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "south-indian-3",
@@ -1333,7 +1823,12 @@
       "photo_date": "2014-03-19",
       "sha1_prefix": "7cdc15983d",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "South Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADwAQCdASoMAAgAA4BaJYwCdADcW3i92QAA/k48wpJEpTJzdIvZ9CbU3KHDJ51Lka//zR2QSh5gdQ9njli5i8HpivPdODBOX46wAA==",
+      "sha1_verified": true
     },
     {
       "id": "south-indian-4",
@@ -1350,7 +1845,12 @@
       "photo_date": "2021-04-24",
       "sha1_prefix": "c07684d873",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "South Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 919,
+      "blur": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADQAQCdASoMAAkAA4BaJZACdADdKEJUfAD+a1eyZOSRCkKyEDoCwrO/I2iMO1QPK2xPDtYDgprtA/yjqEuuzcbKnWg1JfU6UGUxGkMUUqAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "south-indian-5",
@@ -1367,7 +1867,12 @@
       "photo_date": "2015-06-03",
       "sha1_prefix": "bca65a2596",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "South Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 675,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAACwAQCdASoMAAcAA4BaJZgCdADc5pSQAP0AwjiIxp2iv8r51tTdaMpk29dyHQe4bzZ84o/UY+LJWa0RDgU6ngyXp71MaUeDWAA=",
+      "sha1_verified": true
     },
     {
       "id": "north-indian-1",
@@ -1384,7 +1889,12 @@
       "photo_date": "2015-06-11",
       "sha1_prefix": "13717ea727",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "North Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 954,
+      "blur": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAQAgCdASoMAAoAA4BaJaACdAELW/unBrQAAM49T6zJlufrh9+PsVrBNVM+hHJN/ylU48q13lrE5HqBna2sY+T5/kOINwMxEhcwb9kf+Tyk5YocAR9Yqv5YJ7LJJm4hCAA=",
+      "sha1_verified": true
     },
     {
       "id": "north-indian-2",
@@ -1401,7 +1911,12 @@
       "photo_date": "2014-09-17",
       "sha1_prefix": "4401213bc6",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "North Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAAAQAgCdASoMAAkAA4BaJbACdAEDfk5cwgPAAM42wwNzcqQ7kJpGfHag6A0W59F0TorJanHOD6RgU17TZLfP+OQg3DuSgr1LbeF1kiXovOyeLpg4KtvjK8iTmgA=",
+      "sha1_verified": true
     },
     {
       "id": "north-indian-3",
@@ -1418,7 +1933,12 @@
       "photo_date": "2016-09-11",
       "sha1_prefix": "b35352b6a1",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "North Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAAAQAgCdASoMAAkAA4BaJYgCdAEf3VfLlkcgAP7m+CoU7n9NH/6A6658z8ZBMjT8ynRIujdeJdZMuToArwocyWQhJWi3SHG41kAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "north-indian-4",
@@ -1435,7 +1955,12 @@
       "photo_date": "2020-04-26",
       "sha1_prefix": "d69161503b",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "North Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADwAQCdASoMAAkAA4BaJZACdADdR4U0EgAA/t1NuXCMNKO54RP7G9vxe1G1AzXrVTw1xlPy4+8nqDE8cF4F8l8sD3+1tNwf5ZPihhNiAAA=",
+      "sha1_verified": true
     },
     {
       "id": "north-indian-5",
@@ -1452,7 +1977,12 @@
       "photo_date": "2020-02-29",
       "sha1_prefix": "e3078a74a0",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "North Indian food (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAADwAQCdASoMAAgAA4BaJaACdADdcCMmh6AA/cWZsmZIvC6JU+m3O8CCPfPMdDYyHmtVfmIhV3cBhRJfSUieNub7b4x5ep5+ewMt4PerMwI/EQL0CQAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "chinese-1",
@@ -1469,7 +1999,12 @@
       "photo_date": "2020-12-31",
       "sha1_prefix": "1ad2b47552",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Chinese food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoMAAkAA4BaJQBYdsWH4LLX5zT+gAD+aIp28ycLDxNv5yShNIP5VEE5SILK42hSqG7vBIZjxQFva81ShICiSwlASgeK97473JS6UA2o//Dc3qnhyNNxk43y8AA=",
+      "sha1_verified": true
     },
     {
       "id": "chinese-2",
@@ -1486,7 +2021,12 @@
       "photo_date": "2021-03-23",
       "sha1_prefix": "199852bf4a",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Chinese food (illustrative photo)",
+      "width": 1200,
+      "height": 632,
+      "blur": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAQAgCdASoMAAYAA4BaJbACdAECpWNEejwAAP6tMzuRxys1gXggGsN0LmaKA4XJGUskwc/TnDBo2YSl40OLKkOhy6ysoyMTj6hMskGvhznRDr76ygDdv9pdA4F58msLSgAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "chinese-3",
@@ -1503,7 +2043,12 @@
       "photo_date": "2014-03-23",
       "sha1_prefix": "5719288d47",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Chinese food (illustrative photo)",
+      "width": 1200,
+      "height": 798,
+      "blur": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADQAQCdASoMAAgAA4BaJbACdADbmGJegADh2ZePNH0/hyzKlN0MN/tHTN7AJAdw6PTf0sBXPgx/I4Ez+ipeKO3Z7fiMQfhhawMGgAAA",
+      "sha1_verified": true
     },
     {
       "id": "chinese-4",
@@ -1520,7 +2065,12 @@
       "photo_date": "2015-04-05",
       "sha1_prefix": "017c7834ee",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Chinese food (illustrative photo)",
+      "width": 1200,
+      "height": 675,
+      "blur": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAADwAQCdASoMAAcAA4BaJQBOgCFsV+zhmgAA/sJI3wu40gwk3HQ3SsIzMbWD2PIyQL2KPMiy3JBFwmMUzHTGFGaIAAA=",
+      "sha1_verified": true
     },
     {
       "id": "chinese-5",
@@ -1537,7 +2087,12 @@
       "photo_date": "2022-01-23",
       "sha1_prefix": "298751fb72",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Chinese food (illustrative photo)",
+      "width": 1200,
+      "height": 798,
+      "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAQCdASoMAAgAA4BaJaACdADdSGT7AAD+rNt/D55727qipqyPmFMYz3Lzzf2FSKRcaZn6+kAHtdbQbdzW22qQTDKmEgg4XSMZxxrAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "street-food-1",
@@ -1554,7 +2109,12 @@
       "photo_date": "2015-03-11",
       "sha1_prefix": "36eeabcf46",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Street food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADQAQCdASoMAAkAA4BaJbACdH8ADRVSmAD7/v8MFWypB1CbZhY32vx0xl3XEE7dJlqOk3pGTsNff/yblJtG5bsDNwH3QZP0yZGUQxeORkHBFX07vX1F/EAA",
+      "sha1_verified": true
     },
     {
       "id": "street-food-2",
@@ -1571,7 +2131,12 @@
       "photo_date": "2014-02-03",
       "sha1_prefix": "9c65efab38",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Street food (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoMAAgAA4BaJagCdAEe1iPFAAAA/pUEon4rRIof3oltFqjbLZBUopzbUCZJdvXHJvgTTAqucDqI4qQVt/W0AA==",
+      "sha1_verified": true
     },
     {
       "id": "street-food-3",
@@ -1588,7 +2153,12 @@
       "photo_date": "2014-10-08",
       "sha1_prefix": "67e4a72d5a",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Street food (illustrative photo)",
+      "width": 1200,
+      "height": 677,
+      "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAwAgCdASoMAAcAA4BaJbACdAYstqy7Jn/hgAD+zQIXKfSwHv1/QyjlEwAMkRlA0o8EolS7fnxfI6XCnoyDFp/8vyJzOy8ps9np0lgIzKdbfIKF5qhq6PAA",
+      "sha1_verified": true
     },
     {
       "id": "street-food-4",
@@ -1605,7 +2175,12 @@
       "photo_date": "2015-06-05",
       "sha1_prefix": "02498b4c87",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Street food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAAAwAgCdASoMAAkAA4BaJbACdAYtpwfcdxQmgAD+8bUz5ECF7FCbcjZS10sbkwO4FGVIIXs15Zn0nI6yC9bpOIHcmXvUJEzbj41woOuz+jVQSf67lefUGoTtr4AAAA==",
+      "sha1_verified": true
     },
     {
       "id": "street-food-5",
@@ -1622,7 +2197,12 @@
       "photo_date": "2023-10-05",
       "sha1_prefix": "a65031f394",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Street food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADwAQCdASoMAAkAA4BaJZgCdADdSH84cIAA/u5b50zsqGr6xFkoWwQP4dhPLexf+HiOlMhv0/vkinvynqb3somk70rbeFwK006FJX4AAAA=",
+      "sha1_verified": true
     },
     {
       "id": "biryani-1",
@@ -1639,7 +2219,12 @@
       "photo_date": "2021-03-20",
       "sha1_prefix": "222f4cc9cb",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Biryani (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAACwAQCdASoMAAkAA4BaJbACdADZnSHAAMtEvBW+HaNKOTMYQ/EKS6mWDE4ERS2L70ODIpfL8FKCsqNBfJHQuTSbGAnbpYIAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "biryani-2",
@@ -1656,7 +2241,12 @@
       "photo_date": "2015-04-03",
       "sha1_prefix": "81f1a76cee",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Biryani (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADwAQCdASoMAAgAA4BaJbACdAEf0psjwwAA+XDjuGObM2B+KYikhlxc9FTHbTEiR3LNwQs9XWjX1D97zXg6tyUwQQ0cs0MXT4WPtlXw41YAAA==",
+      "sha1_verified": true
     },
     {
       "id": "biryani-3",
@@ -1673,7 +2263,12 @@
       "photo_date": "2014-10-08",
       "sha1_prefix": "13297e7246",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Biryani (illustrative photo)",
+      "width": 1200,
+      "height": 677,
+      "blur": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAADQAQCdASoMAAcAA4BaJbACdAELKVBkAAD+4AnS5HiOvfak7Mce+BWaUhsSpl3Ldrm7A7WzC6+oyo/GkWph7/CQbAA=",
+      "sha1_verified": true
     },
     {
       "id": "biryani-4",
@@ -1690,7 +2285,12 @@
       "photo_date": "2014-12-31",
       "sha1_prefix": "e3eaa379ba",
       "checked": "2026-12-24",
-      "diet": "nonveg"
+      "diet": "nonveg",
+      "alt": "Biryani (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoMAAgAA4BaJYgCdAEfhbTC2DAA/tqt2aWlgz46idHF3JtuT3Yq7QnVKxY6Eoo0uMNwjJbwMoDqhVnaM5jTMEoAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "biryani-5",
@@ -1707,7 +2307,12 @@
       "photo_date": "2022",
       "sha1_prefix": "005195535d",
       "checked": "2026-12-24",
-      "diet": "nonveg"
+      "diet": "nonveg",
+      "alt": "Biryani (illustrative photo)",
+      "width": 1200,
+      "height": 676,
+      "blur": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAAAwAgCdASoMAAcAA4BaJZgCdH8AE6TsYt74AAD+2+htZT19/zdIMxER/PHz5fGYVQHIdnsW5Lgvas/Dd1g4tLOy4tZK5PGqoSe7IsrGy65TkiwA",
+      "sha1_verified": true
     },
     {
       "id": "healthy-1",
@@ -1724,7 +2329,12 @@
       "photo_date": "2011-07-23",
       "sha1_prefix": "385b43fc1f",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Healthy food (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAADwAQCdASoMAAgAA4BaJaACdDiJQQgMJEAA+T8DfI1dbOynJPKVxM8x9FT5xMTDK2rizc2YU+v4vF6wesh+iusGmv23IzBP/1KUDIlF5zvCDRPAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "healthy-3",
@@ -1741,7 +2351,12 @@
       "photo_date": "2020-02-12",
       "sha1_prefix": "37a0aaf3e6",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Healthy food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAADwAQCdASoMAAkAA4BaJagCdADdcuVqrWAA++Pb64g6J9KNQYr+evniz+LYoFXPTwkbXWZ1c4SPg569plTQU2xp6FsFhnoaD9bobVQyKKG4HogAAAA=",
+      "sha1_verified": true
     },
     {
       "id": "healthy-4",
@@ -1758,7 +2373,12 @@
       "photo_date": "2022-12-01",
       "sha1_prefix": "d7d1cb6acd",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Healthy food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoMAAkAA4BaJbACdADbqsW+gADMm7l0Y7o33OHK4g67gZXv22pXUkRk59LBZc4Z4kcWcfEHxcwBuraTsBPEYjsV56GQAA==",
+      "sha1_verified": true
     },
     {
       "id": "healthy-5",
@@ -1775,7 +2395,12 @@
       "photo_date": "2026",
       "sha1_prefix": "25551c46d3",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Healthy food (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAAAQAgCdASoMAAkAA4BaJZgCdAELM4ggWngAAP7gjs8r+q8ePIGEJgJj4t9MKswWdfyHyjRap0TLmPPa0LptX6JmDTIAAA==",
+      "sha1_verified": true
     },
     {
       "id": "seafood-1",
@@ -1792,7 +2417,12 @@
       "photo_date": "2007",
       "sha1_prefix": "67c603443e",
       "checked": "2026-12-24",
-      "diet": "nonveg"
+      "diet": "nonveg",
+      "alt": "Seafood (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAADQAQCdASoMAAkAA4BaJagCdADc9RkYAAD+9fB+C9tNJ3gkJayrUxmtI58IdeeimlmVcziWERvbYQpK5V9zamHWXexCeLAA",
+      "sha1_verified": true
     },
     {
       "id": "seafood-2",
@@ -1809,7 +2439,12 @@
       "photo_date": "2012-12-30",
       "sha1_prefix": "3aa2237dab",
       "checked": "2026-12-24",
-      "diet": "nonveg"
+      "diet": "nonveg",
+      "alt": "Seafood (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADQAQCdASoMAAkAA4BaJZgCdADcyUbCAAD+8zTyeMql7eLBmmMj1nJfoN9kappOgc3nDer+AweWGV9SgklAAA==",
+      "sha1_verified": true
     },
     {
       "id": "seafood-3",
@@ -1826,7 +2461,12 @@
       "photo_date": "2009-07-11",
       "sha1_prefix": "6763634d45",
       "checked": "2026-12-24",
-      "diet": "nonveg"
+      "diet": "nonveg",
+      "alt": "Seafood (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAAAwAgCdASoMAAgAA4BaJZQC7AEQXMC71QBiAAD+yoGBdMtTw3FWpM5luFhaMYTbiaqqnTpxTVFNpAoJGa/F3QdPLV8hAJXyAugAAA==",
+      "sha1_verified": true
     },
     {
       "id": "seafood-4",
@@ -1843,7 +2483,12 @@
       "photo_date": "2023-12-30",
       "sha1_prefix": "005b493c4c",
       "checked": "2026-12-24",
-      "diet": "nonveg"
+      "diet": "nonveg",
+      "alt": "Seafood (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAAAwAgCdASoMAAgAA4BaJYgCdAYpval/RmGSAAD+3iDCC9Bcxec83H+tWvpS358ofMywAX6ftq6Fxi4QJWGlHVYxqPDNuYHV0nUgymwJId3GFNdiE3FVwAAA",
+      "sha1_verified": true
     },
     {
       "id": "seafood-5",
@@ -1860,7 +2505,12 @@
       "photo_date": "2026",
       "sha1_prefix": "f89f10365e",
       "checked": "2026-12-24",
-      "diet": "nonveg"
+      "diet": "nonveg",
+      "alt": "Seafood (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoMAAgAA4BaJZQCdADZmNaXAAD74Pvyx1ejcPnkdUl/aZ74tCaglEHKOC+1GXObOKD4DvXJuLZG7iAQeaJfDu65DYAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "desserts-1",
@@ -1877,7 +2527,12 @@
       "photo_date": "2020-05-01",
       "sha1_prefix": "883f72e247",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Desserts (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAADwAQCdASoMAAkAA4BaJZgCdAEVjV1LP3AA/cPW2Pj0LLfoV7ueZHR9gDqLClWWPtGR/mKbXO+YAlfrrAw8TLd95SPA0x2DrC+PW1LZbOJvZzGS4z4D+SLXfXgAAA==",
+      "sha1_verified": true
     },
     {
       "id": "desserts-2",
@@ -1894,7 +2549,12 @@
       "photo_date": "2015-06-05",
       "sha1_prefix": "e2952c6877",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Desserts (illustrative photo)",
+      "width": 1200,
+      "height": 900,
+      "blur": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAwAgCdASoMAAkAA4BaJZACw7ERH5kl7EpCAAD+85s7uJU3is4dz4mv6TyqaJEPcP6dx7WFL+och8xcofD/gAAA",
+      "sha1_verified": true
     },
     {
       "id": "desserts-3",
@@ -1911,7 +2571,12 @@
       "photo_date": "2014-11-28",
       "sha1_prefix": "455ec6d069",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Desserts (illustrative photo)",
+      "width": 1200,
+      "height": 769,
+      "blur": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAQCdASoMAAgAA4BaJaACdAD0FmGr+AD+98c0pHD9eTxISGn54nmLSw9n8BxYQ3gHFa6Z1A0SDiD3PO5HuwtrOL5ExUN5GR4rbw8AAAA=",
+      "sha1_verified": true
     },
     {
       "id": "desserts-4",
@@ -1928,7 +2593,12 @@
       "photo_date": "2015-05-07",
       "sha1_prefix": "279fef9f40",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Desserts (illustrative photo)",
+      "width": 1200,
+      "height": 800,
+      "blur": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAAAwAgCdASoMAAgAA4BaJZgCdFKAAXaSnsX0AADLSQv69KXcjKmz6ZpvyUxrLJ8raACmzaAYtakN4ZfYn/ybzxk6UvmbTbUoGGF/+ZctUwAAAA==",
+      "sha1_verified": true
     },
     {
       "id": "desserts-5",
@@ -1945,7 +2615,12 @@
       "photo_date": "2015-04-23",
       "sha1_prefix": "eab82145b9",
       "checked": "2026-12-24",
-      "diet": "veg"
+      "diet": "veg",
+      "alt": "Desserts (illustrative photo)",
+      "width": 1200,
+      "height": 992,
+      "blur": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADwAQCdASoMAAoAA4BaJQBOgMXDhktsg1AA/sp/WYuCzkhyDWp5sIc5nZmCJ9FoFKmjvVWGvlbdwwMf4AgoPcspr+z7l7UC8zKgf3khIAxwsirbFX71k7xAAAA=",
+      "sha1_verified": true
     }
   ]
 }
