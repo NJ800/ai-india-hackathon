@@ -236,4 +236,4 @@ Without `DATABASE_URL`, the app uses PGlite. Set `DATABASE_URL` (Neon) and `AUTH
 
 A daily Vercel cron (`/api/cron/cleanup`, authorized with `Bearer $CRON_SECRET`) deletes eval-token users older than 7 days, retries refund requests that failed, and reconciles payments that neither the browser nor the webhook finished.
 
-Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · design notes: [docs/DECISIONS.md](docs/DECISIONS.md) · dataset notes: [docs/DATA_NOTES.md](docs/DATA_NOTES.md).
+Architecture: [ARCHITECTURE.md](ARCHITECTURE.md) · design notes: [docs/DECISIONS.md](docs/DECISIONS.md) · dataset notes: [docs/DATA_NOTES.md](docs/DATA_NOTES.md).
