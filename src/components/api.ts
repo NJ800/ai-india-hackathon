@@ -48,6 +48,8 @@ export interface CartView {
     unit_price_rupees: number;
     line_total_rupees: number;
     veg_type: string;
+    spice_level?: number;
+    allergens?: string[];
     allowed: boolean;
     blocked_reasons: { code: string; message: string }[];
   }[];

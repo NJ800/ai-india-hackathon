@@ -81,6 +81,12 @@ test("order flow with trace, live cart, gate and tracking", async ({ page }) => 
   await say(page, "preview");
   await expect(lastCall(page, "preview_order")).toContainText("needs your OK: over your budget");
   await expect(page.getByTestId("ack-notice").last()).toContainText("over your budget");
+  // The confirm card: items with diet mark and allergen facts, and a first-of-two button.
+  const summary = page.getByTestId("confirm-card").last();
+  await expect(summary).toHaveAttribute("data-state", "needs-ack");
+  await expect(summary).toContainText("Mysore Masala");
+  await expect(summary).toContainText(/Spice \d of 5|Not spicy/);
+  await expect(summary.getByRole("button", { name: /Confirm, 1 of 2/ })).toBeEnabled();
 
   // First yes: the code gate refuses and asks for a second confirmation.
   await say(page, "yes");
@@ -88,10 +94,15 @@ test("order flow with trace, live cart, gate and tracking", async ({ page }) => 
   await expect(lastCall(page, "place_order")).toHaveAttribute("data-status", "needs-yes");
   await expect(lastCall(page, "place_order")).toContainText("Waiting for your second yes");
   await expect(page.getByTestId("order-card")).toHaveCount(0);
+  // The second OK must be typed: the card says so and offers no button for it.
+  await expect(summary).toHaveAttribute("data-state", "after-first-yes");
+  await expect(summary.getByTestId("second-yes-note")).toContainText("type yes");
+  await expect(summary.getByRole("button")).toHaveCount(0);
 
   // Second yes: placed. The cart empties and the tracking card appears and advances.
   await say(page, "haan");
   await expect(lastCall(page, "place_order")).toHaveAttribute("data-status", "ok");
+  await expect(summary).toHaveAttribute("data-state", "placed");
   await expect(cart).toContainText("Empty");
   const card = page.getByTestId("order-card");
   await expect(card).toBeVisible();

@@ -18,9 +18,8 @@ import { shouldAutoSend, suggestedVoiceLang, VOICE_LANGS, type VoiceLang } from 
 import { OrderCard } from "./order-card";
 import { usePaymentsConfig } from "../app/payments";
 import { afterStepLabel, hasReplyText, isRunning, nameIndex, runningLabel } from "./steps";
+import { ConfirmCard, type CardFacts, type PreviewData } from "./confirm-card";
 import {
-  PaymentChoice,
-  PreviewNotice,
   StepNote,
   StepsDisclosure,
   ThinkingStatus,
@@ -123,7 +122,7 @@ function errorText(e: Error): string {
 }
 
 export function GenieApp() {
-  const { refreshCart, profile } = useSession();
+  const { refreshCart, profile, cart } = useSession();
   const [input, setInput] = useState("");
   const [usual, setUsual] = useState<Usual | null>(null);
   const suggestions = useSuggestions();
@@ -214,6 +213,53 @@ export function GenieApp() {
     }
     return null;
   }, [messages]);
+
+  // Facts about each summary, from what happened after it (BRIEF §5 confirm card states).
+  const previewFacts = useMemo(() => {
+    const flat: { mi: number; part: ToolPart | null }[] = [];
+    messages.forEach((m, mi) => {
+      if (m.role === "user") flat.push({ mi, part: null });
+      else toolParts(m).forEach((part) => flat.push({ mi, part }));
+    });
+    const facts = new Map<string, Omit<CardFacts, "expired" | "busy">>();
+    flat.forEach((f, idx) => {
+      if (!f.part || f.part.toolName !== "preview_order") return;
+      const d = toolData<PreviewData>(f.part);
+      if (!d) return;
+      const tools = flat
+        .slice(idx + 1)
+        .map((a) => a.part)
+        .filter((t): t is ToolPart => t !== null);
+      const newer = tools.some((t) => t.toolName === "preview_order" && toolData(t));
+      const placed = tools.some(
+        (t) =>
+          t.toolName === "place_order" &&
+          toolData(t) !== null &&
+          (t.input as { confirmation_id?: string } | undefined)?.confirmation_id ===
+            d.confirmation_id,
+      );
+      const cartChanged = tools.some(
+        (t) =>
+          ["add_to_cart", "update_cart_item", "clear_cart"].includes(t.toolName) &&
+          toolData(t) !== null,
+      );
+      const secondAsked = tools.some(
+        (t) => t.toolName === "place_order" && placeCode(t) === "SECOND_CONFIRMATION_REQUIRED",
+      );
+      const userAfter = messages.slice(f.mi + 1).some((m) => m.role === "user");
+      facts.set(f.part.toolCallId, {
+        acks: (d.required_acknowledgements ?? []).length,
+        placed,
+        newer,
+        cartChanged,
+        secondAsked,
+        active: !newer && !placed && !userAfter,
+      });
+    });
+    return facts;
+  }, [messages]);
+  const hindi =
+    suggestedVoiceLang(messages.filter((x) => x.role === "user").map(userText)) === "hi-IN";
 
   useEffect(() => {
     void api<{ usual: Usual | null }>("/api/orders/usual").then((r) => {
@@ -460,27 +506,29 @@ export function GenieApp() {
                         return (
                           <Fragment key={i}>
                             <StepNote part={p as unknown as ToolPart} names={names} />
-                            <PreviewNotice part={p as unknown as ToolPart} />
+                            {(() => {
+                              const t = p as unknown as ToolPart;
+                              const f = previewFacts.get(t.toolCallId);
+                              const d =
+                                t.toolName === "preview_order" ? toolData<PreviewData>(t) : null;
+                              if (!f || !d) return null;
+                              return (
+                                <ConfirmCard
+                                  preview={d}
+                                  facts={{ ...f, busy: busy && m.id === last?.id }}
+                                  cart={cart}
+                                  hindi={hindi}
+                                  onlineEnabled={payments?.enabled === true}
+                                  onSend={send}
+                                  onChangeIt={() => inputRef.current?.focus()}
+                                />
+                              );
+                            })()}
                           </Fragment>
                         );
                       }
                       return null;
                     })}
-                    {openPreview?.startsWith(`${m.id}:`) && !(busy && m.id === last?.id) && (
-                      <PaymentChoice
-                        onCod={() =>
-                          send(
-                            suggestedVoiceLang(
-                              messages.filter((x) => x.role === "user").map(userText),
-                            ) === "hi-IN"
-                              ? "Haan, cash on delivery"
-                              : "Yes, cash on delivery",
-                          )
-                        }
-                        onlineEnabled={payments?.enabled === true}
-                        disabled={busy}
-                      />
-                    )}
                     {m.role === "assistant" &&
                       !(busy && m.id === last?.id) &&
                       !(m.id === last?.id && (error || stalled || stopped)) &&

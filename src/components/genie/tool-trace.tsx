@@ -1,12 +1,9 @@
 "use client";
 
 import { Check, ChevronDown, Hourglass, Info, LoaderCircle, X } from "lucide-react";
-import Link from "next/link";
 import { useId, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
-import { rupees } from "../api";
 import { formatRupeesInText } from "./money-text";
 import { Twig } from "./twig";
 import {
@@ -238,75 +235,6 @@ export function StepsDisclosure({
           />
         ))}
       </ol>
-    </div>
-  );
-}
-
-const ACK_TEXT: Record<string, string> = {
-  over_budget: "over your budget",
-  high_value: "over ₹2,000",
-};
-
-/**
- * Shown under a successful preview that needs acknowledgements, straight from
- * the preview data, so the user sees the warning even if the model omits it.
- */
-export function PreviewNotice({ part }: { part: ToolPart }) {
-  if (part.toolName !== "preview_order") return null;
-  const d = toolData<{ total_rupees: number; required_acknowledgements?: string[] }>(part);
-  const acks = d?.required_acknowledgements ?? [];
-  if (!d || acks.length === 0) return null;
-  return (
-    <p
-      role="note"
-      data-testid="ack-notice"
-      className="my-1.5 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-xs text-foreground"
-    >
-      This order ({rupees(d.total_rupees)}) is {acks.map((a) => ACK_TEXT[a] ?? a).join(" and ")}.
-      You&apos;ll be asked to confirm twice before it is placed.
-    </p>
-  );
-}
-
-/**
- * The payment choice under the newest order summary that hasn't been placed yet.
- * Shown once per preview (never per tool call or step). "Cash on delivery" sends
- * a plain confirmation that still goes through the place_order gate (a second
- * OK is still required over budget or over ₹2,000). Online payment happens on
- * the checkout page (Razorpay test mode), never inside the chat.
- */
-export function PaymentChoice({
-  onCod,
-  onlineEnabled,
-  disabled,
-}: {
-  onCod: () => void;
-  onlineEnabled: boolean;
-  disabled: boolean;
-}) {
-  return (
-    <div
-      className="my-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
-      data-testid="payment-choice"
-    >
-      <span>Place this order:</span>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="h-8 rounded-full"
-        onClick={onCod}
-        disabled={disabled}
-      >
-        Cash on delivery
-      </Button>
-      {onlineEnabled && (
-        <Button asChild size="sm" variant="ghost" className="h-8 rounded-full">
-          <Link href="/cart" data-testid="pay-online-hint">
-            Pay online (test mode)
-          </Link>
-        </Button>
-      )}
     </div>
   );
 }
