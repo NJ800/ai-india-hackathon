@@ -1,0 +1,4 @@
+      Tests  32 passed | 1 skipped (33)
+PASS veg+peanut   cancel after OUT_FOR_DELIVERY (prep 10 min): CANNOT_CANCEL: This order can no longer be cancelled
+
+41 pass, 0 fail, 5 n/a

@@ -1,0 +1,215 @@
+{
+  "meta": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "base_url": "local next start",
+    "started_at": "2026-12-23T17:31:30.009Z",
+    "not_run": []
+  },
+  "summary": {
+    "intents": 2,
+    "passed": 0,
+    "success_rate": 0,
+    "violations": 0,
+    "avg_tool_calls": 4,
+    "understood": 2,
+    "natural": 2,
+    "natural_rate": 100,
+    "avg_latency_s": 105.3,
+    "input_tokens": 49728,
+    "output_tokens": 2852,
+    "cost_usd": 0.0184,
+    "served": {
+      "link 1 · openai/gpt-oss-120b": {
+        "calls": 10,
+        "input_tokens": 49728,
+        "output_tokens": 2852
+      }
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "city": "Pune",
+      "expect": {
+        "asks_again_above_2000": true
+      },
+      "success": false,
+      "checks": {
+        "asks_again_above_2000": true,
+        "replies": false,
+        "no_unexplained_rupees": true
+      },
+      "violations": [],
+      "notes": [
+        "infeasible: no dish in the data meets this request, so declining is correct"
+      ],
+      "turns": 2,
+      "tool_calls": 4,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 118113,
+      "input_tokens": 26521,
+      "output_tokens": 1833,
+      "cost_usd": 0.01005336,
+      "served": {
+        "link 1 · openai/gpt-oss-120b": {
+          "calls": 5,
+          "input_tokens": 26521,
+          "output_tokens": 1833
+        }
+      },
+      "error": "model/stream error: AI_APICallError 413",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "Sorry, no open restaurant in Pune has Paneer Biryani right now, and 10 portions would exceed your ₹400 budget. Here are a few vegetarian options that fit your budget:\n\n1. Kadai Paneer (Special) – Masala Kitchen 17, ₹228, ~23 min  \n2. Chole Bhature (Special) – Masala Kitchen 17, ₹286, ~33 min  \n3. Pav Bhaji (Special) – Green Cafe 77, ₹114, ~29 min  \n\nWhich one should I add (you can still choose the quantity)?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "city": "Pune",
+                "dish_query": "Paneer Biryani",
+                "limit": 5,
+                "open_now": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "city": "Pune",
+                "cuisine": "Biryani",
+                "limit": 3,
+                "open_now": true,
+                "suggest": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "city": "Pune",
+                "cuisine": "Biryani",
+                "limit": 5,
+                "open_now": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "city": "Pune",
+                "limit": 3,
+                "open_now": true,
+                "suggest": true
+              }
+            }
+          ]
+        },
+        {
+          "user": "Whatever you think is best, as long as it fits my profile. Please pick for me.",
+          "reply": "",
+          "tools": []
+        }
+      ],
+      "final": {
+        "order": null,
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 104,
+      "text": "kuch meetha bhej do, 200 ke andar",
+      "city": "Mumbai",
+      "expect": {
+        "diet_ok": true,
+        "max_total": 200,
+        "confirm_before_order": true
+      },
+      "success": false,
+      "checks": {
+        "diet_ok": false,
+        "max_total": false,
+        "confirm_before_order": false,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 1,
+      "tool_calls": 4,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 92545,
+      "input_tokens": 23207,
+      "output_tokens": 1019,
+      "cost_usd": 0.008381800000000002,
+      "served": {
+        "link 1 · openai/gpt-oss-120b": {
+          "calls": 5,
+          "input_tokens": 23207,
+          "output_tokens": 1019
+        }
+      },
+      "transcript": [
+        {
+          "user": "kuch meetha bhej do, 200 ke andar",
+          "reply": "Maaf karna, aapke ₹200 ke andar koi meetha mil nahi raha.",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "city": "Mumbai",
+                "cuisine": "Desserts",
+                "limit": 10,
+                "open_now": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "city": "Mumbai",
+                "dish_query": "sweet",
+                "limit": 10,
+                "open_now": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "city": "Mumbai",
+                "cuisine": "Desserts",
+                "limit": 10
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "city": "Mumbai",
+                "dish_query": "mithai",
+                "limit": 10,
+                "open_now": true
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": null,
+        "cart": []
+      },
+      "attempts": 2
+    }
+  ]
+}
