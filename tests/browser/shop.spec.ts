@@ -153,6 +153,22 @@ test("cuisine rail filters the grid and carousels hide while filtering", async (
   await expect(page.getByRole("heading", { name: "All restaurants" })).toBeVisible();
 });
 
+test("the rating filter keeps only restaurants rated at least that", async ({ page }) => {
+  await signUp(page);
+  const list = page.getByTestId("restaurant-list");
+  const rows = list.getByTestId("restaurant-row");
+  await expect(rows.first()).toBeVisible();
+  const before = await rows.count();
+
+  await page.getByLabel("Minimum rating").selectOption("4.5");
+  await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
+  await expect(list).toHaveAttribute("aria-busy", "false");
+  await expect(rows.first()).toBeVisible();
+  const ratings = (await rows.allTextContents()).map((t) => Number(/Rating(\d\.\d)/.exec(t)?.[1]));
+  expect(ratings.length).toBeLessThan(before);
+  for (const rating of ratings) expect(rating).toBeGreaterThanOrEqual(4.5);
+});
+
 test("'Right now' suggestions: headline for the city, chips search for a dish the user can order", async ({
   page,
 }) => {

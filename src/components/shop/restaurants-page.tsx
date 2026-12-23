@@ -20,6 +20,7 @@ interface Filters {
   cuisine: string;
   max_price: string;
   max_eta_min: string;
+  min_rating: string;
   open_now: boolean;
 }
 
@@ -29,7 +30,14 @@ interface Usual {
   items: { name: string; quantity: number }[];
 }
 
-const EMPTY: Filters = { query: "", cuisine: "", max_price: "", max_eta_min: "", open_now: false };
+const EMPTY: Filters = {
+  query: "",
+  cuisine: "",
+  max_price: "",
+  max_eta_min: "",
+  min_rating: "",
+  open_now: false,
+};
 const CARD_SIZES =
   "(min-width: 1280px) 300px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw";
 const RAIL_SIZES = "(min-width: 768px) 300px, 70vw";
@@ -40,6 +48,7 @@ function searchUrl(f: Filters, extra: Record<string, string> = {}) {
   if (f.cuisine) p.set("cuisine", f.cuisine);
   if (f.max_price) p.set("max_price", f.max_price);
   if (f.max_eta_min) p.set("max_eta_min", f.max_eta_min);
+  if (f.min_rating) p.set("min_rating", f.min_rating);
   if (f.open_now) p.set("open_now", "true");
   return `/api/restaurants?${p}`;
 }
@@ -254,6 +263,22 @@ export function RestaurantsPage() {
           {[30, 45, 60].map((m) => (
             <option key={m} value={m}>
               ≤ {m} min
+            </option>
+          ))}
+        </select>
+        <label htmlFor="min-rating" className="sr-only">
+          Minimum rating
+        </label>
+        <select
+          id="min-rating"
+          className={pillSelect}
+          value={filters.min_rating}
+          onChange={(e) => set("min_rating", e.target.value)}
+        >
+          <option value="">Any rating</option>
+          {["4.0", "4.5"].map((r) => (
+            <option key={r} value={r}>
+              Rated {r}+
             </option>
           ))}
         </select>
