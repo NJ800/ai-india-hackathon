@@ -51,6 +51,21 @@
   --color-hero-a: var(--hero-a);
   --color-hero-b: var(--hero-b);
   --color-hero-ink: var(--hero-ink);
+  /* Redesign v3: three surface levels, one bold band per page, pink for the main action only. */
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-maroon: var(--maroon);
+  --color-maroon-deep: var(--maroon-deep);
+  --color-maroon-ink: var(--maroon-ink);
+  --color-mustard: var(--mustard);
+  --color-mustard-deep: var(--mustard-deep);
+  --color-mustard-ink: var(--mustard-ink);
+  --color-green-band: var(--green-band);
+  --color-green-ink: var(--green-ink);
+  --color-action: var(--action);
+  --color-action-ink: var(--action-ink);
+  --radius-photo: var(--photo-radius);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -104,7 +119,25 @@
   --hero-a: #fbcb55;
   --hero-b: #f4a637;
   --hero-ink: #2b120d;
-  --kolam: rgb(74 29 22 / 0.13);
+  --plate: rgb(74 29 22 / 0.13);
+  --plate-on-band: rgb(255 236 203 / 0.13);
+  /* Redesign v3 (design/v3): surfaces separated by tone, not borders. */
+  --surface-1: #faf7f2; /* the page */
+  --surface-2: #ffffff; /* one object: a ticket, a card */
+  --surface-3: #f1e9df; /* inset: a row inside a ticket, a skeleton */
+  /* One bold band per page. Maroon: Home, Genie, login. Mustard: restaurants. Green: speed, tracking. */
+  --maroon: #6b2a18;
+  --maroon-deep: #3d1512;
+  --maroon-ink: #ffeccb;
+  --mustard: #fbcb55;
+  --mustard-deep: #f4a637;
+  --mustard-ink: #2b120d;
+  --green-band: #d9f0e5;
+  --green-ink: #12392b;
+  /* Pink: the one main action in a view, nothing else. */
+  --action: #a8285f;
+  --action-ink: #ffffff;
+  --photo-radius: 14px;
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --lift: 0 14px 30px -12px rgb(74 29 22 / 0.35);
 }
@@ -150,7 +183,21 @@
   --hero-a: #6b2a18;
   --hero-b: #3d1512;
   --hero-ink: #ffeccb;
-  --kolam: rgb(247 189 59 / 0.14);
+  --plate: rgb(247 189 59 / 0.14);
+  --plate-on-band: rgb(255 236 203 / 0.12);
+  --surface-1: #17131a;
+  --surface-2: #211b24;
+  --surface-3: #2d2631;
+  --maroon: #6b2a18;
+  --maroon-deep: #3d1512;
+  --maroon-ink: #ffeccb;
+  --mustard: #4a3410;
+  --mustard-deep: #2e200a;
+  --mustard-ink: #ffe6a8;
+  --green-band: #16322a;
+  --green-ink: #c9f0dd;
+  --action: #e9a6cb;
+  --action-ink: #17131a;
   --lift: 0 14px 30px -10px rgb(0 0 0 / 0.7);
 }
 
@@ -375,8 +422,8 @@
 
 /* ---------- Design v2: home (decoration only, BRIEF_V2 §4 timings) ---------- */
 
-/* Kolam at about a quarter strength behind text, full on the right. */
-.kolam-fade {
+/* The plate pattern at about a quarter strength behind text, full on the right. */
+.plates-fade {
   mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.25) 30%, #000 65%);
 }
 
@@ -514,4 +561,116 @@ html.has-cart-bar [data-sonner-toaster][data-y-position="bottom"] {
 .card-cv {
   content-visibility: auto;
   contain-intrinsic-size: auto 20rem;
+}
+
+/* ---------- Redesign v3: the kitchen ticket ---------- */
+/* Perforated top and bottom edges: half-circles punched out every 14px. No border, no shadow:
+   the ticket sits on the page by tone (surface-2 on surface-1). */
+.ticket {
+  -webkit-mask:
+    radial-gradient(circle 4.5px at 7px 0, #0000 97%, #000) top / 14px 51% repeat-x,
+    radial-gradient(circle 4.5px at 7px 100%, #0000 97%, #000) bottom / 14px 51% repeat-x;
+  mask:
+    radial-gradient(circle 4.5px at 7px 0, #0000 97%, #000) top / 14px 51% repeat-x,
+    radial-gradient(circle 4.5px at 7px 100%, #0000 97%, #000) bottom / 14px 51% repeat-x;
+}
+/* The tear line between the ticket's parts. */
+.ticket-tear {
+  height: 0;
+  border-top: 1.5px dashed color-mix(in oklab, var(--input) 55%, transparent);
+}
+/* Cancelled: muted ink and photos, still readable. */
+.ticket-void {
+  color: color-mix(in oklab, var(--foreground) 72%, var(--surface-2));
+}
+.ticket-void img {
+  filter: grayscale(1) opacity(0.7);
+}
+/* Printing: each line arrives in order, from the top, as the results come in. */
+.ticket[data-variant="printing"] .ticket-line {
+  animation: ticket-print 260ms var(--ease-out-soft) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+@keyframes ticket-print {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+/* The stamp lands once, when the person says yes or the status changes live. */
+.stamp-land {
+  animation: stamp-land 320ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes stamp-land {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-10deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket[data-variant="printing"] .ticket-line,
+  .stamp-land {
+    animation-name: ticket-fade;
+    animation-duration: 200ms;
+  }
+}
+@keyframes ticket-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Redesign v3: Genie's tiffin mark ---------- */
+.tiffin-lid,
+.tiffin-tier {
+  transform-box: fill-box;
+  transition: transform 250ms var(--ease-out-soft);
+}
+.tiffin-lid {
+  transform-origin: 100% 100%;
+}
+.tiffin-steam {
+  opacity: 0;
+  transition: opacity 250ms ease-out;
+}
+.tiffin[data-state="listening"] .tiffin-lid {
+  transform: translateY(calc(-1.5px - var(--level, 0) * 4px)) rotate(-5deg);
+  transition-duration: 90ms;
+}
+.tiffin[data-state="working"] .tiffin-tier {
+  animation: tiffin-slide 1.2s ease-in-out infinite;
+}
+.tiffin[data-state="working"] .tiffin-tier-2 {
+  animation-direction: reverse;
+}
+.tiffin[data-state="working"] .tiffin-tier-3 {
+  animation-delay: -0.4s;
+}
+.tiffin[data-state="done"] .tiffin-lid {
+  transform: translate(3px, -4px) rotate(16deg);
+}
+.tiffin[data-state="done"] .tiffin-steam {
+  opacity: 1;
+}
+.tiffin[data-offscreen] * {
+  animation-play-state: paused !important;
+}
+@keyframes tiffin-slide {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(2.5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tiffin * {
+    animation: none !important;
+    transition: opacity 200ms ease-out !important;
+  }
+  /* Working stays recognisable without movement: the middle tier sits offset. */
+  .tiffin[data-state="working"] .tiffin-tier-2 {
+    transform: translateX(2.5px);
+  }
 }

@@ -11,8 +11,9 @@ import { describe, expect, it } from "vitest";
  * Adding a file to this list is a design decision, not a test fix.
  */
 const DECORATIVE = new Set([
-  "src/components/app/kolam.tsx",
+  "src/components/app/steel-plates.tsx",
   "src/components/app/cuisine-icons.tsx",
+  "src/components/app/food-icons.tsx",
   "src/components/app/celebrate.tsx",
   "src/components/shop/restaurants-page.tsx",
   "src/components/shop/rail.tsx",

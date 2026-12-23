@@ -10,6 +10,7 @@ import { istDateTime, rupees } from "../app/format";
 import { ReorderButton } from "./reorder";
 import { orderHeadline, OrderTimeline, useOrder } from "../app/order-tracking";
 import { PAYMENT_STATUS_LABEL } from "../app/payments";
+import { PriceSummary } from "../app/price-summary";
 import { RouteMap } from "../app/route-map";
 
 const ACK_DONE: Record<string, string> = {
@@ -135,19 +136,8 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
               </li>
             ))}
           </ul>
-          <dl className="num mt-3 space-y-1.5 border-t border-dashed pt-3 text-sm">
-            <div className="flex justify-between text-muted-foreground">
-              <dt>Delivery</dt>
-              <dd>{rupees(order.delivery_fee_rupees)}</dd>
-            </div>
-            <div className="flex justify-between text-muted-foreground">
-              <dt>GST (5%)</dt>
-              <dd>{rupees(order.taxes_rupees)}</dd>
-            </div>
-            <div className="flex justify-between border-t border-dashed pt-2 text-base font-semibold">
-              <dt>Total</dt>
-              <dd>{rupees(order.total_rupees)}</dd>
-            </div>
+          <PriceSummary price={order} className="mt-3 border-t border-dashed pt-3" />
+          <dl className="mt-2 text-sm">
             <div className="flex justify-between text-muted-foreground">
               <dt>Payment</dt>
               <dd data-testid="payment-status">

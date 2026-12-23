@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { api, type SearchView } from "../api";
 import { EmptyState, ErrorState } from "../app/bits";
-import { Kolam } from "../app/kolam";
+import { SteelPlates } from "../app/steel-plates";
 import { pickRowImages } from "../app/pick-image";
 import { useSession } from "../app/session";
 import { SuggestionChips, useSuggestions } from "../app/suggestions";
@@ -165,7 +165,7 @@ export function RestaurantsPage() {
     <div>
       {/* Hero: turmeric, kolam, the thali cropped by the edge (decoration only) */}
       <section className="relative isolate overflow-hidden rounded-[28px] bg-linear-[115deg] from-hero-a to-hero-b text-hero-ink">
-        <Kolam className="-z-10" />
+        <SteelPlates className="-z-10" />
         {HERO_PLATE && (
           <div
             aria-hidden

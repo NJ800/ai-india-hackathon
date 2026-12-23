@@ -1,7 +1,7 @@
 import type { Photo as PhotoData } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { CUISINE_TINT, CuisineIcon } from "./cuisine-icons";
-import { Kolam } from "./kolam";
+import { SteelPlates } from "./steel-plates";
 
 /**
  * A licensed photo from the manifest. The files are already WebP at 640 and
@@ -43,20 +43,43 @@ export function Photo({
   );
 }
 
-/** Shown when no photo fits (BRIEF §3, step 4): the cuisine's icon on its tint, over a kolam. */
-export function PhotoPlaceholder({ cuisine, className }: { cuisine: string; className?: string }) {
+/**
+ * Shown when no photo fits: never a blank box. The cuisine's icon sits on a
+ * plate over the plate pattern, on the cuisine's tint, with the dish name when
+ * there is one. Same box as the photo it replaces, so nothing shifts.
+ */
+export function PhotoPlaceholder({
+  cuisine,
+  label,
+  className,
+}: {
+  cuisine: string;
+  /** The dish or restaurant name, shown small; omit on tiny thumbnails. */
+  label?: string;
+  className?: string;
+}) {
   return (
     <div
       role="img"
-      aria-label={`${cuisine} (no photo)`}
+      aria-label={`${label ?? cuisine} (no photo)`}
+      data-testid="photo-fallback"
       className={cn(
         "relative grid place-items-center overflow-hidden",
-        CUISINE_TINT[cuisine] ?? "bg-muted",
+        CUISINE_TINT[cuisine] ?? "bg-surface-3",
         className,
       )}
     >
-      <Kolam fade={false} />
-      <CuisineIcon cuisine={cuisine} className="relative size-12 text-foreground/70" />
+      <SteelPlates fade={false} />
+      <div className="relative flex flex-col items-center gap-1.5 px-2 text-center">
+        <span className="grid aspect-square w-[min(3.5rem,45%)] min-w-8 place-items-center rounded-full bg-surface-2/85 shadow-[inset_0_0_0_3px_var(--surface-3)]">
+          <CuisineIcon cuisine={cuisine} className="size-[55%] text-foreground/75" />
+        </span>
+        {label && (
+          <span className="line-clamp-2 max-w-[12rem] text-xs font-medium text-foreground/80">
+            {label}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

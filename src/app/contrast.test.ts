@@ -13,7 +13,7 @@ function tokens(selector: string): Record<string, string> {
   const start = css.indexOf(`${selector} {`);
   const block = css.slice(start, css.indexOf("\n}", start));
   const out: Record<string, string> = {};
-  for (const [, name, hex] of block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})/gi)) {
+  for (const [, name, hex] of block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})/gi)) {
     out[name!] = hex!.toLowerCase();
   }
   return out;
@@ -55,6 +55,20 @@ const TEXT: [string, string][] = [
   ["muted-foreground", "saffron-soft"],
   ["muted-foreground", "chilli-soft"],
   ["muted-foreground", "mint-soft"],
+  // Redesign v3: text on each surface level, on the bands, and the main action.
+  ["foreground", "surface-1"],
+  ["foreground", "surface-2"],
+  ["foreground", "surface-3"],
+  ["muted-foreground", "surface-2"],
+  ["muted-foreground", "surface-3"],
+  ["maroon-ink", "maroon"],
+  ["maroon-ink", "maroon-deep"],
+  ["mustard-ink", "mustard"],
+  ["mustard-ink", "mustard-deep"],
+  ["green-ink", "green-band"],
+  ["action-ink", "action"],
+  ["action", "surface-2"],
+  ["action", "surface-1"],
 ];
 const GRAPHIC: [string, string][] = [
   ["input", "card"],

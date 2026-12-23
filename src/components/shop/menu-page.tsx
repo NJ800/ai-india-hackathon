@@ -13,7 +13,7 @@ import { cuisineImage } from "../app/cuisine-image";
 import { Photo, PhotoPlaceholder } from "../app/photo";
 import { CartSummary } from "./cart-summary";
 import { flyToCart } from "../app/fly-to-cart";
-import { Kolam } from "../app/kolam";
+import { SteelPlates } from "../app/steel-plates";
 import { rememberedShot } from "../app/shared-photo";
 import { BlockedDishRow, DishRow, profileReasons, type MenuDish } from "./dish-row";
 
@@ -98,7 +98,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
         {shot && (
           // Same shell and photo spot as the loaded header, so the morph lands in place.
           <header className="relative isolate mt-3 grid items-center gap-4 overflow-hidden rounded-[28px] bg-turmeric-soft p-4 sm:p-7 md:grid-cols-[1fr_minmax(17.5rem,26rem)] md:gap-7">
-            <Kolam className="-z-10" />
+            <SteelPlates className="-z-10" />
             <MenuBanner cuisine="" open shot={shot} />
             <div aria-hidden className="space-y-3">
               <div className="h-12 w-2/3 animate-pulse rounded-xl bg-card/70" />
@@ -120,7 +120,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
     <div>
       <BackLink />
       <header className="relative isolate mt-3 grid items-center gap-4 overflow-hidden rounded-[28px] bg-turmeric-soft p-4 sm:p-7 md:grid-cols-[1fr_minmax(17.5rem,26rem)] md:gap-7">
-        <Kolam className="-z-10" />
+        <SteelPlates className="-z-10" />
         <MenuBanner cuisine={r.cuisine} open={r.is_open} shot={shot} />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

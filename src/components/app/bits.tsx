@@ -124,22 +124,36 @@ export function PageHeader({
   );
 }
 
+/**
+ * An empty state with something to look at and somewhere to go (redesign v3):
+ * optional art (a licensed photo or an icon on the plate pattern), a short
+ * title, one line, and the actions. Sits on the page by tone, not a dashed box.
+ */
 export function EmptyState({
   title,
   children,
   action,
+  art,
 }: {
   title: string;
   children?: ReactNode;
   action?: ReactNode;
+  /** A photo or icon block, shown first; sized by the caller. */
+  art?: ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-dashed px-6 py-10 text-center">
-      <p className="font-medium">{title}</p>
-      {children && (
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{children}</p>
-      )}
-      {action && <div className="mt-4 flex justify-center">{action}</div>}
+    <div
+      data-testid="empty-state"
+      className="flex flex-col items-center gap-5 rounded-photo bg-surface-2 px-6 py-10 text-center sm:flex-row sm:items-center sm:gap-8 sm:px-10 sm:text-left"
+    >
+      {art && <div className="shrink-0">{art}</div>}
+      <div className="min-w-0">
+        <p className="font-heading text-xl font-[700] text-balance">{title}</p>
+        {children && <p className="mt-1 max-w-md text-sm text-muted-foreground">{children}</p>}
+        {action && (
+          <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">{action}</div>
+        )}
+      </div>
     </div>
   );
 }

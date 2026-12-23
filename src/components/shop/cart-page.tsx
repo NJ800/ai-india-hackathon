@@ -22,7 +22,7 @@ import {
 import { ACK_LABEL, istTime, rupees } from "../app/format";
 import { openCheckout, usePaymentsConfig, type PaymentStart } from "../app/payments";
 import { useSession } from "../app/session";
-import { BudgetBar } from "../genie/cart-panel";
+import { BudgetMeter, PriceSummary } from "../app/price-summary";
 import { ReorderNotice } from "./reorder";
 import { plural } from "@/lib/plural";
 
@@ -39,26 +39,7 @@ function Totals({
 }: {
   t: Pick<CartView, "subtotal_rupees" | "delivery_fee_rupees" | "taxes_rupees" | "total_rupees">;
 }) {
-  return (
-    <dl className="num space-y-1.5 text-sm">
-      <div className="flex justify-between text-muted-foreground">
-        <dt>Items</dt>
-        <dd>{rupees(t.subtotal_rupees)}</dd>
-      </div>
-      <div className="flex justify-between text-muted-foreground">
-        <dt>Delivery</dt>
-        <dd>{rupees(t.delivery_fee_rupees)}</dd>
-      </div>
-      <div className="flex justify-between text-muted-foreground">
-        <dt>GST (5%)</dt>
-        <dd>{rupees(t.taxes_rupees)}</dd>
-      </div>
-      <div className="flex justify-between border-t pt-2 text-base font-semibold">
-        <dt>Total</dt>
-        <dd data-testid="checkout-total">{rupees(t.total_rupees)}</dd>
-      </div>
-    </dl>
-  );
+  return <PriceSummary price={t} totalTestId="checkout-total" />;
 }
 
 /** Seconds until `iso`, ticking once a second; 0 once passed. */
@@ -318,7 +299,7 @@ export function CartPage() {
             <>
               <div className="mt-4">
                 <Totals t={cart} />
-                <BudgetBar total={cart.total_rupees} budget={cart.budget_rupees} />
+                <BudgetMeter total={cart.total_rupees} budget={cart.budget_rupees} />
               </div>
               <p className="mt-4 text-xs text-muted-foreground">
                 Next you&apos;ll see the final price and confirm. Nothing is ordered until you press

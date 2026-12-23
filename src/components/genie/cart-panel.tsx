@@ -9,40 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import { VegMark } from "../app/bits";
 import { popCartBadge } from "../app/fly-to-cart";
 import { Photo } from "../app/photo";
+import { BudgetMeter } from "../app/price-summary";
 import { dishImage } from "../app/pick-image";
-
-/** "₹383.40 left of your ₹500 budget"; over budget: full, amber, by how much (BRIEF §5). */
-export function BudgetBar({ total, budget }: { total: number; budget: number }) {
-  if (!budget) return null;
-  const over = total > budget;
-  const share = Math.min(1, total / budget);
-  const diff = Math.round(Math.abs(budget - total) * 100) / 100;
-  return (
-    <div className="mt-3" data-testid="budget-bar">
-      <div
-        className="h-1.5 overflow-hidden rounded-full bg-muted"
-        role="meter"
-        aria-valuemin={0}
-        aria-valuemax={budget}
-        aria-valuenow={Math.min(total, budget)}
-        aria-label="Budget used"
-      >
-        <div
-          className={cn(
-            "h-full rounded-full transition-[width] duration-300",
-            over ? "bg-warning" : "bg-success",
-          )}
-          style={{ width: `${share * 100}%` }}
-        />
-      </div>
-      <p className={cn("num mt-1 text-xs", over ? "text-warning" : "text-muted-foreground")}>
-        {over
-          ? `${rupees(diff)} over your ${rupees(budget)} budget`
-          : `${rupees(diff)} left of your ${rupees(budget)} budget`}
-      </p>
-    </div>
-  );
-}
 
 /** Live cart beside the chat. Same cart as the nav; refreshed after any cart tool. */
 export function CartPanel({ bare = false }: { bare?: boolean } = {}) {
@@ -125,7 +93,7 @@ export function CartPanel({ bare = false }: { bare?: boolean } = {}) {
               </div>
             )}
           </dl>
-          <BudgetBar total={cart.total_rupees} budget={cart.budget_rupees} />
+          <BudgetMeter total={cart.total_rupees} budget={cart.budget_rupees} />
           {cart.warnings.map((w) => (
             <p
               key={w.code}
