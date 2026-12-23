@@ -190,7 +190,7 @@ Update at the end of every phase: what's done, what's verified (with the command
 - Released 24 Dec: repo renamed to `NJ800/twiggy-genie`, Vercel connected to GitHub (push to `main` = production deploy), `final-audit` merged and deployed.
 - Production after the deploy: contract ALL PASS, hidden-sim 31/0, mcp-smoke 41/0/5, e2e 32 + 1 skip, browser specs 13 passed, incognito run 36 page loads clean.
 - Final eval on production: 24/25, 0 violations ($0.53); Hinglish 4/8, 0 violations (all 4: the scripted user's English "pick for me").
-- Open: demo account in production (needs a yes); Hinglish neutral reply in the eval harness; ask instead of substituting when a category (sweets) has nothing.
+- Demo account created in production (demo-login browser test passes there). Open: Hinglish neutral reply in the eval harness; ask instead of substituting when a category (sweets) has nothing.
 
 ## Open issues
 
