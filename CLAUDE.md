@@ -47,6 +47,7 @@ Next.js (App Router, TS strict) on Vercel · Postgres (Neon) + Drizzle · MCP SD
 - If a plan assumption turns out wrong mid-task, stop and say so instead of working around it.
 - Commit after each green step so changes are easy to diff and revert.
 - When the same mistake happens twice, add a one-line rule here.
+- A Vercel build failing with `Can't resolve 'tslib'` means the restored build cache is broken (seen 22 and 24 Dec): redeploy with `vercel deploy --prod --force`, after asking.
 
 ## Tools (details: `docs/TOOLING.md`)
 
