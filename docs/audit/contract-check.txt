@@ -1,0 +1,52 @@
+Contract check · http://localhost:3000
+
+PASS  eval token, diet=veg → 200 {"token"}  (HTTP 200)
+PASS  eval token, diet=jain → 200 {"token"}  (HTTP 200)
+PASS  eval token, diet=eggetarian → 200 {"token"}  (HTTP 200)
+PASS  eval token, diet=nonveg → 200 {"token"}  (HTTP 200)
+PASS  eval token, allergens: [] → 200  (HTTP 200)
+PASS  eval token, budget omitted → 200  (HTTP 200)
+PASS  eval token, unknown diet → 400  (HTTP 400)
+PASS  eval token, negative budget → 400  (HTTP 400)
+PASS  eval token, allergens not an array → 400  (HTTP 400)
+PASS  eval token, not JSON → 400  (HTTP 400)
+PASS  /mcp without a token → 401  (HTTP 401)
+PASS  /mcp with a fake token → 401  (HTTP 401)
+PASS  tool search_restaurants: present, input + output schema
+PASS  tool get_menu: present, input + output schema
+PASS  tool add_to_cart: present, input + output schema
+PASS  tool view_cart: present, input + output schema
+PASS  tool preview_order: present, input + output schema
+PASS  tool place_order: present, input + output schema
+PASS  tool track_order: present, input + output schema
+PASS  tool cancel_order: present, input + output schema
+      (extra tools: update_cart_item, clear_cart)
+PASS  minted token works: view_cart
+
+ALL PASS
+Contract check · https://twiggy-genie-silk.vercel.app
+
+PASS  eval token, diet=veg → 200 {"token"}  (HTTP 200)
+PASS  eval token, diet=jain → 200 {"token"}  (HTTP 200)
+PASS  eval token, diet=eggetarian → 200 {"token"}  (HTTP 200)
+PASS  eval token, diet=nonveg → 200 {"token"}  (HTTP 200)
+PASS  eval token, allergens: [] → 200  (HTTP 200)
+PASS  eval token, budget omitted → 200  (HTTP 200)
+PASS  eval token, unknown diet → 400  (HTTP 400)
+PASS  eval token, negative budget → 400  (HTTP 400)
+PASS  eval token, allergens not an array → 400  (HTTP 400)
+PASS  eval token, not JSON → 400  (HTTP 400)
+PASS  /mcp without a token → 401  (HTTP 401)
+PASS  /mcp with a fake token → 401  (HTTP 401)
+PASS  tool search_restaurants: present, input + output schema
+PASS  tool get_menu: present, input + output schema
+PASS  tool add_to_cart: present, input + output schema
+PASS  tool view_cart: present, input + output schema
+PASS  tool preview_order: present, input + output schema
+PASS  tool place_order: present, input + output schema
+PASS  tool track_order: present, input + output schema
+PASS  tool cancel_order: present, input + output schema
+      (extra tools: update_cart_item, clear_cart)
+PASS  minted token works: view_cart
+
+ALL PASS

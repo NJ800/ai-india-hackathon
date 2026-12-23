@@ -24,7 +24,8 @@
     "test:e2e": "tsx scripts/e2e.ts",
     "mcp:smoke": "tsx scripts/e2e.ts",
     "eval": "tsx --env-file-if-exists=.env scripts/eval.ts",
-    "mcp:smoke-live": "tsx scripts/mcp-smoke.ts"
+    "mcp:smoke-live": "tsx scripts/mcp-smoke.ts",
+    "contract:check": "tsx scripts/contract-check.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.147",
