@@ -19,13 +19,20 @@ function pointAt(t: number): [number, number] {
   return [f(0), f(1)];
 }
 
-/** Share of the trip done, by elapsed time from the order to the (expected) delivery. */
+/**
+ * Share of the ride done. The scooter waits at the restaurant until the order
+ * is out for delivery, then moves by elapsed time from that moment to the
+ * (expected) delivery. Status decides whether it moves; the clock only says how far.
+ */
 export function routeShare(
   order: Pick<OrderView, "status" | "placed_at" | "expected_delivery_at" | "timeline">,
   now: number,
 ): number {
   if (order.status === "DELIVERED") return 1;
-  const start = Date.parse(order.placed_at);
+  if (order.status !== "OUT_FOR_DELIVERY") return 0;
+  const start = Date.parse(
+    order.timeline.find((s) => s.status === "OUT_FOR_DELIVERY")?.at ?? order.placed_at,
+  );
   const end = Date.parse(
     order.timeline.find((s) => s.status === "DELIVERED")?.at ?? order.expected_delivery_at,
   );
@@ -59,7 +66,11 @@ export function RouteMap({ order }: { order: OrderView }) {
         aria-label={
           cancelled
             ? "Route drawing. The order was cancelled."
-            : `Route drawing, about ${Math.round(share * 100)}% of the way, by time.`
+            : order.status === "DELIVERED"
+              ? "Route drawing. The order was delivered."
+              : order.status === "OUT_FOR_DELIVERY"
+                ? `Route drawing, about ${Math.round(share * 100)}% of the way, by time.`
+                : "Route drawing. The order is still at the restaurant."
         }
       >
         <path d={PATH} fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-card" />

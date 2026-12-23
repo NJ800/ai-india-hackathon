@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Mic, MicOff, RotateCcw, ShieldCheck, Square, X } fr
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { api, rupees } from "../api";
+import { api, rupees, type OrderSummary } from "../api";
 import { allergenLabel, DIET_LABEL } from "../app/format";
 import { formatRupeesInText } from "./money-text";
 import { useSession } from "../app/session";
@@ -16,6 +16,7 @@ import { inlineTokens } from "./inline";
 import { speak, stopSpeaking, useVoiceInput, useVoiceSupport } from "./use-voice";
 import { shouldAutoSend, suggestedVoiceLang, VOICE_LANGS, type VoiceLang } from "./voice";
 import { OrderCard } from "./order-card";
+import { pickPanelOrder } from "./panel-order";
 import { MobileCartBar, useIsMobile } from "./mobile-cart-bar";
 import { usePaymentsConfig } from "../app/payments";
 import { afterStepLabel, hasReplyText, isRunning, nameIndex, runningLabel } from "./steps";
@@ -344,7 +345,7 @@ export function GenieApp() {
   }, [cartVersion, refreshCart]);
 
   // Latest order mentioned by a successful order tool.
-  const orderId = useMemo(() => {
+  const touchedOrderId = useMemo(() => {
     const parts = messages.flatMap(toolParts).filter((p) => ORDER_TOOLS.has(p.toolName));
     for (let i = parts.length - 1; i >= 0; i--) {
       const d = toolData<{ order_id?: string }>(parts[i]!);
@@ -352,6 +353,26 @@ export function GenieApp() {
     }
     return null;
   }, [messages]);
+  // Finished order tools: a cancel keeps the same order id, so this (not the id) refreshes the list.
+  const orderToolsDone = useMemo(
+    () =>
+      messages
+        .flatMap(toolParts)
+        .filter((p) => ORDER_TOOLS.has(p.toolName) && p.state === "output-available").length,
+    [messages],
+  );
+  // The panel tracks an active order first (pickPanelOrder), so it needs the user's recent orders.
+  const [recentOrders, setRecentOrders] = useState<OrderSummary[]>([]);
+  useEffect(() => {
+    let live = true;
+    void api<{ orders: OrderSummary[] }>("/api/orders/history?limit=10").then((r) => {
+      if (live && r.ok) setRecentOrders(r.data.orders);
+    });
+    return () => {
+      live = false;
+    };
+  }, [orderToolsDone, manualRefresh]);
+  const orderId = pickPanelOrder(touchedOrderId, recentOrders);
 
   function send(text: string) {
     const t = text.trim();

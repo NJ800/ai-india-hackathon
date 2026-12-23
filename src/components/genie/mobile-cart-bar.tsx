@@ -10,6 +10,7 @@ import { useOrder } from "../app/order-tracking";
 import { useSession } from "../app/session";
 import { CartPanel } from "./cart-panel";
 import { OrderCard } from "./order-card";
+import { ACTIVE_STATUSES } from "./panel-order";
 
 /** Below 860 px the cart leaves the page and lives behind this bar (BRIEF §7). */
 export const MOBILE_QUERY = "(max-width: 859.98px)";
@@ -25,8 +26,6 @@ export function useIsMobile(): boolean {
     () => false, // server: desktop layout
   );
 }
-
-const ACTIVE = new Set(["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY"]);
 
 /** "1 dish · ₹116.60 · 30 min · View cart"; after ordering: "Preparing · about 22 min · Track". */
 export function MobileCartBar({
@@ -45,7 +44,7 @@ export function MobileCartBar({
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
-  const tracking = order && ACTIVE.has(order.status) && (!cart || cart.items.length === 0);
+  const tracking = order && ACTIVE_STATUSES.has(order.status) && (!cart || cart.items.length === 0);
   const hasCart = cart && cart.items.length > 0;
   if (!tracking && !hasCart) return null;
 

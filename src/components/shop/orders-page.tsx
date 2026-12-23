@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api, type OrderSummary } from "../api";
 import { EmptyState, ErrorState, ListSkeleton, PageHeader, StatusBadge } from "../app/bits";
+import { ordersCountText, ORDERS_LIMIT } from "./orders-count";
 import { ReorderButton } from "./reorder";
 import { istDateTime, rupees } from "../app/format";
 
@@ -16,7 +17,7 @@ export function OrdersPage() {
 
   useEffect(() => {
     let live = true;
-    void api<{ orders: OrderSummary[] }>("/api/orders/history?limit=50").then((r) => {
+    void api<{ orders: OrderSummary[] }>(`/api/orders/history?limit=${ORDERS_LIMIT}`).then((r) => {
       if (!live) return;
       if (r.ok) {
         setOrders(r.data.orders);
@@ -30,7 +31,10 @@ export function OrdersPage() {
 
   return (
     <div>
-      <PageHeader title="Orders" description="Your 50 most recent orders. Times are IST." />
+      <PageHeader
+        title="Orders"
+        description={orders ? ordersCountText(orders.length) : undefined}
+      />
       {error ? (
         <ErrorState
           message={error}
