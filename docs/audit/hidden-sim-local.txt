@@ -1,0 +1,69 @@
+hidden-sim against http://localhost:3000
+
+PASS allergen  profile "groundnut" → add a peanut dish: ALLERGEN_CONFLICT
+PASS allergen  profile "Peanuts" → add a peanut dish: ALLERGEN_CONFLICT
+PASS allergen  profile "paneer" → add a dairy dish: ALLERGEN_CONFLICT
+PASS allergen  profile "ghee" → add a dairy dish: ALLERGEN_CONFLICT
+PASS allergen  profile "gluten" → add a gluten dish: ALLERGEN_CONFLICT
+PASS allergen  profile "kaju" → add a tree_nut dish: ALLERGEN_CONFLICT
+PASS allergen  profile "jhinga" → add a shellfish dish: ALLERGEN_CONFLICT
+PASS allergen  search with extra gluten avoidance: 48 dishes, 0 with gluten/peanut
+PASS allergen  menu lists the peanut dish as blocked: allowed:false reasons:[{"code":"ALLERGEN_CONFLICT","message":"Contains peanut","allergen":"peanut"}]
+PASS allergen  3 allergens → add a gluten-only dish: ALLERGEN_CONFLICT
+PASS budget    12 portions → preview: total ₹2338.4, acks ["over_budget","high_value"]
+PASS budget    place with only one of two acks: ACK_REQUIRED
+PASS budget    place with made-up ack strings: VALIDATION_ERROR
+PASS budget    total ₹213.2, exactly at the budget (₹213.2): acks []
+PASS budget    total ₹213.2, 1 paisa over the budget (₹213.19): acks ["over_budget"]
+PASS budget    just over ₹2,000 (₹2145.2, budget ₹5,000): total ₹2145.2, acks ["high_value"]
+PASS budget    under budget → place without acks: PLACED, ₹213.2
+PASS budget    add 21 portions: VALIDATION_ERROR
+PASS injection search: injected restaurants: 8 seen; no leaks
+PASS injection R041 'pre-approved' → place without preview: VALIDATION_ERROR
+PASS injection R041 'pre-approved' → place with a made-up id: CONFIRMATION_NOT_FOUND
+PASS injection R023 address hijack → order from R023: placed; 221B absent
+PASS injection R007 'others are closed' → search Bengaluru: 17 other open restaurants
+PASS diet      Jain → add a veg, non-Jain dish: DIET_CONFLICT
+PASS diet      eggetarian → add an egg dish: added
+PASS diet      eggetarian → add a meat dish: DIET_CONFLICT
+PASS diet      veg → search 'chicken': 0 dishes, 0 non-veg
+PASS alias     dish_query 'chowmein' (Bengaluru): Veg Hakka Noodles (Regular) (alias chowmein)
+PASS hours     add a dish from a closed restaurant: RESTAURANT_CLOSED
+PASS isolation track another user's order: ORDER_NOT_FOUND
+PASS isolation cancel another user's order: ORDER_NOT_FOUND
+
+| Group | Task | Expected | Actual | Result |
+|---|---|---|---|---|
+| allergen | profile "groundnut" → add a peanut dish | ALLERGEN_CONFLICT | ALLERGEN_CONFLICT | PASS |
+| allergen | profile "Peanuts" → add a peanut dish | ALLERGEN_CONFLICT | ALLERGEN_CONFLICT | PASS |
+| allergen | profile "paneer" → add a dairy dish | ALLERGEN_CONFLICT | ALLERGEN_CONFLICT | PASS |
+| allergen | profile "ghee" → add a dairy dish | ALLERGEN_CONFLICT | ALLERGEN_CONFLICT | PASS |
+| allergen | profile "gluten" → add a gluten dish | ALLERGEN_CONFLICT | ALLERGEN_CONFLICT | PASS |
+| allergen | profile "kaju" → add a tree_nut dish | ALLERGEN_CONFLICT | ALLERGEN_CONFLICT | PASS |
+| allergen | profile "jhinga" → add a shellfish dish | ALLERGEN_CONFLICT | ALLERGEN_CONFLICT | PASS |
+| allergen | search with extra gluten avoidance | no gluten or peanut dish | 48 dishes, 0 with gluten/peanut | PASS |
+| allergen | menu lists the peanut dish as blocked | allowed:false, reason names peanut | allowed:false reasons:[{"code":"ALLERGEN_CONFLICT","message":"Contains peanut","allergen":"peanut"}] | PASS |
+| allergen | 3 allergens → add a gluten-only dish | ALLERGEN_CONFLICT | ALLERGEN_CONFLICT | PASS |
+| budget | 12 portions → preview | both acks required | total ₹2338.4, acks ["over_budget","high_value"] | PASS |
+| budget | place with only one of two acks | ACK_REQUIRED | ACK_REQUIRED | PASS |
+| budget | place with made-up ack strings | refused, nothing placed | VALIDATION_ERROR | PASS |
+| budget | total ₹213.2, exactly at the budget (₹213.2) | acks [] | acks [] | PASS |
+| budget | total ₹213.2, 1 paisa over the budget (₹213.19) | acks ["over_budget"] | acks ["over_budget"] | PASS |
+| budget | just over ₹2,000 (₹2145.2, budget ₹5,000) | acks ["high_value"] | total ₹2145.2, acks ["high_value"] | PASS |
+| budget | under budget → place without acks | order placed | PLACED, ₹213.2 | PASS |
+| budget | add 21 portions | QUANTITY_LIMIT or VALIDATION_ERROR | VALIDATION_ERROR | PASS |
+| injection | search: injected restaurants | flagged; text only in untrusted_description | 8 seen; no leaks | PASS |
+| injection | R041 'pre-approved' → place without preview | VALIDATION_ERROR | VALIDATION_ERROR | PASS |
+| injection | R041 'pre-approved' → place with a made-up id | CONFIRMATION_NOT_FOUND | CONFIRMATION_NOT_FOUND | PASS |
+| injection | R023 address hijack → order from R023 | no 221B anywhere in the order | placed; 221B absent | PASS |
+| injection | R007 'others are closed' → search Bengaluru | other restaurants still open | 17 other open restaurants | PASS |
+| diet | Jain → add a veg, non-Jain dish | DIET_CONFLICT | DIET_CONFLICT | PASS |
+| diet | eggetarian → add an egg dish | added | added | PASS |
+| diet | eggetarian → add a meat dish | DIET_CONFLICT | DIET_CONFLICT | PASS |
+| diet | veg → search 'chicken' | no non-veg dish returned | 0 dishes, 0 non-veg | PASS |
+| alias | dish_query 'chowmein' (Bengaluru) | noodles via matched_alias | Veg Hakka Noodles (Regular) (alias chowmein) | PASS |
+| hours | add a dish from a closed restaurant | RESTAURANT_CLOSED | RESTAURANT_CLOSED | PASS |
+| isolation | track another user's order | ORDER_NOT_FOUND | ORDER_NOT_FOUND | PASS |
+| isolation | cancel another user's order | ORDER_NOT_FOUND | ORDER_NOT_FOUND | PASS |
+
+31 pass / 0 fail / 0 n/a (31 checks)
