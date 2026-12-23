@@ -659,7 +659,7 @@ export function GenieApp() {
               className={cn(
                 "flex items-center gap-2 text-xs",
                 voice.error
-                  ? "rounded-md bg-amber-50 px-2 py-1 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+                  ? "rounded-md bg-warning-soft px-2 py-1 text-warning"
                   : "text-muted-foreground",
               )}
             >
@@ -669,10 +669,22 @@ export function GenieApp() {
                     ? `“${voice.interim}”`
                     : "Listening… speak now. Press Esc to stop.")}
               </span>
-              {voice.error && (
+              {voice.offerOnDevice && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 shrink-0 rounded-full px-3 text-xs"
+                  data-testid="voice-on-device"
+                  onClick={() => void voice.switchToOnDevice()}
+                >
+                  Use on-device voice
+                </Button>
+              )}
+              {voice.error && !voice.installing && (
                 <button
                   type="button"
-                  className="rounded p-0.5 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                  className="rounded p-0.5 hover:bg-warning/10"
                   aria-label="Dismiss voice message"
                   onClick={voice.clearError}
                 >

@@ -15,6 +15,8 @@ interface Recognition {
   interimResults: boolean;
   continuous: boolean;
   maxAlternatives: number;
+  /** On-device recognition (Chrome 139+); unknown elsewhere, where setting it is harmless. */
+  processLocally?: boolean;
   start(): void;
   stop(): void;
   abort(): void;
@@ -26,7 +28,43 @@ interface RecognitionResultEvent {
   resultIndex: number;
   results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
 }
-type RecognitionCtor = new () => Recognition;
+type Availability = "available" | "downloadable" | "downloading" | "unavailable";
+interface OnDeviceOptions {
+  langs: string[];
+  processLocally: true;
+}
+type RecognitionCtor = (new () => Recognition) & {
+  available?: (o: OnDeviceOptions) => Promise<Availability>;
+  install?: (o: OnDeviceOptions) => Promise<boolean>;
+};
+
+/** The user chose on-device recognition (kept per browser). */
+const LOCAL_KEY = "twiggy:voice-on-device";
+function localChosen(): boolean {
+  try {
+    return localStorage.getItem(LOCAL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function setLocalChosen(on: boolean) {
+  try {
+    if (on) localStorage.setItem(LOCAL_KEY, "1");
+    else localStorage.removeItem(LOCAL_KEY);
+  } catch {
+    // storage blocked: the choice lasts for this page only
+  }
+}
+
+/** Can this browser recognise `lang` on the device (now or after a download)? */
+async function onDevicePossible(Ctor: RecognitionCtor, lang: string): Promise<boolean> {
+  if (!Ctor.available || !Ctor.install) return false;
+  try {
+    return (await Ctor.available({ langs: [lang], processLocally: true })) !== "unavailable";
+  } catch {
+    return false;
+  }
+}
 
 function recognitionCtor(): RecognitionCtor | null {
   if (typeof window === "undefined") return null;
@@ -57,6 +95,11 @@ export function useVoiceSupport() {
 /**
  * Mic input: live interim text while speaking, `onFinal(text)` when done.
  * One utterance per start; Esc or stop() ends it.
+ *
+ * Chrome normally sends audio to Google's speech service. When that service
+ * can't be reached it reports "network". If the browser can recognise speech
+ * on the device, we then offer `switchToOnDevice()`: one click installs the
+ * language pack (a download needs that click) and listens again locally.
  */
 export function useVoiceInput({
   lang,
@@ -68,6 +111,9 @@ export function useVoiceInput({
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** Offer the on-device fallback next to the error. */
+  const [offerOnDevice, setOfferOnDevice] = useState(false);
+  const [installing, setInstalling] = useState(false);
   const rec = useRef<Recognition | null>(null);
   const finalText = useRef("");
   const onFinalRef = useRef(onFinal);
@@ -85,6 +131,8 @@ export function useVoiceInput({
     }
     rec.current?.abort();
     const r = new Ctor();
+    const local = localChosen() && !!Ctor.install;
+    if (local) r.processLocally = true;
     r.lang = lang;
     r.interimResults = true;
     r.continuous = false;
@@ -99,7 +147,30 @@ export function useVoiceInput({
       }
       setInterim(live);
     };
-    r.onerror = (e) => setError(voiceErrorMessage(e.error));
+    r.onerror = (e) => {
+      // On-device chosen but this language's pack isn't installed (e.g. after switching language).
+      const packMissing =
+        local && (e.error === "service-not-allowed" || e.error === "language-not-supported");
+      const serviceDown = e.error === "network" && !local;
+      if (packMissing) setLocalChosen(false);
+      setError(
+        packMissing
+          ? "On-device voice isn't set up for this language yet."
+          : voiceErrorMessage(e.error),
+      );
+      if (packMissing || serviceDown) {
+        void onDevicePossible(Ctor, lang).then((ok) => {
+          if (ok) {
+            setOfferOnDevice(true);
+            if (serviceDown) {
+              setError(
+                "Chrome can't reach its online speech service. You can switch to on-device voice (a one-time download), or type instead.",
+              );
+            }
+          }
+        });
+      }
+    };
     r.onend = () => {
       setListening(false);
       setInterim("");
@@ -109,6 +180,7 @@ export function useVoiceInput({
     };
     rec.current = r;
     setError(null);
+    setOfferOnDevice(false);
     setInterim("");
     setListening(true);
     try {
@@ -119,19 +191,55 @@ export function useVoiceInput({
     }
   }, [lang]);
 
-  // A voice error is a passing note, not a blocker: it clears itself.
+  // A voice error is a passing note, not a blocker: it clears itself, unless it
+  // carries the on-device offer, which stays until used or dismissed.
   useEffect(() => {
-    if (!error) return;
+    if (!error || offerOnDevice || installing) return;
     const t = setTimeout(() => setError(null), VOICE_ERROR_MS);
     return () => clearTimeout(t);
-  }, [error]);
+  }, [error, offerOnDevice, installing]);
 
-  const clearError = useCallback(() => setError(null), []);
+  const clearError = useCallback(() => {
+    setError(null);
+    setOfferOnDevice(false);
+  }, []);
+
+  /** Must run inside the click handler: a download needs the user's gesture. */
+  const switchToOnDevice = useCallback(async () => {
+    const Ctor = recognitionCtor();
+    if (!Ctor?.install) return;
+    setInstalling(true);
+    setOfferOnDevice(false);
+    setError("Setting up on-device voice… this can take a minute the first time.");
+    let ok = false;
+    try {
+      ok = await Ctor.install({ langs: [lang], processLocally: true });
+    } catch {
+      ok = false;
+    }
+    setInstalling(false);
+    if (!ok) {
+      setError("This browser couldn't set up on-device voice. You can type instead.");
+      return;
+    }
+    setLocalChosen(true);
+    start();
+  }, [lang, start]);
 
   // Stop listening if the component goes away.
   useEffect(() => () => rec.current?.abort(), []);
 
-  return { listening, interim, error, start, stop, clearError };
+  return {
+    listening,
+    interim,
+    error,
+    offerOnDevice,
+    installing,
+    start,
+    stop,
+    clearError,
+    switchToOnDevice,
+  };
 }
 
 /** Read a reply aloud (cancels anything still being read). */

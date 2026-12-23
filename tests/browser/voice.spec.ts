@@ -13,6 +13,9 @@ declare global {
     __sayError?: string;
     __sayHold?: boolean;
     __spoken: string[];
+    /** On-device recognition: availability to report, and what install() was asked. */
+    __onDevice?: "available" | "downloadable" | "unavailable";
+    __installed?: string[];
   }
 }
 
@@ -31,6 +34,14 @@ async function mockSpeech(page: Page, { supported = true } = {}) {
       interimResults = false;
       continuous = false;
       maxAlternatives = 1;
+      processLocally = false;
+      static available() {
+        return Promise.resolve(window.__onDevice ?? "unavailable");
+      }
+      static install(o: { langs: string[]; processLocally: boolean }) {
+        window.__installed = o.processLocally ? o.langs : [];
+        return Promise.resolve(window.__onDevice !== "unavailable" && o.processLocally);
+      }
       onresult: ((e: unknown) => void) | null = null;
       onerror: ((e: { error: string }) => void) | null = null;
       onend: (() => void) | null = null;
@@ -43,7 +54,8 @@ async function mockSpeech(page: Page, { supported = true } = {}) {
       start() {
         if (window.__sayHold) return; // keeps listening until stop()/Esc
         setTimeout(() => {
-          if (window.__sayError) {
+          // The online service is the one that fails; on-device recognition still works.
+          if (window.__sayError && !this.processLocally) {
             this.onerror?.({ error: window.__sayError });
             return this.end();
           }
@@ -202,7 +214,7 @@ test("voice errors are calm notes: dismissible, cleared by typing or after 6 s",
 
   await mic(page).click();
   await expect(status).toHaveText("Voice input isn't available right now. You can type instead.");
-  await expect(status).toHaveClass(/amber/);
+  await expect(status).toHaveClass(/bg-warning-soft/);
   await expect(status).not.toHaveClass(/destructive/);
   await page.getByRole("button", { name: "Dismiss voice message" }).click();
   await expect(status).toHaveCount(0);
@@ -224,4 +236,45 @@ test("voice language follows the chat: hi-IN after a Hinglish message", async ({
   await expect(lang).toHaveValue("en-IN");
   await typeAndSend(page, "kuch teekha khana hai");
   await expect(lang).toHaveValue("hi-IN");
+});
+
+test("when Chrome's online speech service is down, one click switches to on-device voice", async ({
+  page,
+}) => {
+  await mockSpeech(page);
+  await signUp(page, 500);
+  await page.evaluate(() => {
+    window.__sayError = "network";
+    window.__onDevice = "downloadable";
+    window.__say = "paneer under 250";
+  });
+  const status = page.getByTestId("voice-status");
+  await mic(page).click();
+  await expect(status).toContainText("can't reach its online speech service");
+  // The offer stays (no 6 s auto-clear) until used or dismissed.
+  await page.waitForTimeout(6_500);
+  await page.getByRole("button", { name: "Use on-device voice" }).click();
+  await expect(page.getByLabel("Message Genie")).toHaveValue("paneer under 250");
+  expect(await page.evaluate(() => window.__installed)).toEqual(["en-IN"]);
+  await expect(status).toHaveCount(0);
+
+  // The choice is remembered: the next tap listens on the device straight away.
+  await page.getByLabel("Message Genie").fill("");
+  await page.evaluate(() => (window.__say = "dal makhani"));
+  await mic(page).click();
+  await expect(page.getByLabel("Message Genie")).toHaveValue("dal makhani");
+});
+
+test("no on-device option where the browser can't do it", async ({ page }) => {
+  await mockSpeech(page);
+  await signUp(page, 500);
+  await page.evaluate(() => {
+    window.__sayError = "network";
+    window.__onDevice = "unavailable";
+  });
+  await mic(page).click();
+  await expect(page.getByTestId("voice-status")).toHaveText(
+    "Voice input isn't available right now. You can type instead.",
+  );
+  await expect(page.getByTestId("voice-on-device")).toHaveCount(0);
 });
