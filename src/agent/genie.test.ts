@@ -337,17 +337,19 @@ describe("genieModel", () => {
     expect(await genieModel(env)).not.toMatchObject({ provider: "genie-fallback" });
   });
 
-  it("backup keys → Gemini key 1, Gemini key 2, then Groq (no network call)", async () => {
+  it("backup keys → Gemini keys 1, 2 and 3, then Groq (no network call)", async () => {
     const env = {
       ...base,
       LLM_PROVIDER: "google" as const,
       GOOGLE_GENERATIVE_AI_API_KEY: "k1",
       GOOGLE_GENERATIVE_AI_API_KEY_2: "k2",
+      GOOGLE_GENERATIVE_AI_API_KEY_3: "k3",
       GROQ_API_KEY: "g",
       LLM_FALLBACK_MODEL: "openai/gpt-oss-120b",
     };
     const chain = await modelChain(env);
     expect(chain.map((m) => [m.provider.split(".")[0], m.modelId])).toEqual([
+      ["google", "m"],
       ["google", "m"],
       ["google", "m"],
       ["groq", "openai/gpt-oss-120b"],

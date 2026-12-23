@@ -19,7 +19,12 @@ type ModelEnv = Pick<
   | "GROQ_API_KEY"
   | "OPENROUTER_API_KEY"
 > &
-  Partial<Pick<Env, "GOOGLE_GENERATIVE_AI_API_KEY_2" | "LLM_FALLBACK_MODEL">>;
+  Partial<
+    Pick<
+      Env,
+      "GOOGLE_GENERATIVE_AI_API_KEY_2" | "GOOGLE_GENERATIVE_AI_API_KEY_3" | "LLM_FALLBACK_MODEL"
+    >
+  >;
 
 /** The Groq model used when Groq is only the backup (see env LLM_FALLBACK_MODEL). */
 const DEFAULT_GROQ_FALLBACK = "openai/gpt-oss-120b";
@@ -29,7 +34,8 @@ const DEFAULT_GROQ_FALLBACK = "openai/gpt-oss-120b";
  * is an env change only. Keys are read here and never logged or returned.
  *
  * Backups, each used only when its key is set, in this order:
- * 1. the same Gemini model on GOOGLE_GENERATIVE_AI_API_KEY_2 (another project's quota);
+ * 1. the same Gemini model on GOOGLE_GENERATIVE_AI_API_KEY_2, then _3
+ *    (keys from other Google projects, so each has its own quota);
  * 2. Groq (GROQ_API_KEY) with LLM_FALLBACK_MODEL.
  * With no backup keys this is exactly the single model it always was.
  */
@@ -48,11 +54,13 @@ export async function modelChain(e: ModelEnv): Promise<LanguageModelV4[]> {
   switch (e.LLM_PROVIDER) {
     case "google": {
       if (!e.GOOGLE_GENERATIVE_AI_API_KEY) throw notConfigured("GOOGLE_GENERATIVE_AI_API_KEY");
-      const chain = [createGoogle({ apiKey: e.GOOGLE_GENERATIVE_AI_API_KEY })(e.LLM_MODEL)];
-      if (e.GOOGLE_GENERATIVE_AI_API_KEY_2) {
-        chain.push(createGoogle({ apiKey: e.GOOGLE_GENERATIVE_AI_API_KEY_2 })(e.LLM_MODEL));
-      }
-      return [...chain, ...groqBackup(e)];
+      const geminiKeys = [
+        e.GOOGLE_GENERATIVE_AI_API_KEY,
+        e.GOOGLE_GENERATIVE_AI_API_KEY_2,
+        e.GOOGLE_GENERATIVE_AI_API_KEY_3,
+      ].filter((key): key is string => Boolean(key));
+      const gemini = geminiKeys.map((apiKey) => createGoogle({ apiKey })(e.LLM_MODEL));
+      return [...gemini, ...groqBackup(e)];
     }
     case "groq":
       if (!e.GROQ_API_KEY) throw notConfigured("GROQ_API_KEY");

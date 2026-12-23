@@ -33,8 +33,9 @@ export const envSchema = z
       z.string().min(1),
     ),
     GOOGLE_GENERATIVE_AI_API_KEY: optionalString,
-    /** Backup Gemini key (another Google project), tried when the first is rate-limited. */
+    /** Backup Gemini keys (other Google projects), tried in order when the first is rate-limited. */
     GOOGLE_GENERATIVE_AI_API_KEY_2: optionalString,
+    GOOGLE_GENERATIVE_AI_API_KEY_3: optionalString,
     /** Groq: the provider when LLM_PROVIDER=groq, otherwise the last backup. */
     GROQ_API_KEY: optionalString,
     /** Groq model used as the last backup (must support tool calling). */
