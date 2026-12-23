@@ -51,7 +51,7 @@ test("dairy free under 200 → yes → chowmein: no ₹171, 'which one?', asks �
   await say(page, "ek kaaam karo chowmein khia do");
   const ask = replies(page).last();
   await expect(ask).toContainText(
-    /Veg Hakka Noodles \(dairy-free ✓\) ₹[\d.]+ ka padega, aapne ₹200 bola tha\. Chalega, ya ₹200 ke andar kuch aur dikhaun\?/,
+    / se Veg Hakka Noodles \(dairy-free ✓\) ₹[\d.]+ ka padega, aapne ₹200 bola tha\. Chalega, ya ₹200 ke andar kuch aur dikhaun\?/,
   );
   // Asked first: nothing previewed, so no payment choice or summary yet.
   await expect(page.getByTestId("payment-choice")).toHaveCount(0);

@@ -144,23 +144,30 @@ function nextStatedQuantity(
 
 const inr = (n: number) => `₹${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
-/** The question Genie must ask, in the user's language. */
+/**
+ * The question Genie must ask, in the user's language. `restaurant` names where the
+ * priced dish is, so the number always points at something the user can find.
+ */
 export function overCapQuestion(
   language: ReplyLanguage,
   what: string,
   total: number,
   cap: number,
   met: readonly string[] = [],
+  restaurant?: string,
 ): string {
   // The user's own restrictions this dish meets, e.g. "Veg Hakka Noodles (dairy-free ✓)".
   if (met.length) what = `${what} (${met.map((m) => `${m} ✓`).join(", ")})`;
   if (language === "hinglish") {
-    return `${what} ${inr(total)} ka padega, aapne ${inr(cap)} bola tha. Chalega, ya ${inr(cap)} ke andar kuch aur dikhaun?`;
+    const dish = restaurant ? `${restaurant} se ${what}` : what;
+    return `${dish} ${inr(total)} ka padega, aapne ${inr(cap)} bola tha. Chalega, ya ${inr(cap)} ke andar kuch aur dikhaun?`;
   }
   if (language === "hindi") {
-    return `${what} ${inr(total)} का पड़ेगा, आपने ${inr(cap)} कहा था। चलेगा, या ${inr(cap)} के अंदर कुछ और दिखाऊँ?`;
+    const dish = restaurant ? `${restaurant} से ${what}` : what;
+    return `${dish} ${inr(total)} का पड़ेगा, आपने ${inr(cap)} कहा था। चलेगा, या ${inr(cap)} के अंदर कुछ और दिखाऊँ?`;
   }
-  return `${what} comes to ${inr(total)}, and you said under ${inr(cap)}. Is that OK, or shall I find something under ${inr(cap)}?`;
+  const dish = restaurant ? `${what} from ${restaurant}` : what;
+  return `${dish} comes to ${inr(total)}, and you said under ${inr(cap)}. Is that OK, or shall I find something under ${inr(cap)}?`;
 }
 
 const refusal = (
@@ -176,7 +183,10 @@ interface SearchResult {
   isError?: boolean;
   content?: unknown;
   structuredContent?: {
-    restaurants?: { matching_dishes?: { name: string; price_rupees: number }[] }[];
+    restaurants?: {
+      name?: string;
+      matching_dishes?: { name: string; price_rupees: number }[];
+    }[];
   } & Record<string, unknown>;
 }
 
@@ -243,7 +253,11 @@ export function withConversationLimits(
         const wide = (await exec({ ...f, max_price: undefined }, options)) as SearchResult;
         const data = wide?.isError ? undefined : wide?.structuredContent;
         const prices = (data?.restaurants ?? []).flatMap((r) =>
-          (r.matching_dishes ?? []).map((d) => ({ name: d.name, price: d.price_rupees })),
+          (r.matching_dishes ?? []).map((d) => ({
+            name: d.name,
+            price: d.price_rupees,
+            restaurant: r.name,
+          })),
         );
         const cheapest = prices.sort((a, b) => a.price - b.price)[0];
         if (!data || !cheapest) return res;
@@ -251,7 +265,7 @@ export function withConversationLimits(
           priceCart([{ pricePaise: Math.round(cheapest.price * 100), quantity: 1 }]).totalPaise,
         );
         const what = cheapest.name.replace(/\s*\([^)]*\)/g, "");
-        const ask = overCapQuestion(language, what, total, lim.priceCap!, met);
+        const ask = overCapQuestion(language, what, total, lim.priceCap!, met, cheapest.restaurant);
         const annotated = {
           ...data,
           over_user_limit: {

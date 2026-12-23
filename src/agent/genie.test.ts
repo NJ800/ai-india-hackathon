@@ -407,7 +407,7 @@ describe("language pack: the §0 conversation (live bug regression)", () => {
     const chow = await chat.say("ek kaaam karo chowmein khia do");
     const ask = replyText(chow);
     expect(ask).toMatch(
-      /^Veg Hakka Noodles \(dairy-free ✓\) ₹\d+(\.\d{2})? ka padega, aapne ₹200 bola tha\. Chalega, ya ₹200 ke andar kuch aur dikhaun\?$/,
+      /^.+ se Veg Hakka Noodles \(dairy-free ✓\) ₹\d+(\.\d{2})? ka padega, aapne ₹200 bola tha\. Chalega, ya ₹200 ke andar kuch aur dikhaun\?$/,
     );
     expect(Number(/₹([\d.]+) ka padega/.exec(ask)![1])).toBeGreaterThan(200);
     expect(toolParts(chow).map((p) => p.toolName)).toEqual(["search_restaurants"]);

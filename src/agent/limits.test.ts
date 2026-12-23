@@ -70,6 +70,18 @@ describe("overCapQuestion", () => {
     );
     expect(overCapQuestion("english", "Chowmein", 305.6, 200)).toMatch(/you said under ₹200/);
   });
+
+  it("names the restaurant, so the price always points at a dish the user can find", () => {
+    expect(overCapQuestion("hinglish", "Veg Hakka Noodles", 259.4, 200, [], "Royal Co 19")).toBe(
+      "Royal Co 19 se Veg Hakka Noodles ₹259.40 ka padega, aapne ₹200 bola tha. Chalega, ya ₹200 ke andar kuch aur dikhaun?",
+    );
+    expect(overCapQuestion("english", "Veg Hakka Noodles", 259.4, 200, [], "Royal Co 19")).toMatch(
+      /^Veg Hakka Noodles from Royal Co 19 comes to ₹259\.40/,
+    );
+    expect(overCapQuestion("hindi", "Veg Hakka Noodles", 259.4, 200, [], "Royal Co 19")).toMatch(
+      /^Royal Co 19 से Veg Hakka Noodles ₹259\.40/,
+    );
+  });
 });
 
 describe("withConversationLimits", () => {
