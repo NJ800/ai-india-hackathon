@@ -2,7 +2,7 @@
 
 Food ordering for 6 Indian cities, as a commerce API, a **remote MCP server**, and Genie, a web agent. Ordering is safe by construction: diet, allergens, budget, the ₹2,000 limit, opening and the "preview, then confirm" step are enforced by the server, whatever client is calling.
 
-**Live:** https://twiggy-genie-silk.vercel.app (Genie chat at `/`) · MCP endpoint: `https://twiggy-genie-silk.vercel.app/mcp`
+**Live:** https://twiggy-genie-silk.vercel.app (restaurants at `/`, Genie chat at `/genie`) · MCP endpoint: `https://twiggy-genie-silk.vercel.app/mcp`
 
 ```bash
 export BASE_URL=https://twiggy-genie-silk.vercel.app
@@ -150,7 +150,7 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport 
 
 ## Genie
 
-Genie is Twiggy's own chat assistant at `/` (sign up at `/login`). It connects to the same `/mcp` as any external client, using a short-lived token for the logged-in user. The chat shows a collapsible trace of every tool call, a live cart and an order tracking card.
+Genie is Twiggy's own chat assistant at `/genie` (sign up at `/login`). It connects to the same `/mcp` as any external client, using a short-lived token for the logged-in user. The chat shows a collapsible trace of every tool call, a live cart and an order tracking card.
 
 Genie can't order on its own: `place_order` runs only after a preview was shown and you reply with a clear "yes" ("haan", "go ahead" and "place it" work too). Over budget or over ₹2,000, it needs a second yes after the warning. Code checks this, not the prompt (`src/agent/gate.ts`).
 
