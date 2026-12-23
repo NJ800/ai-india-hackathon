@@ -508,3 +508,10 @@ html.has-cart-bar [data-sonner-toaster][data-y-position="bottom"] {
     animation: none !important;
   }
 }
+
+/* Cards off screen skip layout and paint until needed (home renders ~50). The
+   reserved size is a card's height; "auto" remembers the real one once seen. */
+.card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 20rem;
+}

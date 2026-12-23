@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { api, type SearchView } from "../api";
 import { EmptyState, ErrorState } from "../app/bits";
 import { Kolam } from "../app/kolam";
-import { Photo } from "../app/photo";
 import { pickRowImages } from "../app/pick-image";
 import { useSession } from "../app/session";
 import { SuggestionChips, useSuggestions } from "../app/suggestions";
@@ -76,7 +75,7 @@ function gridPhotos(list: readonly Restaurant[]): (PhotoData | null)[] {
 
 /** Rail items rise in once, 40 ms apart (none under reduced motion, see globals.css). */
 const rise = (i: number) => ({
-  className: "card-rise",
+  className: "card-rise card-cv",
   style: { animationDelay: `${Math.min(i, 5) * 40}ms` },
 });
 
@@ -102,6 +101,7 @@ export function RestaurantsPage() {
   const [data, setData] = useState<SearchView | null>(null);
   const [dataUrl, setDataUrl] = useState<string | null>(null); // the request `data` answers
   const [cheap, setCheap] = useState<SearchView | null>(null);
+  const [cheapDone, setCheapDone] = useState(false); // also true when that request failed
   const [usual, setUsual] = useState<Usual | null>(null);
   const suggestions = useSuggestions();
   const [error, setError] = useState<string | null>(null);
@@ -132,6 +132,7 @@ export function RestaurantsPage() {
   useEffect(() => {
     void api<SearchView>(searchUrl(EMPTY, { max_price: "200", open_now: "true" })).then((r) => {
       if (r.ok) setCheap(r.data);
+      setCheapDone(true);
     });
     void api<{ usual: Usual | null }>("/api/orders/usual").then((r) => {
       if (r.ok) setUsual(r.data.usual);
@@ -170,13 +171,25 @@ export function RestaurantsPage() {
             aria-hidden
             className="absolute top-1/2 -right-16 -z-10 hidden aspect-square w-[clamp(18rem,36vw,31rem)] -translate-y-1/2 overflow-hidden rounded-full shadow-[0_30px_60px_-20px_rgb(74_29_22/0.55)] md:block"
           >
-            <Photo
-              photo={HERO_PLATE}
-              alt=""
-              eager
-              sizes="(min-width: 768px) 500px, 1px"
-              className="size-full"
-            />
+            {/* Desktop only: phones (the wrapper is hidden) never download it, desktops get
+                it early. A transparent pixel is the <img> fallback below 768 px. */}
+            <picture>
+              <source
+                media="(min-width: 768px)"
+                srcSet={`${HERO_PLATE.srcSmall} 640w, ${HERO_PLATE.src} 1200w`}
+                sizes="500px"
+              />
+              <img
+                src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+                alt=""
+                width={HERO_PLATE.width}
+                height={HERO_PLATE.height}
+                fetchPriority="high"
+                decoding="async"
+                className="size-full bg-cover bg-center object-cover"
+                style={{ backgroundImage: `url(${HERO_PLATE.blur})` }}
+              />
+            </picture>
           </div>
         )}
         <div className="flex min-h-[clamp(14rem,30vw,23.75rem)] flex-col justify-center gap-3.5 px-[clamp(1.25rem,4vw,3.5rem)] py-[clamp(1.25rem,4vw,3rem)] sm:gap-4 md:max-w-[62%] md:gap-5">
@@ -386,6 +399,14 @@ export function RestaurantsPage() {
               ))}
             </Rail>
           )}
+          {!cheapDone && <RailSkeleton tone="turmeric" title="Dishes under ₹200" />}
+        </>
+      )}
+      {/* First load: hold the carousels' space so the grid below doesn't jump (CLS). */}
+      {!filtered && !error && data === null && (
+        <>
+          <RailSkeleton tone="mint" title="Fastest near you" />
+          <RailSkeleton title="Top rated" />
         </>
       )}
 
@@ -437,7 +458,7 @@ export function RestaurantsPage() {
             aria-busy={loading}
           >
             {data.restaurants.map((r, i) => (
-              <li key={r.restaurant_id}>
+              <li key={r.restaurant_id} className="card-cv">
                 <RestaurantCard
                   r={r}
                   photo={allPhotos[i] ?? null}
@@ -450,6 +471,23 @@ export function RestaurantsPage() {
           </ul>
         ) : null}
       </section>
+    </div>
+  );
+}
+
+/** A placeholder carousel with the real one's size. Hidden from assistive tech. */
+function RailSkeleton({ title, tone }: { title: string; tone?: "mint" | "turmeric" }) {
+  return (
+    <div aria-hidden inert>
+      <Rail title={title} tone={tone}>
+        {Array.from({ length: 4 }, (_, i) => (
+          <li key={i}>
+            <div className="aspect-[4/3] animate-pulse rounded-[20px] bg-muted" />
+            <div className="mt-3 h-4 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-muted" />
+          </li>
+        ))}
+      </Rail>
     </div>
   );
 }
