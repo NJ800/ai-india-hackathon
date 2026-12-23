@@ -10,6 +10,27 @@ Food ordering for 6 Indian cities, as a commerce API, a **remote MCP server**, a
 export BASE_URL=https://twiggy-genie-silk.vercel.app
 ```
 
+## Feature status
+
+Status of this branch. Items marked † reach the live site with the next production deploy.
+
+| Feature                                                                                                   | Status                                                                                    | Try it on the live site                                                                            |
+| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| M1 Accounts and profile (diet, allergens, city, budget)                                                   | Partial: no street address; the delivery point is the city centre or optional coordinates | Create an account at `/login`, or use the demo account; edit the profile from the avatar menu      |
+| M2 Restaurants, menus, cart, ETA, order lifecycle                                                         | Done                                                                                      | `/`: filters for cuisine, veg, price, rating, ETA; a menu; the cart; `/orders/:id`                 |
+| M3 Preview → confirm → place (confirmation id, idempotent)                                                | Done                                                                                      | `/cart` → Review order → Place; over budget or ₹2,000 needs the boxes ticked                       |
+| M4 Genie: natural conversation, English and Hinglish                                                      | Done                                                                                      | `/genie`: "paneer for dinner", "make it two", "something less spicy", "chowmein khila do, 200 tak" |
+| M5 Guardrails: diet, allergens (incl. Hindi words†), budget, ₹2,000, injections                           | Done                                                                                      | Ask Genie for a peanut dish with a peanut allergy; order over your budget                          |
+| M6 Evals                                                                                                  | Done                                                                                      | [/evals](https://twiggy-genie-silk.vercel.app/evals) and the Evals section below                   |
+| G1 Tool trace in the chat                                                                                 | Done                                                                                      | Open "How I did this · N steps" under a Genie reply                                                |
+| G2 "Your usual"                                                                                           | Done                                                                                      | After one order, the Usual chip on `/genie` and the carousel on `/`                                |
+| G3 Live order tracking                                                                                    | Done†: Server-Sent Events, polling fallback                                               | Place an order and watch `/orders/:id` move without reloading                                      |
+| Bonus: voice in and out                                                                                   | Done (Chrome; on-device fallback where the browser offers it)                             | Mic button on `/genie`                                                                             |
+| Bonus: Hinglish                                                                                           | Done                                                                                      | Talk to Genie in Hinglish                                                                          |
+| Bonus: group orders                                                                                       | Done                                                                                      | A restaurant page → Start a group order → open the link in a second browser                        |
+| Bonus: time and weather suggestions                                                                       | Done                                                                                      | "Right now" on `/`                                                                                 |
+| Bonus: Razorpay test mode, installable app, `/evals`, MCP prompts and resources, "why this dish", reorder | Done                                                                                      | Checkout → Pay online (test card below); browser install; `/orders` → Reorder                      |
+
 ## Get a test token
 
 ```bash
@@ -207,7 +228,9 @@ Full results: `evals/results/2026-12-22T21-55-29-850Z.json`
 
 <!-- eval:end -->
 
-## Develop
+## Setup
+
+Copy `.env.example` to `.env.local` and fill in what you need: nothing is required for local development except an LLM key for Genie (`GOOGLE_GENERATIVE_AI_API_KEY`). Every variable is listed and explained there.
 
 ```bash
 pnpm install
@@ -235,5 +258,12 @@ Without `DATABASE_URL`, the app uses PGlite. Set `DATABASE_URL` (Neon) and `AUTH
 4. Check the deployment: `MCP_BASE_URL=$BASE_URL pnpm test:e2e` and `pnpm mcp:smoke-live --base-url $BASE_URL`.
 
 A daily Vercel cron (`/api/cron/cleanup`, authorized with `Bearer $CRON_SECRET`) deletes eval-token users older than 7 days, retries refund requests that failed, and reconciles payments that neither the browser nor the webhook finished.
+
+## AI usage
+
+- **Tools.** Claude Code (Anthropic) was the coding assistant throughout, with the Context7 (library docs), Playwright, Neon and Vercel MCP servers. Genie's runtime model is Gemini `gemini-3.5-flash-lite`, with Gemini keys 2 and 3 and Groq `openai/gpt-oss-120b` as fallbacks.
+- **What AI produced.** Scaffolding, most of the code and tests, refactors, the docs, design research for the UI, and the first drafts of eval fixes. Four working prompts drove the work (kept locally in `notes/`, not in the repo): the build spec (phases, the 7 invariants, the frozen contract), a tooling setup brief, the language-pack brief (typo-tolerant English and Hinglish), and the frontend design brief.
+- **What I decided and reviewed.** The architecture (one service layer for REST, MCP and Genie), the confirmation-gate design (the confirmation id and the yes check live in code, not the prompt), the guardrails and their fail-closed defaults, the fallback order and when it may switch, the design direction (brinjal and peacock, Anek Latin, the twig indicator), which eval failures to fix and how, and every release step (push, deploy and env changes only with my explicit yes).
+- **How it was verified.** Every business rule is test-first (`pnpm test`, about 1,150 tests); MCP over real HTTP (`pnpm test:e2e`, also against production); Playwright browser tests; `pnpm mcp:smoke-live` and `pnpm hidden-sim` against production; `pnpm eval` with the live model; and manual walkthroughs on desktop and mobile. Audit evidence is in `docs/audit/` and `docs/AUDIT.md`.
 
 Architecture: [ARCHITECTURE.md](ARCHITECTURE.md) · design notes: [docs/DECISIONS.md](docs/DECISIONS.md) · dataset notes: [docs/DATA_NOTES.md](docs/DATA_NOTES.md).
