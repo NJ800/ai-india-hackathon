@@ -2,20 +2,21 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { rupees } from "../api";
 import { useSession } from "../app/session";
 
 /** Live cart beside the chat. Same cart as the nav; refreshed after any cart tool. */
-export function CartPanel() {
+export function CartPanel({ bare = false }: { bare?: boolean } = {}) {
   const { cart, cartError } = useSession();
 
   return (
     <section
       aria-labelledby="cart-h"
-      className="rounded-xl border bg-card p-4"
+      className={cn(!bare && "rounded-xl border bg-card p-4")}
       data-testid="cart-panel"
     >
-      <h2 id="cart-h" className="text-lg font-medium">
+      <h2 id="cart-h" className={cn("text-lg font-medium", bare && "sr-only")}>
         Cart
       </h2>
       {cartError && <p className="mt-2 text-sm text-destructive">Couldn&apos;t load the cart.</p>}

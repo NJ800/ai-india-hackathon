@@ -16,6 +16,7 @@ import { inlineTokens } from "./inline";
 import { speak, stopSpeaking, useVoiceInput, useVoiceSupport } from "./use-voice";
 import { shouldAutoSend, suggestedVoiceLang, VOICE_LANGS, type VoiceLang } from "./voice";
 import { OrderCard } from "./order-card";
+import { MobileCartBar, useIsMobile } from "./mobile-cart-bar";
 import { usePaymentsConfig } from "../app/payments";
 import { afterStepLabel, hasReplyText, isRunning, nameIndex, runningLabel } from "./steps";
 import { ConfirmCard, type CardFacts, type PreviewData } from "./confirm-card";
@@ -277,11 +278,34 @@ export function GenieApp() {
       setNewReply(true);
     }
   }, [messages, last?.role]);
+  // Layout changes (the cart bar appearing, a card growing, the keyboard) must not
+  // unpin a reader who was at the bottom: keep them there when sizes change.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (nearBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    for (const c of Array.from(el.children)) ro.observe(c);
+    return () => ro.disconnect();
+  }, [messages.length]);
+  // Only the reader scrolling UP unpins the chat. Content growing below, or the
+  // browser's scroll anchoring nudging scrollTop down, never does.
+  const lastTop = useRef(0);
   function onScroll() {
     const el = scrollRef.current;
     if (!el) return;
-    nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    if (nearBottom.current) setNewReply(false);
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    const movedUp = el.scrollTop < lastTop.current - 1;
+    lastTop.current = el.scrollTop;
+    if (near) {
+      nearBottom.current = true;
+      setNewReply(false);
+    } else if (movedUp) {
+      nearBottom.current = false;
+    }
   }
 
   // Grow the box from 1 to 5 lines.
@@ -334,6 +358,7 @@ export function GenieApp() {
   }
 
   const payments = usePaymentsConfig();
+  const mobile = useIsMobile();
 
   // ---- Voice (B2): mic in, speech out. Both off until the user turns them on. ----
   const support = useVoiceSupport();
@@ -439,7 +464,7 @@ export function GenieApp() {
   }, [readAloud]);
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
+    <div className="grid grid-cols-1 gap-6 min-[860px]:grid-cols-[1fr_340px]">
       <section
         aria-labelledby="genie-h"
         className="flex h-[calc(100dvh-11rem)] min-h-[28rem] min-w-0 flex-col rounded-xl border bg-card"
@@ -662,6 +687,9 @@ export function GenieApp() {
               alone.
             </p>
           )}
+          {mobile && (
+            <MobileCartBar orderId={orderId} onChange={() => setManualRefresh((n) => n + 1)} />
+          )}
           {chips.length > 0 && (
             <div
               className="flex flex-wrap gap-2 [@media(max-height:600px)]:hidden"
@@ -820,10 +848,12 @@ export function GenieApp() {
         </form>
       </section>
 
-      <aside className="space-y-4">
-        <CartPanel />
-        <OrderCard orderId={orderId} onChange={() => setManualRefresh((n) => n + 1)} />
-      </aside>
+      {!mobile && (
+        <aside className="space-y-4">
+          <CartPanel />
+          <OrderCard orderId={orderId} onChange={() => setManualRefresh((n) => n + 1)} />
+        </aside>
+      )}
     </div>
   );
 }
