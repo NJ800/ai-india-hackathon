@@ -73,3 +73,27 @@ test("on a short screen the chips hide so the input stays in view", async ({ pag
   await expect(page.getByLabel("Message Genie")).toBeInViewport();
   expect(await noSideScroll(page)).toBe(true);
 });
+
+test("scrolling up while Genie replies keeps your place and shows a New reply pill", async ({
+  page,
+}) => {
+  await signUp(page);
+  await say(page, "add D0001");
+  await say(page, "preview"); // a long reply: enough to scroll
+  const messages = page.getByTestId("messages");
+  const fromBottom = () =>
+    messages.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+
+  await page.getByLabel("Message Genie").fill("search dosa; slow");
+  await page.getByRole("button", { name: "Send" }).click();
+  await messages.hover();
+  await page.mouse.wheel(0, -600); // the reader scrolls up while Genie works
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 20_000 });
+
+  const pill = page.getByRole("button", { name: "New reply" });
+  await expect(pill).toBeVisible();
+  expect(await fromBottom()).toBeGreaterThan(80); // not yanked down
+  await pill.click();
+  await expect.poll(fromBottom).toBeLessThan(80);
+  await expect(pill).toHaveCount(0);
+});

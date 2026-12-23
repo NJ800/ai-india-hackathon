@@ -291,9 +291,15 @@ export function GenieApp() {
     for (const c of Array.from(el.children)) ro.observe(c);
     return () => ro.disconnect();
   }, [messages.length]);
-  // Only the reader scrolling UP unpins the chat. Content growing below, or the
-  // browser's scroll anchoring nudging scrollTop down, never does.
+  // Only the reader scrolling UP unpins the chat. The browser also moves
+  // scrollTop on its own (scroll anchoring, a status line disappearing, the cart
+  // bar changing the height), so an upward move counts only within a second of
+  // real input: wheel, touch, a key, or a press on the scrollbar.
   const lastTop = useRef(0);
+  const lastUserInput = useRef(0);
+  function onUserInput() {
+    lastUserInput.current = Date.now();
+  }
   function onScroll() {
     const el = scrollRef.current;
     if (!el) return;
@@ -303,7 +309,7 @@ export function GenieApp() {
     if (near) {
       nearBottom.current = true;
       setNewReply(false);
-    } else if (movedUp) {
+    } else if (movedUp && Date.now() - lastUserInput.current < 1000) {
       nearBottom.current = false;
     }
   }
@@ -483,6 +489,10 @@ export function GenieApp() {
           <div
             ref={scrollRef}
             onScroll={onScroll}
+            onWheel={onUserInput}
+            onTouchMove={onUserInput}
+            onKeyDown={onUserInput}
+            onPointerDown={onUserInput}
             className="h-full space-y-4 overflow-y-auto px-5 py-5"
             data-testid="messages"
           >
@@ -681,7 +691,7 @@ export function GenieApp() {
                   Use on-device voice
                 </Button>
               )}
-              {voice.error && !voice.installing && (
+              {voice.error && (
                 <button
                   type="button"
                   className="rounded p-0.5 hover:bg-warning/10"

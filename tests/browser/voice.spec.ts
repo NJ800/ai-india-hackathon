@@ -16,6 +16,8 @@ declare global {
     /** On-device recognition: availability to report, and what install() was asked. */
     __onDevice?: "available" | "downloadable" | "unavailable";
     __installed?: string[];
+    /** A recogniser that ignores stop()/abort() and never reports the end. */
+    __stuck?: boolean;
   }
 }
 
@@ -52,7 +54,21 @@ async function mockSpeech(page: Page, { supported = true } = {}) {
         this.onend?.();
       }
       start() {
-        if (window.__sayHold) return; // keeps listening until stop()/Esc
+        if (window.__sayHold) {
+          // Keeps listening until stop()/Esc; shows what it has heard so far.
+          if (window.__say) {
+            const t = window.__say;
+            setTimeout(
+              () =>
+                this.onresult?.({
+                  resultIndex: 0,
+                  results: [{ isFinal: false, 0: { transcript: t } }],
+                }),
+              150,
+            );
+          }
+          return;
+        }
         setTimeout(() => {
           // The online service is the one that fails; on-device recognition still works.
           if (window.__sayError && !this.processLocally) {
@@ -71,10 +87,10 @@ async function mockSpeech(page: Page, { supported = true } = {}) {
         }, 150);
       }
       stop() {
-        this.end();
+        if (!window.__stuck) this.end();
       }
       abort() {
-        this.end();
+        if (!window.__stuck) this.end();
       }
     }
     Object.defineProperty(window, "SpeechRecognition", {
@@ -277,4 +293,23 @@ test("no on-device option where the browser can't do it", async ({ page }) => {
     "Voice input isn't available right now. You can type instead.",
   );
   await expect(page.getByTestId("voice-on-device")).toHaveCount(0);
+});
+
+test("Stop always turns the mic off, even if the recogniser never ends, and keeps the words", async ({
+  page,
+}) => {
+  await mockSpeech(page);
+  await signUp(page, 500);
+  await page.evaluate(() => {
+    window.__sayHold = true;
+    window.__stuck = true;
+    window.__say = "paneer tikka";
+  });
+  await mic(page).click();
+  await expect(page.getByTestId("voice-status")).toContainText("paneer tikka");
+  await page.getByRole("button", { name: "Stop voice input" }).click();
+  // The fake never reports an end; we cut it off after a short grace period.
+  await expect(mic(page)).toBeVisible({ timeout: 3_000 });
+  await expect(page.getByLabel("Message Genie")).toHaveValue("paneer tikka");
+  await expect(page.getByTestId("voice-status")).toHaveCount(0);
 });

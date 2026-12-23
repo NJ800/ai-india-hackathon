@@ -136,7 +136,8 @@ test("a status line while Genie works, a collapsed trace after, and a note for a
   await expect(page.getByRole("button", { name: /How I did this/ })).toHaveCount(0);
 
   // Replied: the status line is gone and the trace is a quiet, collapsed link.
-  await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+  // (20 s like the other reply waits: under parallel `next dev` a turn can be slow.)
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 20_000 });
   await expect(status).toHaveCount(0);
   const reply = page.getByTestId("msg-assistant").last();
   const trace = reply.getByRole("button", { name: /How I did this · 1 step/ });

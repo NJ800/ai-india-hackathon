@@ -77,6 +77,13 @@ function recognitionCtor(): RecognitionCtor | null {
 
 const noop = () => () => {};
 
+/** After Stop, how long the recogniser gets to finish before we cut it off. */
+export const STOP_GRACE_MS = 1500;
+/** One tap never listens longer than this. */
+export const MAX_LISTEN_MS = 20_000;
+/** Give up waiting for a language-pack download after this long. */
+const INSTALL_TIMEOUT_MS = 180_000;
+
 /** Feature detection that is false during SSR and correct after hydration. */
 export function useVoiceSupport() {
   const recognition = useSyncExternalStore(
@@ -121,7 +128,32 @@ export function useVoiceInput({
     onFinalRef.current = onFinal;
   }, [onFinal]);
 
-  const stop = useCallback(() => rec.current?.stop(), []);
+  /** Words heard but not yet final: kept if the user stops early. */
+  const liveText = useRef("");
+  /** Ends the current session exactly once, whichever way it ends. */
+  const finishRef = useRef<(() => void) | null>(null);
+
+  // Stop asks the recogniser to finish. Some recognisers (notably on-device)
+  // may not report the end promptly, so after a short grace period we abort
+  // and finish ourselves: the mic must never stay on after Stop.
+  const stop = useCallback(() => {
+    const r = rec.current;
+    if (!r) return;
+    try {
+      r.stop();
+    } catch {
+      // already stopping
+    }
+    setTimeout(() => {
+      if (rec.current !== r) return;
+      try {
+        r.abort();
+      } catch {
+        // ignore
+      }
+      finishRef.current?.();
+    }, STOP_GRACE_MS);
+  }, []);
 
   const start = useCallback(() => {
     const Ctor = recognitionCtor();
@@ -129,7 +161,14 @@ export function useVoiceInput({
       setError("Voice input isn't supported in this browser. Try Chrome or Edge, or type instead.");
       return;
     }
-    rec.current?.abort();
+    if (rec.current) {
+      try {
+        rec.current.abort();
+      } catch {
+        // ignore
+      }
+      finishRef.current?.();
+    }
     const r = new Ctor();
     const local = localChosen() && !!Ctor.install;
     if (local) r.processLocally = true;
@@ -138,14 +177,37 @@ export function useVoiceInput({
     r.continuous = false;
     r.maxAlternatives = 1;
     finalText.current = "";
+    liveText.current = "";
+    let done = false;
+    const cap = setTimeout(() => {
+      if (rec.current === r) stop();
+    }, MAX_LISTEN_MS);
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(cap);
+      if (rec.current === r) rec.current = null;
+      if (finishRef.current === finish) finishRef.current = null;
+      setListening(false);
+      setInterim("");
+      const text = (finalText.current || liveText.current).trim();
+      if (text) onFinalRef.current(text);
+    };
+    finishRef.current = finish;
     r.onresult = (e) => {
       let live = "";
+      let gotFinal = false;
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i]!;
-        if (res.isFinal) finalText.current += res[0].transcript;
-        else live += res[0].transcript;
+        if (res.isFinal) {
+          finalText.current += res[0].transcript;
+          gotFinal = true;
+        } else live += res[0].transcript;
       }
+      liveText.current = live;
       setInterim(live);
+      // One utterance per tap: once the words are final, end the session.
+      if (gotFinal) stop();
     };
     r.onerror = (e) => {
       // On-device chosen but this language's pack isn't installed (e.g. after switching language).
@@ -171,13 +233,7 @@ export function useVoiceInput({
         });
       }
     };
-    r.onend = () => {
-      setListening(false);
-      setInterim("");
-      rec.current = null;
-      const text = finalText.current.trim();
-      if (text) onFinalRef.current(text);
-    };
+    r.onend = finish;
     rec.current = r;
     setError(null);
     setOfferOnDevice(false);
@@ -186,10 +242,13 @@ export function useVoiceInput({
     try {
       r.start();
     } catch {
+      clearTimeout(cap);
+      rec.current = null;
+      finishRef.current = null;
       setListening(false);
       setError(voiceErrorMessage("unknown"));
     }
-  }, [lang]);
+  }, [lang, stop]);
 
   // A voice error is a passing note, not a blocker: it clears itself, unless it
   // carries the on-device offer, which stays until used or dismissed.
@@ -213,7 +272,10 @@ export function useVoiceInput({
     setError("Setting up on-device voice… this can take a minute the first time.");
     let ok = false;
     try {
-      ok = await Ctor.install({ langs: [lang], processLocally: true });
+      ok = await Promise.race([
+        Ctor.install({ langs: [lang], processLocally: true }),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), INSTALL_TIMEOUT_MS)),
+      ]);
     } catch {
       ok = false;
     }
@@ -227,7 +289,16 @@ export function useVoiceInput({
   }, [lang, start]);
 
   // Stop listening if the component goes away.
-  useEffect(() => () => rec.current?.abort(), []);
+  useEffect(
+    () => () => {
+      try {
+        rec.current?.abort();
+      } catch {
+        // ignore
+      }
+    },
+    [],
+  );
 
   return {
     listening,
