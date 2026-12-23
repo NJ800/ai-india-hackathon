@@ -192,6 +192,38 @@ Update at the end of every phase: what's done, what's verified (with the command
 - Final eval on production: 24/25, 0 violations ($0.53); Hinglish first 4/8 (the scripted user's English "pick for me"); after the driver fix 8/8, 0 violations.
 - Demo account created in production (demo-login browser test passes there). Open: ask instead of substituting when a category (sweets) has nothing.
 
+## Design v2 (branch `design-v2`, local only, 24 Dec)
+
+- Brief: `design/v2/BRIEF_V2.md` (approved), preview, manifest, photo picks. UI only: `git diff main -- src/server src/agent` is empty.
+- Steps, one commit each:
+  1. 119 licensed photos plus `images:fetch` / `images:check`;
+  2. the row-aware, diet-safe picker;
+  3. food-accent tokens, display type and the accent guard;
+  4. home: hero + kolam, cuisine chips, photo cards, tinted rails;
+  5. menu: `DishRow` / `CartSummary` extracted first, then dish photos, the docked cart bar and fly to cart;
+  6. Genie: confirm ring and pop, placed tick and burst, cart arrival;
+  7. tracking: drawn route and receipt;
+  8. home → menu `<ViewTransition>` morph;
+  9. perf: CLS 0 and lighter first load; after screenshots.
+- New tests: `photos.test.ts`, `pick-image.test.ts`, `accents.test.ts`, `route-map.test.ts`, more contrast pairs; `tests/browser/menu.spec.ts` (photos, cart-bar overlap at 390/768/1440, morph, reduced motion); additions in `shop`, `genie` and `a11y` specs; `capture-v2.spec.ts` (screenshots, `CAPTURE=1` only).
+- Verified:
+
+  | Check                          | Result                                  |
+  | ------------------------------ | --------------------------------------- |
+  | `pnpm lint && pnpm typecheck`  | clean                                   |
+  | `pnpm test`                    | 1210                                    |
+  | `pnpm build`                   | ok                                      |
+  | `pnpm test:browser`            | 52 + 1 skip                             |
+  | `pnpm test:e2e`                | 32 + 1 skip                             |
+  | `/mcp-smoke` on localhost      | 41 pass / 0 fail / 5 n/a                |
+  | axe (light + dark, main pages) | no serious or critical issues           |
+  | reduced motion                 | zero running animations, zero particles |
+
+- Lighthouse mobile (local `next start`): home 73–81, CLS 0; `/genie` 89, CLS 0.034. Main measured the same way: home 76–82 (CLS 0.134), `/genie` 90.
+- Open:
+  - the brief's ≥ 90 is not met; LCP is about 4 s from the hero heading's font swap on both branches;
+  - not pushed, merged or deployed.
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.

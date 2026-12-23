@@ -552,3 +552,20 @@ Source: `design/BRIEF.md`. No server, agent, MCP or gate code changed (`git diff
 - **Fallback:** without `EventSource`, or when the server refuses the stream, `useOrder` polls `GET /api/orders/:id` every 3 s as before.
 - **Tests:** `order-events.test.ts` (8), route tests in `commerce-routes.test.ts`, and `tests/browser/tracking.spec.ts` (the status updates with polling blocked; without EventSource it polls). A mutation check (wrong stream URL) makes the first browser test fail.
 - **Why not WebSockets:** updates only go one way, and SSE works on the default Node.js runtime with plain HTTP and cookies.
+
+## Design v2 (branch `design-v2`, UI only)
+
+Source of truth: `design/v2/BRIEF_V2.md`, `preview.html`, `data/images/manifest.json`, `photo-picks.tsv`. No change to MCP tools, services, guardrails, the gate or API contracts.
+
+- **Real photos, honestly labelled.** 119 Commons photos, originals checked by SHA-1, re-encoded to WebP by sharp. Three near matches were approved: Paneer Biryani, Millet Khichdi and Paneer Tikka Salad. Their alt text and `/credits` say what each photo really shows.
+- **Diet-safe picker.** A card's photo never shows food the card's dish couldn't be (veg < egg < non-veg). An unknown diet counts as veg. Blocked dishes get no photo.
+- **Plain `<img>`, not `next/image`.** The files are already sized WebP; `next/image` would re-encode them. `srcset`, width/height and a blur background give the same no-shift result.
+- **Food accents are decoration, enforced by a test** (`accents.test.ts`), so brinjal stays "you act" and status colours stay meaningful.
+- **Cuisine chips replace both the photo circles and the cuisine `<select>`.** The browser test now checks the chip's `aria-pressed` and the filtered grid, not the select.
+- **Docked cart bar.** It is fixed at the bottom, so `<body>` gets matching padding and `scroll-padding-bottom` while it shows, and toasts move above it. Tested at 390/768/1440: a mutation without the padding fails with 28 rows covered.
+- **Celebration only for a real placement.** The burst lives inside the "placed" note, and that state needs a successful `place_order` with the card's confirmation id. A card that was already placed when it first rendered (history) shows the tick only.
+- **Home → menu morph.** Transition names include the list (`shot-all-R001`), because the same restaurant can sit in a rail and the grid; duplicate names abort a view transition. The menu's loading state renders the remembered photo so the pair forms in the navigation commit.
+- **Tracking route is a drawing.** Its position comes from elapsed time (`routeShare`, unit-tested), and the caption says it isn't a live map.
+- **Performance.** First load reserves the rails' space (home CLS 0.27 → 0). Phones don't download the desktop-only hero plate. Off-screen cards use `content-visibility`.
+  - Lighthouse mobile on this machine, `next start`: home 73–81 (main 76–82), `/genie` 89 (main 90), LCP about 4 s from the hero heading's font swap on both branches.
+  - The brief's ≥ 90 is **not met yet**. TBT on this machine swings from 280 to 1,570 ms between identical runs.
