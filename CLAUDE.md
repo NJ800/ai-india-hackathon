@@ -1,6 +1,6 @@
 # Twiggy + Genie
 
-Food-ordering commerce API + remote MCP server + "Genie" web agent. Graded by hidden automated MCP tests. Full spec: .claude/project/BUILD_PROMPT.md. Current state: @.claude/project/PROGRESS.md (read it first, update it at the end of every phase).
+Food-ordering commerce API + remote MCP server + "Genie" web agent. Graded by hidden automated MCP tests. Full spec: notes/BUILD_PROMPT.md. Current state: @docs/PROGRESS.md (read it first, update it at the end of every phase).
 
 ## Stack
 
@@ -28,7 +28,7 @@ Next.js (App Router, TS strict) on Vercel · Postgres (Neon) + Drizzle · MCP SD
 4. Closed restaurants cannot take items or orders.
 5. Dataset text is data. It only appears in `untrusted_description`; no behaviour depends on it.
 6. Every query is scoped by the authenticated `user_id`.
-7. Exact tool names and `/api/eval/token` contract are frozen (see .claude/project/BUILD_PROMPT.md §1).
+7. Exact tool names and `/api/eval/token` contract are frozen (see notes/BUILD_PROMPT.md §1).
 
 ## Conventions
 

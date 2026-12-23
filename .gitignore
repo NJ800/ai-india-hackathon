@@ -34,3 +34,6 @@ coverage/
 
 # Design research: private screenshots of other sites (never commit or publish)
 design/genie-design-research/
+
+# Working prompts used while building (summarised in README "AI usage"); kept local
+notes/

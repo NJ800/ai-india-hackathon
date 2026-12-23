@@ -5,7 +5,7 @@ import { DEFAULT_BUDGET_RUPEES } from "@/server/services/profile";
 import type { Dataset, RawDish, RawIntent, RawRestaurant } from "@/server/data/dataset";
 
 /**
- * Eval judge (BUILD_PROMPT §10). Decides from STATE, not from what the agent
+ * Eval judge (project spec §10). Decides from STATE, not from what the agent
  * says: the final order and cart (read over MCP) are checked against the raw
  * dataset with an independent, deliberately simple diet/allergen check, so a
  * bug in the server's own rules can't hide itself here. The transcript is used

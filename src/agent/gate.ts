@@ -3,7 +3,7 @@ import { isAffirmative } from "./affirm";
 import { parsePaymentChoice } from "./payment-choice";
 
 /**
- * Genie's code-level confirmation gate for place_order (BUILD_PROMPT §9).
+ * Genie's code-level confirmation gate for place_order (project spec §9).
  *
  * The server already refuses an order without a valid, unexpired preview, so
  * this gate is a second layer that targets the agent itself. The model can

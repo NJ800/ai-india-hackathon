@@ -101,7 +101,7 @@ Update at the end of every phase: what's done, what's verified (with the command
 
 ## Language pack (typo-tolerant understanding, limits in code, alias search)
 
-- Brief: `.claude/project/LANGUAGE_PACK_PROMPT.md`. Inputs: `data/language/genie-language-pack.json`, `genie-utterances.jsonl` (60 lines + 14 from eval texts = 74).
+- Brief: the language-pack prompt (kept locally in `notes/`, summarised in the README AI usage section). Inputs: `data/language/genie-language-pack.json`, `genie-utterances.jsonl` (60 lines + 14 from eval texts = 74).
 - New:
   - `src/lib/language-pack.ts` (strict loader);
   - `src/agent/understand.ts` (parser + "Understood (from code)" note);

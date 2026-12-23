@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ALLERGENS, CITIES, DIETS } from "../data/dataset";
 import type { Allergen, City } from "../domain";
 
-/** Default profile budget when none is given (.claude/project/BUILD_PROMPT.md §1 example). */
+/** Default profile budget when none is given (the project spec's eval-token example). */
 export const DEFAULT_BUDGET_RUPEES = 500;
 export const MAX_BUDGET_RUPEES = 1_000_000;
 
