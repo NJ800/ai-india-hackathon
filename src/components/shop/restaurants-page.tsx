@@ -336,7 +336,12 @@ export function RestaurantsPage() {
             >
               {fastest.map((r, i) => (
                 <li key={r.restaurant_id} {...rise(i)}>
-                  <RestaurantCard r={r} photo={fastestPhotos[i] ?? null} sizes={RAIL_SIZES} />
+                  <RestaurantCard
+                    r={r}
+                    photo={fastestPhotos[i] ?? null}
+                    list="fastest"
+                    sizes={RAIL_SIZES}
+                  />
                 </li>
               ))}
             </Rail>
@@ -357,7 +362,12 @@ export function RestaurantsPage() {
             <Rail title="Top rated">
               {topRated.map((r, i) => (
                 <li key={r.restaurant_id} {...rise(i)}>
-                  <RestaurantCard r={r} photo={topPhotos[i] ?? null} sizes={RAIL_SIZES} />
+                  <RestaurantCard
+                    r={r}
+                    photo={topPhotos[i] ?? null}
+                    list="top"
+                    sizes={RAIL_SIZES}
+                  />
                 </li>
               ))}
             </Rail>
@@ -366,7 +376,12 @@ export function RestaurantsPage() {
             <Rail tone="turmeric" title="Dishes under ₹200" description="Before delivery and GST">
               {cheapList.map((r, i) => (
                 <li key={r.restaurant_id} {...rise(i)}>
-                  <RestaurantCard r={r} photo={cheapPhotos[i] ?? null} sizes={RAIL_SIZES} />
+                  <RestaurantCard
+                    r={r}
+                    photo={cheapPhotos[i] ?? null}
+                    list="cheap"
+                    sizes={RAIL_SIZES}
+                  />
                 </li>
               ))}
             </Rail>
@@ -426,6 +441,7 @@ export function RestaurantsPage() {
                 <RestaurantCard
                   r={r}
                   photo={allPhotos[i] ?? null}
+                  list="all"
                   sizes={CARD_SIZES}
                   eager={!showRails && i < 2}
                 />

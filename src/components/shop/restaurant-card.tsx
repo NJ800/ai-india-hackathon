@@ -2,12 +2,14 @@
 
 import { Star } from "lucide-react";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import type { Photo as PhotoData } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import type { SearchView } from "../api";
 import { OpenBadge, VegMark } from "../app/bits";
 import { rupees } from "../app/format";
 import { Photo, PhotoPlaceholder } from "../app/photo";
+import { rememberShot, shotName } from "../app/shared-photo";
 
 type Restaurant = SearchView["restaurants"][number];
 
@@ -24,27 +26,34 @@ export function RestaurantCard({
   photo,
   sizes,
   eager,
+  list,
 }: {
   r: Restaurant;
   photo: PhotoData | null;
   sizes: string;
   eager?: boolean;
+  /** Which rail or grid the card is in: makes its transition name unique on the page. */
+  list: string;
 }) {
   const dish = r.matching_dishes[0];
+  const name = shotName(list, r.restaurant_id);
   return (
     <Link
       href={`/restaurants/${r.restaurant_id}`}
       data-testid="restaurant-row"
+      onClick={() => photo && rememberShot(r.restaurant_id, photo, name)}
       className="group block rounded-[20px] outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <div className="card-photo relative aspect-[4/3] overflow-hidden rounded-[20px] bg-muted">
         {photo ? (
-          <Photo
-            photo={photo}
-            sizes={sizes}
-            eager={eager}
-            className={cn("card-photo-img size-full", !r.is_open && "grayscale-[60%]")}
-          />
+          <ViewTransition name={name} share="morph" default="none">
+            <Photo
+              photo={photo}
+              sizes={sizes}
+              eager={eager}
+              className={cn("card-photo-img size-full", !r.is_open && "grayscale-[60%]")}
+            />
+          </ViewTransition>
         ) : (
           <PhotoPlaceholder cuisine={r.cuisine} className="size-full" />
         )}

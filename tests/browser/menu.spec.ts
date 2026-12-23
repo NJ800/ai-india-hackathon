@@ -68,3 +68,56 @@ for (const width of [390, 768, 1440]) {
     await lastAdd.click({ trial: true });
   });
 }
+
+/** Record the view-transition pseudo-elements that animate once the next transition is ready. */
+async function watchViewTransition(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __vt: string[] | null };
+    w.__vt = null;
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = ((arg: Parameters<typeof start>[0]) => {
+      const t = start(arg);
+      void t.ready.then(() => {
+        w.__vt = document
+          .getAnimations()
+          .filter((a) => a.playState === "running")
+          .map((a) => (a.effect as KeyframeEffect | null)?.pseudoElement ?? "")
+          .filter(Boolean);
+      });
+      return t;
+    }) as typeof document.startViewTransition;
+  });
+}
+
+const openFirstCard = async (page: Page) => {
+  const card = page.getByTestId("restaurant-list").getByTestId("restaurant-row").first();
+  await expect(card.locator("img")).toBeVisible();
+  await card.click();
+  await expect(page).toHaveURL(/\/restaurants\/R\d+$/);
+  await expect(page.getByTestId("menu-allowed")).toBeVisible();
+};
+
+test("home → menu: the card's photo morphs into the menu header photo", async ({ page }) => {
+  await signUp(page);
+  await watchViewTransition(page);
+  await openFirstCard(page);
+  const pseudo = await page.waitForFunction(
+    () => (window as unknown as { __vt: string[] | null }).__vt,
+  );
+  const names = (await pseudo.jsonValue()) as string[];
+  expect(names.some((n) => /^::view-transition-group\(shot-all-R\d+\)$/.test(n))).toBe(true);
+  expect(names.some((n) => n.startsWith("::view-transition-old(shot-all-"))).toBe(true);
+  expect(names.some((n) => n.startsWith("::view-transition-new(shot-all-"))).toBe(true);
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("home → menu still works, with nothing animating", async ({ page }) => {
+    await signUp(page);
+    await watchViewTransition(page);
+    await openFirstCard(page);
+    await page.waitForTimeout(300);
+    const names = await page.evaluate(() => (window as unknown as { __vt: string[] | null }).__vt);
+    expect(names ?? []).toEqual([]);
+  });
+});

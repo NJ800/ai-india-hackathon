@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Clock, MapPin, Star } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, ViewTransition } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { api, type CartView, type MenuView } from "../api";
@@ -14,6 +14,7 @@ import { Photo, PhotoPlaceholder } from "../app/photo";
 import { CartSummary } from "./cart-summary";
 import { flyToCart } from "../app/fly-to-cart";
 import { Kolam } from "../app/kolam";
+import { rememberedShot } from "../app/shared-photo";
 import { BlockedDishRow, DishRow, profileReasons, type MenuDish } from "./dish-row";
 
 export function MenuPage({ restaurantId }: { restaurantId: string }) {
@@ -23,6 +24,9 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
   const [retry, setRetry] = useState(0);
   const [pending, setPending] = useState<string | null>(null);
   const [conflict, setConflict] = useState<MenuDish | null>(null);
+  // The photo of the card that opened this menu (if any): the header shows the same
+  // photo, and the card's photo morphs into it.
+  const [shot] = useState(() => rememberedShot(restaurantId));
 
   useEffect(() => {
     let live = true;
@@ -91,6 +95,17 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
     return (
       <div className="space-y-4">
         <BackLink />
+        {shot && (
+          // Same shell and photo spot as the loaded header, so the morph lands in place.
+          <header className="relative isolate mt-3 grid items-center gap-4 overflow-hidden rounded-[28px] bg-turmeric-soft p-4 sm:p-7 md:grid-cols-[1fr_minmax(17.5rem,26rem)] md:gap-7">
+            <Kolam className="-z-10" />
+            <MenuBanner cuisine="" open shot={shot} />
+            <div aria-hidden className="space-y-3">
+              <div className="h-12 w-2/3 animate-pulse rounded-xl bg-card/70" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-card/70" />
+            </div>
+          </header>
+        )}
         <ListSkeleton rows={8} />
       </div>
     );
@@ -106,7 +121,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
       <BackLink />
       <header className="relative isolate mt-3 grid items-center gap-4 overflow-hidden rounded-[28px] bg-turmeric-soft p-4 sm:p-7 md:grid-cols-[1fr_minmax(17.5rem,26rem)] md:gap-7">
         <Kolam className="-z-10" />
-        <MenuBanner cuisine={r.cuisine} open={r.is_open} />
+        <MenuBanner cuisine={r.cuisine} open={r.is_open} shot={shot} />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-[clamp(2.375rem,1.6rem+3.2vw,4rem)] leading-none font-[750]">
@@ -256,14 +271,32 @@ function BackLink() {
   );
 }
 
-/** One labelled photo for the cuisine (illustrative, see /credits). */
-function MenuBanner({ cuisine, open }: { cuisine: string; open: boolean }) {
-  const photo = cuisineImage(cuisine);
+/**
+ * One labelled photo (illustrative, see /credits): the photo of the card that
+ * opened this menu, else the cuisine's. The caption says what it shows.
+ */
+function MenuBanner({
+  cuisine,
+  open,
+  shot,
+}: {
+  cuisine: string;
+  open: boolean;
+  shot: ReturnType<typeof rememberedShot>;
+}) {
+  const photo = shot?.photo ?? cuisineImage(cuisine);
   const cls = cn("aspect-[16/10] w-full rounded-[20px]", !open && "grayscale-[60%]");
+  const img = photo && (
+    <Photo photo={photo} eager sizes="(min-width: 768px) 420px, 100vw" className={cls} />
+  );
   return (
     <figure className="md:order-last">
-      {photo ? (
-        <Photo photo={photo} eager sizes="(min-width: 768px) 420px, 100vw" className={cls} />
+      {photo && shot ? (
+        <ViewTransition name={shot.name} share="morph" default="none">
+          {img}
+        </ViewTransition>
+      ) : photo ? (
+        img
       ) : (
         <PhotoPlaceholder cuisine={cuisine} className={cls} />
       )}
