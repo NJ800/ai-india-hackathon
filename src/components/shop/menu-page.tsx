@@ -1,45 +1,18 @@
 "use client";
 
-import { ArrowLeft, Ban, Clock, Flame, MapPin, ShoppingBag, Star } from "lucide-react";
+import { ArrowLeft, Clock, MapPin, Star } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { api, type CartView, type MenuView } from "../api";
-import {
-  ConfirmDialog,
-  ErrorState,
-  ListSkeleton,
-  OpenBadge,
-  QuantityStepper,
-  VegMark,
-} from "../app/bits";
-import { allergenLabel, rupees } from "../app/format";
+import { ConfirmDialog, ErrorState, ListSkeleton, OpenBadge } from "../app/bits";
 import { useSession } from "../app/session";
 import { StartGroupButton } from "../group/start-group";
 import { cuisineImage } from "../app/cuisine-image";
 import { Photo, PhotoPlaceholder } from "../app/photo";
-
-type MenuDish = MenuView["dishes"][number];
-
-/** Diet/allergen reasons only. A closed restaurant blocks every dish, but that's shown once, above. */
-const profileReasons = (d: MenuDish) =>
-  d.blocked_reasons.filter((b) => b.code !== "RESTAURANT_CLOSED");
-
-function Spice({ level }: { level: number }) {
-  if (level === 0) return <span className="text-xs text-muted-foreground">Not spicy</span>;
-  return (
-    <span
-      className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"
-      title={`Spice ${level} of 5`}
-    >
-      <Flame className="size-3" aria-hidden />
-      <span className="num">{level}</span>
-      <span className="sr-only">of 5 spice</span>
-    </span>
-  );
-}
+import { CartSummary } from "./cart-summary";
+import { BlockedDishRow, DishRow, profileReasons, type MenuDish } from "./dish-row";
 
 export function MenuPage({ restaurantId }: { restaurantId: string }) {
   const { cart, setCart } = useSession();
@@ -227,58 +200,15 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
             {allowed.map((d) => {
               const q = qtyOf(d.dish_id);
               return (
-                <li
+                <DishRow
                   key={d.dish_id}
-                  data-testid="dish-row"
-                  data-dish={d.dish_id}
-                  className="flex items-start gap-3 rounded-xl border bg-card px-4 py-4 transition-colors hover:border-foreground/20"
-                >
-                  <VegMark type={d.veg_type} className="mt-1" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <span className="font-medium">{d.name}</span>
-                      <Spice level={d.spice_level} />
-                    </div>
-                    <p className="num mt-0.5 text-sm text-muted-foreground">
-                      {rupees(d.price_rupees)} · {d.eta_min} min
-                      {d.allergens && d.allergens.length > 0 ? (
-                        <> · contains {d.allergens.map(allergenLabel).join(", ")}</>
-                      ) : (
-                        // Never "allergen-free": the data may not tag everything (BRIEF §5).
-                        <> · No allergens listed</>
-                      )}
-                    </p>
-                    {d.why && (
-                      <p className="mt-1 text-xs text-muted-foreground" data-testid="dish-why">
-                        <span className="font-medium text-foreground/80">Why this dish:</span>{" "}
-                        {d.why}
-                      </p>
-                    )}
-                  </div>
-                  <div className="shrink-0 pt-0.5">
-                    {!r.is_open || !d.allowed ? (
-                      <span className="text-xs text-muted-foreground">Closed</span>
-                    ) : q > 0 ? (
-                      <QuantityStepper
-                        name={d.name}
-                        quantity={q}
-                        disabled={pending === d.dish_id}
-                        onChange={(n) => void setQty(d, n)}
-                      />
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="pill-sm"
-                        className="w-16 border-primary/40 text-primary hover:text-primary"
-                        disabled={pending === d.dish_id}
-                        onClick={() => void add(d)}
-                        aria-label={`Add ${d.name}`}
-                      >
-                        Add
-                      </Button>
-                    )}
-                  </div>
-                </li>
+                  d={d}
+                  quantity={q}
+                  open={r.is_open}
+                  busy={pending === d.dish_id}
+                  onAdd={() => void add(d)}
+                  onQuantity={(n) => void setQty(d, n)}
+                />
               );
             })}
           </ul>
@@ -296,52 +226,13 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
           </p>
           <ul className="mt-3 grid gap-3 md:grid-cols-2" data-testid="menu-blocked">
             {blocked.map((d) => (
-              <li
-                key={d.dish_id}
-                data-testid="dish-row"
-                data-dish={d.dish_id}
-                className="flex items-start gap-3 rounded-xl border border-dashed bg-card/60 px-4 py-3.5"
-              >
-                <VegMark type={d.veg_type} className="mt-1 opacity-70" />
-                <div className="min-w-0 flex-1">
-                  <span className="text-muted-foreground">{d.name}</span>
-                  <span className="num ml-2 text-sm text-muted-foreground">
-                    {rupees(d.price_rupees)}
-                  </span>
-                  <ul className="mt-1 flex flex-wrap gap-1.5">
-                    {profileReasons(d).map((b, i) => (
-                      <li
-                        key={i}
-                        className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-xs text-destructive"
-                      >
-                        <Ban className="size-3" aria-hidden /> {b.message}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </li>
+              <BlockedDishRow key={d.dish_id} d={d} />
             ))}
           </ul>
         </section>
       )}
 
-      {showCartBar && cart && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur-sm">
-          <div className="container-fluid flex items-center justify-between gap-3 py-3">
-            <p className="num text-sm">
-              <span className="font-medium">
-                {cart.item_count} item{cart.item_count === 1 ? "" : "s"}
-              </span>{" "}
-              · {rupees(cart.total_rupees)} incl. delivery and GST
-            </p>
-            <Button asChild size="pill">
-              <Link href="/cart">
-                <ShoppingBag aria-hidden /> View cart
-              </Link>
-            </Button>
-          </div>
-        </div>
-      )}
+      {showCartBar && cart && <CartSummary cart={cart} />}
 
       <ConfirmDialog
         open={conflict !== null}
