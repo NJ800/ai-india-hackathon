@@ -11,7 +11,7 @@ import { DELETE as mcpDelete, GET as mcpGet, POST as mcpPost } from "@/app/mcp/r
 import { loadDataset, type RawIntent } from "@/server/data/dataset";
 import { getDb } from "@/server/db/client";
 import { seedCatalog } from "@/server/db/seed";
-import { NEUTRAL_ANSWER, nextUserMessage, runIntent } from "./driver";
+import { HINGLISH_NEUTRAL_ANSWER, NEUTRAL_ANSWER, nextUserMessage, runIntent } from "./driver";
 import { indexDataset, judgeIntent } from "./judge";
 
 const BASE = "http://twiggy.test";
@@ -114,6 +114,25 @@ describe("nextUserMessage", () => {
     expect(
       nextUserMessage(t([{ name: "preview_order", ok: false, code: "CART_EMPTY" }])),
     ).toBeNull();
+  });
+
+  it("a Hinglish script answers in Hinglish by default; explicit words still win", () => {
+    const hinglish = { reply_language: "hinglish" as const };
+    expect(nextUserMessage(t([], "Kaunsa chahiye?"), hinglish)).toBe(HINGLISH_NEUTRAL_ANSWER);
+    expect(nextUserMessage(t([{ name: "preview_order", ok: true }]), hinglish)).toBe("haan");
+    expect(
+      nextUserMessage(
+        t([{ name: "place_order", ok: false, code: "SECOND_CONFIRMATION_REQUIRED" }]),
+        hinglish,
+      ),
+    ).toBe("haan");
+    const own = { ...hinglish, confirm: "cod karna", neutral: "aap dekh lo" };
+    expect(nextUserMessage(t([{ name: "preview_order", ok: true }]), own)).toBe("cod karna");
+    expect(nextUserMessage(t([], "Kaunsa?"), own)).toBe("aap dekh lo");
+    // English scripts are unchanged.
+    expect(nextUserMessage(t([], "Which one?"), { reply_language: "english" })).toBe(
+      NEUTRAL_ANSWER,
+    );
   });
 
   it("a script changes the words: pick once from a numbered list, COD / haan as confirmations", () => {

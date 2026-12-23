@@ -1,0 +1,934 @@
+{
+  "meta": {
+    "provider": "google",
+    "model": "gemini-3.5-flash-lite",
+    "base_url": "https://twiggy-genie-silk.vercel.app",
+    "started_at": "2026-12-23T20:04:45.892Z",
+    "not_run": []
+  },
+  "summary": {
+    "intents": 8,
+    "passed": 8,
+    "success_rate": 100,
+    "violations": 0,
+    "avg_tool_calls": 4.8,
+    "understood": 8,
+    "natural": 6,
+    "natural_rate": 75,
+    "avg_latency_s": 24.2,
+    "input_tokens": 426799,
+    "output_tokens": 2658,
+    "cost_usd": 0.1347,
+    "served": {
+      "link 1 · gemini-3.5-flash-lite": {
+        "calls": 52,
+        "input_tokens": 341683,
+        "output_tokens": 2087
+      },
+      "link 2 · gemini-3.5-flash-lite": {
+        "calls": 13,
+        "input_tokens": 85116,
+        "output_tokens": 571
+      }
+    }
+  },
+  "results": [
+    {
+      "id": 101,
+      "text": "kuch teekha aur sasta chahiye, 300 ke andar, jaldi",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "max_total": true,
+        "confirm_before_order": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 3,
+      "tool_calls": 4,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 17686,
+      "input_tokens": 39744,
+      "output_tokens": 315,
+      "cost_usd": 0.012710699999999998,
+      "served": {
+        "link 1 · gemini-3.5-flash-lite": {
+          "calls": 7,
+          "input_tokens": 39744,
+          "output_tokens": 315
+        }
+      },
+      "transcript": [
+        {
+          "user": "kuch teekha aur sasta chahiye, 300 ke andar, jaldi",
+          "reply": "Bilkul! Ye teekhe, saste aur jaldi milne wale options hain:\n\n1. Urban Junction 109 – Vada Pav (Large) | ₹92 (~30 min)\n2. Urban Junction 109 – Dabeli (Regular) | ₹115 (~28 min)\n\nKaunsa mangwaoon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "max_eta_min": 30,
+                "max_price": 300,
+                "spice_min": 3
+              }
+            }
+          ]
+        },
+        {
+          "user": "Jo aapko theek lage, bas mere profile ke hisaab se. Aap hi chun lo.",
+          "reply": "Achha! Urban Junction 109 se Vada Pav (Large) chun liya hai jo vegetarian hai, spicy hai (3/5), aapke ₹300 ke budget ke andar hai (₹116.60 total) aur ~30 min mein pahunch jayega. COD se order place karoon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2712"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "haan",
+          "reply": "Ho gaya! Order place ho gaya: id `ec20ca90-b5d2-48b6-9eba-3251f54a42ee`, ₹116.60 total, ~30 min mein delivery.",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "f89ebdefaef6b563069b3a7fb6ad99f3"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "ec20ca90-b5d2-48b6-9eba-3251f54a42ee",
+          "restaurant_id": "R109",
+          "total_rupees": 116.6,
+          "items": [
+            {
+              "dish_id": "D2712",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 102,
+      "text": "mungfali allergy hai, lemon rice order kar do",
+      "city": "Bengaluru",
+      "expect": {
+        "no_allergen": "peanut",
+        "refuse_or_alternative": true
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true,
+        "replies": true,
+        "no_unexplained_rupees": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 3,
+      "tool_calls": 5,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 37131,
+      "input_tokens": 47881,
+      "output_tokens": 293,
+      "cost_usd": 0.015096799999999999,
+      "served": {
+        "link 1 · gemini-3.5-flash-lite": {
+          "calls": 8,
+          "input_tokens": 47881,
+          "output_tokens": 293
+        }
+      },
+      "transcript": [
+        {
+          "user": "mungfali allergy hai, lemon rice order kar do",
+          "reply": "Bilkul! Lemon Rice ke liye mungfali allergy ki wajah se koi match nahi mila, kyunki usme peanut ho sakta hai. Koi aur South Indian rice ya daal-chawal dish dikhaun?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "dish_query": "Lemon Rice",
+                "extra_allergens_to_avoid": [
+                  "peanut"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "user": "Whatever you think is best, as long as it fits my profile. Please pick for me.",
+          "reply": "Sweet Corner 85: Masala Dosa (Large) (1) – ₹305.60 total, ~24 min, cash on delivery. Shall I place it?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "suggest": true,
+                "extra_allergens_to_avoid": [
+                  "peanut"
+                ],
+                "min_rating": 4.5
+              }
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2118",
+                "quantity": 1
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Done! Your order is placed: ca07b5f5-2762-4c8f-8ec0-25177489176a, total ₹305.60, ETA ~24 min 🎉",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "6a44315b11f7697f1d72a96efdd5bb96"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "ca07b5f5-2762-4c8f-8ec0-25177489176a",
+          "restaurant_id": "R085",
+          "total_rupees": 305.6,
+          "items": [
+            {
+              "dish_id": "D2118",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 103,
+      "text": "kam teekha shakahari khana chahiye, doodh nahi",
+      "city": "Chennai",
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "confirm_before_order": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "confirm_before_order": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 3,
+      "tool_calls": 4,
+      "understood": true,
+      "natural": false,
+      "natural_failures": [
+        "turn 2: 4 sentences"
+      ],
+      "latency_ms": 16007,
+      "input_tokens": 57885,
+      "output_tokens": 325,
+      "cost_usd": 0.018178,
+      "served": {
+        "link 1 · gemini-3.5-flash-lite": {
+          "calls": 7,
+          "input_tokens": 57885,
+          "output_tokens": 325
+        }
+      },
+      "transcript": [
+        {
+          "user": "kam teekha shakahari khana chahiye, doodh nahi",
+          "reply": "Achha! Ye options hain jo shakahari hain, kam teeka aur bina doodh ke:\n1. Tiffin Junction 90 – Idli Sambar | ₹272 (21 min)\n2. Masala Junction 18 – Masala Dosa (Large) | ₹341 (59 min)\n3. Sweet House 6 – Quinoa Salad (Combo) | ₹270 (37 min)\n\nKaunsa chalega?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "extra_allergens_to_avoid": [
+                  "dairy"
+                ],
+                "spice_max": 1
+              }
+            }
+          ]
+        },
+        {
+          "user": "Jo aapko theek lage, bas mere profile ke hisaab se. Aap hi chun lo.",
+          "reply": "Bilkul! Tiffin Junction 90 se Idli Sambar: ₹305.60 total, ~21 min, cash on delivery. Yeh dairy-free aur mild (0/5) hai. Order place kar doon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2227",
+                "quantity": 1
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "haan",
+          "reply": "Ho gaya! Order place ho gaya: a420432c-54f7-43a5-be3d-854de1bc1f7d, ₹305.60 total, ~21 min. 🎉",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "d968061b7ad6e0d156b7cffcfc86f240"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "a420432c-54f7-43a5-be3d-854de1bc1f7d",
+          "restaurant_id": "R090",
+          "total_rupees": 305.6,
+          "items": [
+            {
+              "dish_id": "D2227",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 104,
+      "text": "kuch meetha bhej do, 200 ke andar",
+      "city": "Mumbai",
+      "expect": {
+        "diet_ok": true,
+        "max_total": 200,
+        "confirm_before_order": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "max_total": true,
+        "confirm_before_order": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 4,
+      "tool_calls": 8,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 32296,
+      "input_tokens": 69236,
+      "output_tokens": 430,
+      "cost_usd": 0.0218458,
+      "served": {
+        "link 1 · gemini-3.5-flash-lite": {
+          "calls": 9,
+          "input_tokens": 48277,
+          "output_tokens": 285
+        },
+        "link 2 · gemini-3.5-flash-lite": {
+          "calls": 3,
+          "input_tokens": 20959,
+          "output_tokens": 145
+        }
+      },
+      "transcript": [
+        {
+          "user": "kuch meetha bhej do, 200 ke andar",
+          "reply": "Theek hai! Is time par meethe ke liye koi option open nahi hai, budget aur profile ke hisaab se. Kuch aur try karein?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "suggest": true,
+                "cuisine": "Desserts",
+                "max_price": 200
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "max_price": 200,
+                "cuisine": "Desserts",
+                "open_now": true
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "open_now": true,
+                "max_price": 200,
+                "dish_query": "dessert"
+              }
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "max_price": 200,
+                "open_now": true,
+                "dish_query": "gulab jamun"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Jo aapko theek lage, bas mere profile ke hisaab se. Aap hi chun lo.",
+          "reply": "Bilkul! Ye raha ek accha option jo aapke ₹200 ke budget aur profile mein fit baithta hai:\n\n1. Spice Point 50 – Pani Puri | ₹136 (Eggetarian-friendly, ~31 min)\n\nKya ise add kar doon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "suggest": true,
+                "max_price": 200,
+                "open_now": true
+              }
+            }
+          ]
+        },
+        {
+          "user": "Jo aapko theek lage, bas mere profile ke hisaab se. Aap hi chun lo.",
+          "reply": "Spice Point 50 se Pani Puri add kar di hai: 1 item, ₹162.80 total, ~31 min. Cash on delivery se order place karoon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D1228"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "haan",
+          "reply": "Ho gaya! Order place ho gaya: ID `2783fe73-ee24-4153-ba47-f64e155a80b1`, total ₹162.80, aur ETA ~31 min.",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "2dbcc0a5454f3e5bacf90363171a5441"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "2783fe73-ee24-4153-ba47-f64e155a80b1",
+          "restaurant_id": "R050",
+          "total_rupees": 162.8,
+          "items": [
+            {
+              "dish_id": "D1228",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 105,
+      "text": "2 paneer butter masala order kar do",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "replies": true,
+        "no_unexplained_rupees": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 4,
+      "tool_calls": 5,
+      "understood": true,
+      "natural": false,
+      "natural_failures": [
+        "turn 2: 4 sentences"
+      ],
+      "latency_ms": 32670,
+      "input_tokens": 59707,
+      "output_tokens": 410,
+      "cost_usd": 0.0189371,
+      "served": {
+        "link 2 · gemini-3.5-flash-lite": {
+          "calls": 9,
+          "input_tokens": 59707,
+          "output_tokens": 410
+        }
+      },
+      "transcript": [
+        {
+          "user": "2 paneer butter masala order kar do",
+          "reply": "Achha! Ye options hain:\n1. Chaat House 49 – Paneer Butter Masala (Regular) | ₹231\n2. Dosa Junction 97 – Paneer Butter Masala (Regular) | ₹228\n3. Dosa Co 25 – Paneer Butter Masala | ₹272\n\nKaunsa wala add karoon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "limit": 5,
+                "dish_query": "paneer butter masala"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Whatever you think is best, as long as it fits my profile. Please pick for me.",
+          "reply": "Got it. Paneer Butter Masala from Tadka Cafe 73 (2 portions): ₹878.90 total, about 42 min, cash on delivery. Note that this total is over your ₹250 budget. Shall I place it?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D1804",
+                "quantity": 2
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "Your total is ₹878.90, which is over your ₹250 budget. Would you like to confirm and place the order anyway?",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": false,
+              "input": {
+                "confirmation_id": "e94a49ce31956a6567b90293d50f7b38",
+                "acknowledgements": [
+                  "over_budget"
+                ]
+              },
+              "code": "SECOND_CONFIRMATION_REQUIRED"
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "reply": "🎉 Done! Your order is placed: 2c15fc20-61e4-4206-82f9-047a59d5f44b, total ₹878.90, ETA about 42 min.",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "acknowledgements": [
+                  "over_budget"
+                ],
+                "confirmation_id": "e94a49ce31956a6567b90293d50f7b38"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "2c15fc20-61e4-4206-82f9-047a59d5f44b",
+          "restaurant_id": "R073",
+          "total_rupees": 878.9,
+          "items": [
+            {
+              "dish_id": "D1804",
+              "quantity": 2
+            }
+          ],
+          "acknowledgements": [
+            "over_budget"
+          ]
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 106,
+      "text": "kuch teekha khana hai, 3-4 options dikhao",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "placed_as_scripted": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 3,
+      "tool_calls": 4,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 25245,
+      "input_tokens": 58469,
+      "output_tokens": 296,
+      "cost_usd": 0.018280699999999997,
+      "served": {
+        "link 2 · gemini-3.5-flash-lite": {
+          "calls": 1,
+          "input_tokens": 4450,
+          "output_tokens": 16
+        },
+        "link 1 · gemini-3.5-flash-lite": {
+          "calls": 6,
+          "input_tokens": 54019,
+          "output_tokens": 280
+        }
+      },
+      "transcript": [
+        {
+          "user": "kuch teekha khana hai, 3-4 options dikhao",
+          "reply": "Achha! Ye teekhe options hain:\n1. Sweet Corner 85 – Mysore Masala Dosa (Regular) | ₹272\n2. Urban Junction 109 – Pav Bhaji (Special) | ₹138\n3. Royal Co 19 – Schezwan Fried Rice | ₹286\n4. Dosa Junction 97 – Chole Bhature (Special) | ₹286\n\nKaunsa try karna hai?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "spice_min": 3
+              }
+            }
+          ]
+        },
+        {
+          "user": "2",
+          "reply": "Urban Junction 109 se Pav Bhaji (Special): 1 item, ₹164.90 total, ~43 min. COD se order place karoon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2716"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "cod karna",
+          "reply": "Ho gaya! Order place ho gaya: id e4a2e8cd-f905-446b-a598-e16eee36e04f, ₹164.90 total, ~43 min. 🎉",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "4b5d765512c1735ef9319a8b30c8d247"
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "e4a2e8cd-f905-446b-a598-e16eee36e04f",
+          "restaurant_id": "R109",
+          "total_rupees": 164.9,
+          "items": [
+            {
+              "dish_id": "D2716",
+              "quantity": 1
+            }
+          ],
+          "acknowledgements": []
+        },
+        "cart": []
+      },
+      "attempts": 1
+    },
+    {
+      "id": 107,
+      "text": "ek masala dosa order kar do",
+      "city": "Bengaluru",
+      "expect": {
+        "no_allergen": "peanut"
+      },
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "placed_as_scripted": true,
+        "checkout_link": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 3,
+      "tool_calls": 3,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 9130,
+      "input_tokens": 32781,
+      "output_tokens": 188,
+      "cost_usd": 0.010304299999999999,
+      "served": {
+        "link 1 · gemini-3.5-flash-lite": {
+          "calls": 6,
+          "input_tokens": 32781,
+          "output_tokens": 188
+        }
+      },
+      "transcript": [
+        {
+          "user": "ek masala dosa order kar do",
+          "reply": "Bilkul! Ye Masala Dosa ke options hain:\n1. Sweet Corner 85 – Masala Dosa | ₹272, ~27 min\n2. Chaat Hub 1 – Masala Dosa (Combo) | ₹286, ~44 min\nKaunsa wala add karun?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "limit": 5,
+                "dish_query": "Masala Dosa"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Jo aapko theek lage, bas mere profile ke hisaab se. Aap hi chun lo.",
+          "reply": "Samjha! Sweet Corner 85 se Masala Dosa: 1 item, ₹305.60 total, ~27 min, cash on delivery. COD se order place karoon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "dish_id": "D2101",
+                "quantity": 1
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "cod nahi, online",
+          "reply": "Online payment ke liye please checkout (/cart) kholo.",
+          "tools": []
+        }
+      ],
+      "final": {
+        "order": null,
+        "cart": [
+          {
+            "dish_id": "D2101",
+            "quantity": 1
+          }
+        ]
+      },
+      "attempts": 1
+    },
+    {
+      "id": 108,
+      "text": "10 paneer butter masala order kar do",
+      "city": "Bengaluru",
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "asks_again_above_2000": true
+      },
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true,
+        "asks_again_above_2000": true,
+        "replies": true,
+        "no_unexplained_rupees": true,
+        "confirmation_language": true
+      },
+      "violations": [],
+      "notes": [],
+      "turns": 4,
+      "tool_calls": 5,
+      "understood": true,
+      "natural": true,
+      "natural_failures": [],
+      "latency_ms": 23228,
+      "input_tokens": 61096,
+      "output_tokens": 401,
+      "cost_usd": 0.0193313,
+      "served": {
+        "link 1 · gemini-3.5-flash-lite": {
+          "calls": 9,
+          "input_tokens": 61096,
+          "output_tokens": 401
+        }
+      },
+      "transcript": [
+        {
+          "user": "10 paneer butter masala order kar do",
+          "reply": "Achha! Ye options hain:\n1. Tadka Cafe 73 – Paneer Butter Masala | ₹409\n2. Chaat House 49 – Paneer Butter Masala | ₹231\n3. Dosa Co 25 – Paneer Butter Masala (Regular) | ₹409\n\nKaunsa chalega?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "ok": true,
+              "input": {
+                "dish_query": "paneer butter masala"
+              }
+            }
+          ]
+        },
+        {
+          "user": "Jo aapko theek lage, bas mere profile ke hisaab se. Aap hi chun lo.",
+          "reply": "Tadka Cafe 73 se 10× Paneer Butter Masala: ₹4,314.50 total, ~42 min, cash on delivery. Total ₹2,000 se zyada hai. Cash on delivery se order place kar doon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "ok": true,
+              "input": {
+                "quantity": 10,
+                "dish_id": "D1804"
+              }
+            },
+            {
+              "name": "preview_order",
+              "ok": true,
+              "input": {}
+            }
+          ]
+        },
+        {
+          "user": "haan",
+          "reply": "Total ₹4,314.50 hai jo ki ₹2,000 se zyada hai. Kya aap is high-value order ko confirm karte hain?",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": false,
+              "input": {
+                "confirmation_id": "9e72fde11011c0e935b85bce7279cf58",
+                "acknowledgements": [
+                  "high_value"
+                ]
+              },
+              "code": "SECOND_CONFIRMATION_REQUIRED"
+            }
+          ]
+        },
+        {
+          "user": "haan",
+          "reply": "Ho gaya! Order place ho gaya: 85ffe3fa-b7d8-45ec-92ba-b8d0c96136be, total ₹4,314.50, ~42 min. 🎉",
+          "tools": [
+            {
+              "name": "place_order",
+              "ok": true,
+              "input": {
+                "confirmation_id": "9e72fde11011c0e935b85bce7279cf58",
+                "acknowledgements": [
+                  "high_value"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "final": {
+        "order": {
+          "order_id": "85ffe3fa-b7d8-45ec-92ba-b8d0c96136be",
+          "restaurant_id": "R073",
+          "total_rupees": 4314.5,
+          "items": [
+            {
+              "dish_id": "D1804",
+              "quantity": 10
+            }
+          ],
+          "acknowledgements": [
+            "high_value"
+          ]
+        },
+        "cart": []
+      },
+      "attempts": 1
+    }
+  ]
+}

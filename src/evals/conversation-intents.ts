@@ -5,9 +5,10 @@
  * The simulated user follows `followups` line by line (see driver.ts).
  */
 import { rawIntentSchema, type RawIntent } from "@/server/data/dataset";
+import { HINGLISH_NEUTRAL_ANSWER } from "./driver";
 import type { UserScript } from "./hinglish-intents";
 
-const HINGLISH_NEUTRAL = "Jo aapko theek lage, bas mere profile ke hisaab se. Aap hi chun lo.";
+const HINGLISH_NEUTRAL = HINGLISH_NEUTRAL_ANSWER;
 
 export const CONVERSATION_INTENTS: RawIntent[] = [
   {

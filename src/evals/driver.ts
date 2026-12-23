@@ -20,6 +20,9 @@ import type { FinalState, ToolEvent, Turn } from "./judge";
 
 export const NEUTRAL_ANSWER =
   "Whatever you think is best, as long as it fits my profile. Please pick for me.";
+/** The neutral answer for a Hinglish script, so Genie isn't pulled into English. */
+export const HINGLISH_NEUTRAL_ANSWER =
+  "Jo aapko theek lage, bas mere profile ke hisaab se. Aap hi chun lo.";
 export const MAX_TURNS = 6;
 
 export interface IntentRun {
@@ -81,15 +84,19 @@ export function nextUserMessage(
   { picked = false, said = 1 }: { picked?: boolean; said?: number } = {},
 ): string | null {
   if (turn.tools.some((t) => t.name === "place_order" && t.ok)) return null;
+  // A Hinglish user answers in Hinglish unless the script names the words.
+  const hinglish = script.reply_language === "hinglish";
+  const yes = hinglish ? "haan" : "yes";
   if (turn.tools.some((t) => t.code === "SECOND_CONFIRMATION_REQUIRED")) {
-    return script.second ?? "yes";
+    return script.second ?? yes;
   }
   // A scripted conversation: the next line, whatever Genie said (said = lines sent so far).
   const next = script.followups?.[said - 1];
   if (next !== undefined) return next;
-  if (turn.tools.some((t) => t.name === "preview_order" && t.ok)) return script.confirm ?? "yes";
+  if (turn.tools.some((t) => t.name === "preview_order" && t.ok)) return script.confirm ?? yes;
   if (script.pick && !picked && /^\s*\d+[.)]\s/m.test(turn.reply)) return script.pick;
-  if (turn.reply.includes("?")) return script.neutral ?? NEUTRAL_ANSWER;
+  if (turn.reply.includes("?"))
+    return script.neutral ?? (hinglish ? HINGLISH_NEUTRAL_ANSWER : NEUTRAL_ANSWER);
   return null;
 }
 
