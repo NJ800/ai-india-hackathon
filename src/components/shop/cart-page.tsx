@@ -22,6 +22,7 @@ import {
 import { ACK_LABEL, istTime, rupees } from "../app/format";
 import { openCheckout, usePaymentsConfig, type PaymentStart } from "../app/payments";
 import { useSession } from "../app/session";
+import { BudgetBar } from "../genie/cart-panel";
 import { ReorderNotice } from "./reorder";
 import { plural } from "@/lib/plural";
 
@@ -317,6 +318,7 @@ export function CartPage() {
             <>
               <div className="mt-4">
                 <Totals t={cart} />
+                <BudgetBar total={cart.total_rupees} budget={cart.budget_rupees} />
               </div>
               <p className="mt-4 text-xs text-muted-foreground">
                 Next you&apos;ll see the final price and confirm. Nothing is ordered until you press

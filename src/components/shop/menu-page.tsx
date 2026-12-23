@@ -27,7 +27,7 @@ const profileReasons = (d: MenuDish) =>
   d.blocked_reasons.filter((b) => b.code !== "RESTAURANT_CLOSED");
 
 function Spice({ level }: { level: number }) {
-  if (level === 0) return null;
+  if (level === 0) return <span className="text-xs text-muted-foreground">Not spicy</span>;
   return (
     <span
       className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"
@@ -237,8 +237,11 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
                     </div>
                     <p className="num mt-0.5 text-sm text-muted-foreground">
                       {rupees(d.price_rupees)} · {d.eta_min} min
-                      {d.allergens && d.allergens.length > 0 && (
+                      {d.allergens && d.allergens.length > 0 ? (
                         <> · contains {d.allergens.map(allergenLabel).join(", ")}</>
+                      ) : (
+                        // Never "allergen-free": the data may not tag everything (BRIEF §5).
+                        <> · No allergens listed</>
                       )}
                     </p>
                     {d.why && (

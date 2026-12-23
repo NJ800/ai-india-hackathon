@@ -5,8 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { rupees } from "../api";
 import { ConfirmDialog, StatusBadge } from "../app/bits";
-import { istTime } from "../app/format";
-import { OrderTimeline, useOrder } from "../app/order-tracking";
+import { orderHeadline, OrderTimeline, useOrder } from "../app/order-tracking";
 
 /** Tracking card beside the chat: the order Genie last touched, or the latest one. */
 export function OrderCard({
@@ -51,7 +50,7 @@ export function OrderCard({
         {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
       </p>
       <p className="num mt-0.5 text-xs text-muted-foreground">
-        #{order.order_id.slice(0, 8)} · arrives ~{istTime(order.expected_delivery_at)} IST
+        #{order.order_id.slice(0, 8)} · {orderHeadline(order)} IST
       </p>
       <div className="mt-3">
         <OrderTimeline order={order} compact />

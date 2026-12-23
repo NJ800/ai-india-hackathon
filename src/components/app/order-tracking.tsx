@@ -74,46 +74,100 @@ export function useOrder(orderId: string | null) {
   return { order, error, loaded, cancel };
 }
 
-/** Vertical status timeline. Reached steps are filled; times are IST. */
+/**
+ * The title of an order: when it arrives, or what happened to it. A cancelled
+ * order never shows an arrival time (design brief §1 #7).
+ */
+export function orderHeadline(
+  order: Pick<OrderView, "status" | "cancelled_at" | "expected_delivery_at" | "timeline">,
+): string {
+  if (order.status === "CANCELLED") {
+    return order.cancelled_at ? `Cancelled at ${istTime(order.cancelled_at)}` : "Cancelled";
+  }
+  if (order.status === "DELIVERED") {
+    const at = order.timeline.find((s) => s.status === "DELIVERED")?.at;
+    return at ? `Delivered at ${istTime(at)}` : "Delivered";
+  }
+  return `Arriving about ${istTime(order.expected_delivery_at)}`;
+}
+
+/** The clock for progress lines; ticks on its own, never read during render. */
+function useNow(ms: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+/**
+ * Vertical status timeline (BRIEF §5): past steps ticked, the current step a
+ * peacock dot with a halo, future steps hollow with "~" times. The line to the
+ * next step fills by elapsed time. Delivered is green; cancelled is grey.
+ * Times are IST. A real <ol> with aria-current="step".
+ */
 export function OrderTimeline({ order, compact }: { order: OrderView; compact?: boolean }) {
-  const current = [...order.timeline].reverse().find((s) => s.reached)?.status;
+  const now = useNow(5000);
+  const steps = order.timeline;
+  const currentIdx = steps.reduce((acc, s, i) => (s.reached ? i : acc), -1);
+  const done = order.status === "DELIVERED";
+  const cancelled = order.status === "CANCELLED";
   return (
     <ol
       className={cn("relative", compact ? "space-y-1.5" : "space-y-3")}
       aria-label="Order progress"
     >
-      {order.timeline.map((s, i) => {
-        const last = i === order.timeline.length - 1;
-        const isCurrent = s.status === current;
-        const cancelled = s.status === "CANCELLED";
+      {steps.map((s, i) => {
+        const last = i === steps.length - 1;
+        const isCurrent = i === currentIdx;
+        const next = steps[i + 1];
+        // Share of the way from this step to the next, for the current step's line.
+        let fill = s.reached && next?.reached ? 1 : 0;
+        if (isCurrent && next && !next.reached && !done && !cancelled) {
+          const from = Date.parse(s.at);
+          const to = Date.parse(next.at);
+          fill = to > from ? Math.min(1, Math.max(0, (now - from) / (to - from))) : 0;
+        }
+        const tone = cancelled ? "bg-muted-foreground" : done ? "bg-success" : "bg-live";
         return (
-          <li key={s.status} className="relative flex items-start gap-3">
+          <li
+            key={s.status}
+            className="relative flex items-start gap-3"
+            aria-current={isCurrent ? "step" : undefined}
+          >
             {!last && (
               <span
                 aria-hidden
-                className={cn(
-                  "absolute top-4 left-[7px] w-px",
-                  compact ? "h-[calc(100%-0.25rem)]" : "h-[calc(100%-0.25rem)]",
-                  s.reached ? "bg-success/60" : "bg-border",
-                )}
-              />
+                className="absolute top-4 left-[7px] h-[calc(100%-0.25rem)] w-0.5 overflow-hidden rounded-full bg-border"
+              >
+                <span
+                  className={cn("block w-full transition-[height] duration-300", tone)}
+                  style={{ height: `${fill * 100}%` }}
+                />
+              </span>
             )}
             <span
               aria-hidden
               className={cn(
-                "relative z-10 mt-0.5 flex size-[15px] shrink-0 items-center justify-center rounded-full border",
-                s.reached && !cancelled && "border-success bg-success text-white",
-                s.reached && cancelled && "border-muted-foreground bg-muted-foreground text-white",
-                !s.reached && "border-border bg-card",
+                "relative z-10 mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2",
+                s.reached && !isCurrent && cn("border-transparent text-white", tone),
+                isCurrent &&
+                  (done || cancelled
+                    ? cn("border-transparent text-white", tone)
+                    : "border-live bg-live shadow-[0_0_0_4px_var(--live-soft)]"),
+                !s.reached && "border-input bg-card",
               )}
             >
-              {s.reached && <Check className="size-2.5" strokeWidth={3} />}
+              {s.reached && !(isCurrent && !done && !cancelled) && (
+                <Check className="size-2.5" strokeWidth={3} />
+              )}
             </span>
             <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3 text-sm">
               <span
                 className={cn(
                   !s.reached && "text-muted-foreground",
-                  isCurrent && "font-medium",
+                  isCurrent && "font-[650]",
                   compact && "text-xs",
                 )}
               >

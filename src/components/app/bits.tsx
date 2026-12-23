@@ -19,7 +19,26 @@ import { ORDER_STATUS_LABEL } from "./format";
  * The Indian veg / non-veg mark: a square outline with a dot (veg, green) or
  * triangle (non-veg, brown-red). Egg uses an amber dot. Labelled for screen readers.
  */
+/**
+ * Diet mark (BRIEF §5): veg = green circle in a square, egg = amber circle plus
+ * the word "Egg", non-veg = brown-red triangle. Shape carries the meaning, not
+ * colour alone, and there is always a text alternative.
+ */
 export function VegMark({ type, className }: { type: string; className?: string }) {
+  if (type === "egg") {
+    return (
+      <span className={cn("inline-flex shrink-0 items-center gap-1 text-egg", className)}>
+        <DietSquare type="egg" />
+        <span className="text-[11px] leading-none font-[650]" aria-hidden>
+          Egg
+        </span>
+      </span>
+    );
+  }
+  return <DietSquare type={type} className={className} />;
+}
+
+function DietSquare({ type, className }: { type: string; className?: string }) {
   const color = type === "veg" ? "text-veg" : type === "egg" ? "text-egg" : "text-nonveg";
   const label = type === "veg" ? "Vegetarian" : type === "egg" ? "Contains egg" : "Non-vegetarian";
   return (

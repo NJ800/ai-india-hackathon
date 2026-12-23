@@ -6,9 +6,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, ErrorState, ListSkeleton, StatusBadge } from "../app/bits";
-import { istDateTime, istTime, rupees } from "../app/format";
+import { istDateTime, rupees } from "../app/format";
 import { ReorderButton } from "./reorder";
-import { OrderTimeline, useOrder } from "../app/order-tracking";
+import { orderHeadline, OrderTimeline, useOrder } from "../app/order-tracking";
 import { PAYMENT_STATUS_LABEL } from "../app/payments";
 
 const ACK_DONE: Record<string, string> = {
@@ -83,11 +83,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           aria-live="polite"
         >
           <h2 id="progress-h" className="text-xl font-medium">
-            {order.status === "CANCELLED"
-              ? "Cancelled"
-              : order.status === "DELIVERED"
-                ? "Delivered"
-                : `Arriving about ${istTime(order.expected_delivery_at)} IST`}
+            {orderHeadline(order)} IST
           </h2>
           {live && (
             <p className="mt-1 text-sm text-muted-foreground">
