@@ -165,7 +165,7 @@ Update at the end of every phase: what's done, what's verified (with the command
 - Confirm card for every preview (8 states; buttons only send words; the gate decides). Mobile (< 860 px): cart bar + bottom sheet, chips hidden below 600 px of height.
 - Shared: egg mark with the word, "Not spicy" / "No allergens listed", budget bar (Genie + checkout), cart flash, new order timeline, `orderHeadline()` (fixes "arrives" on cancelled orders).
 - `docs/DESIGN_SYSTEM.md` rewritten (+ bonus feature patterns); DECISIONS section; screenshots `docs/screenshots/v3-*.png`.
-- Verified: see the final table in this section's commit message / report.
+- Verified: `pnpm lint && pnpm typecheck && pnpm test` (1111) `&& pnpm build && pnpm test:e2e` (32 + 1 skip) `&& pnpm test:browser` (36 + 1 skip, incl. axe light/dark on 5 pages, reduced motion, 390x844 / 390x600); `/mcp-smoke` on localhost 41 pass / 0 fail / 5 n/a; `git diff b0e717e -- src/server src/agent` empty. Not pushed or deployed.
 
 ## Open issues
 
