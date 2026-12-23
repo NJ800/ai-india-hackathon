@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Newsreader } from "next/font/google";
+import { Anek_Latin, Geist } from "next/font/google";
 import { ServiceWorkerRegister } from "@/components/app/sw-register";
 import { ThemeProvider } from "@/components/app/theme";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// Body: Geist (tabular figures for prices). Headings: Newsreader, an editorial serif.
-const body = Geist({ subsets: ["latin"], variable: "--font-body" });
-const display = Newsreader({ subsets: ["latin"], variable: "--font-display" });
+// Body: Geist (tabular figures for prices). Headings: Anek Latin (Ek Type), weight 650.
+// latin-ext holds the ₹ glyph, and only listed subsets are preloaded.
+const body = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-body" });
+const display = Anek_Latin({ subsets: ["latin", "latin-ext"], variable: "--font-display" });
 
 export const metadata: Metadata = {
   title: "Twiggy",
@@ -19,8 +20,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#C2410C" },
-    { media: "(prefers-color-scheme: dark)", color: "#1C1917" },
+    { media: "(prefers-color-scheme: light)", color: "#6A2450" },
+    { media: "(prefers-color-scheme: dark)", color: "#17131A" },
   ],
 };
 

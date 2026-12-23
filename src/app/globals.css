@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Tokens: docs/DESIGN_SYSTEM.md. Colour carries meaning only (accent = primary action). */
+/* Tokens: design/BRIEF.md §2 and docs/DESIGN_SYSTEM.md. Colour carries meaning only. */
 
 @custom-variant dark (&:is(.dark *));
 
@@ -17,6 +17,9 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-live: var(--live);
+  --color-live-soft: var(--live-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -46,62 +49,69 @@
 }
 
 :root {
+  /* design/BRIEF.md §2. Brinjal = you act. Peacock (live) = Genie is working. Status colours mean status only. */
   --radius: 0.5rem;
-  --background: oklch(0.982 0.006 85); /* warm off-white, #FBF8F3 */
-  --foreground: oklch(0.216 0.006 56); /* near-black, #1C1917 */
-  --card: oklch(1 0 0);
+  --background: #faf7f2;
+  --foreground: #211a1e;
+  --card: #ffffff;
   --card-foreground: var(--foreground);
-  --popover: oklch(1 0 0);
+  --popover: #ffffff;
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.553 0.195 38.4); /* saffron, #C2410C, 5.2:1 on white */
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.955 0.008 80);
+  --primary: #6a2450; /* brinjal: 10.6:1 with white text */
+  --primary-foreground: #ffffff;
+  --primary-soft: #f7ecf2; /* your messages, focus halo */
+  --live: #17597a; /* peacock: thinking, trace, current order step, focus ring */
+  --live-soft: #e8f1f6;
+  --secondary: #f1ece4;
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.955 0.008 80);
-  --muted-foreground: oklch(0.47 0.012 60); /* ≥ 5.5:1 on background */
-  --accent: oklch(0.945 0.01 80); /* hover surfaces, not the brand accent */
+  --muted: #f1ece4;
+  --muted-foreground: #62565c;
+  --accent: #f1ece4; /* hover surfaces, not a brand colour */
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.505 0.213 27.5); /* #B91C1C */
-  --danger-soft: oklch(0.971 0.013 17.4);
-  --success: oklch(0.527 0.154 150); /* #15803D */
-  --success-soft: oklch(0.962 0.044 156.7);
-  --warning: oklch(0.555 0.163 48.998); /* #B45309 */
-  --warning-soft: oklch(0.987 0.022 95.3);
-  --veg: oklch(0.527 0.154 150);
-  --egg: oklch(0.666 0.179 58.3);
-  --nonveg: oklch(0.444 0.177 26.9);
-  --border: oklch(0.905 0.01 80);
-  --input: oklch(0.87 0.012 80);
-  --ring: oklch(0.553 0.195 38.4);
+  --destructive: #b3201f;
+  --danger-soft: #fdedec;
+  --success: #1b6b3a;
+  --success-soft: #e6f4ea;
+  --warning: #8a4b00;
+  --warning-soft: #fff4dc;
+  --veg: #1b7a3d;
+  --egg: #a86200;
+  --nonveg: #8f2a1b;
+  --border: #e4dcd3; /* decorative dividers only */
+  --input: #8e8188; /* borders of inputs, checkboxes, outline buttons (3:1) */
+  --ring: #17597a;
 }
 
 .dark {
-  --background: oklch(0.19 0.006 56);
-  --foreground: oklch(0.955 0.006 85);
-  --card: oklch(0.225 0.006 56);
+  --background: #17131a;
+  --foreground: #f4eff1;
+  --card: #201b23;
   --card-foreground: var(--foreground);
-  --popover: oklch(0.225 0.006 56);
+  --popover: #201b23;
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.705 0.187 47.6); /* lighter saffron on dark */
-  --primary-foreground: oklch(0.19 0.006 56);
-  --secondary: oklch(0.27 0.006 56);
+  --primary: #e9a6cb;
+  --primary-foreground: #17131a;
+  --primary-soft: #3a2232;
+  --live: #8cc7e6;
+  --live-soft: #1b2f3b;
+  --secondary: #2a242d;
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.27 0.006 56);
-  --muted-foreground: oklch(0.74 0.01 70);
-  --accent: oklch(0.29 0.006 56);
+  --muted: #2a242d;
+  --muted-foreground: #b5aab1;
+  --accent: #2a242d;
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.704 0.191 22.2);
-  --danger-soft: oklch(0.28 0.06 25);
-  --success: oklch(0.792 0.209 151.7);
-  --success-soft: oklch(0.27 0.05 150);
-  --warning: oklch(0.828 0.189 84.4);
-  --warning-soft: oklch(0.29 0.05 70);
-  --veg: oklch(0.792 0.209 151.7);
-  --egg: oklch(0.828 0.189 84.4);
-  --nonveg: oklch(0.704 0.191 22.2);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.705 0.187 47.6);
+  --destructive: #ff9a92;
+  --danger-soft: #421e1d;
+  --success: #7fd69b;
+  --success-soft: #1a3324;
+  --warning: #f3be62;
+  --warning-soft: #38290f;
+  --veg: #6fd08f;
+  --egg: #f0b24a;
+  --nonveg: #f0907f;
+  --border: #3a333d;
+  --input: #80747d;
+  --ring: #8cc7e6;
 }
 
 @layer base {
@@ -118,6 +128,7 @@
   h2,
   h3 {
     @apply font-heading tracking-tight;
+    font-weight: 650;
   }
   /* Prices, totals, ETAs and ratings line up in columns. */
   .num {
@@ -128,6 +139,7 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important; /* stop looping skeletons and pulses too */
       transition-duration: 0.01ms !important;
     }
   }

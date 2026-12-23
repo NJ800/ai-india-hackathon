@@ -93,7 +93,7 @@ export async function openCheckout(
       order_id: start.razorpay_order_id,
       name: "Twiggy",
       description: `${start.restaurant_name} (test mode, no real money)`,
-      theme: { color: "#C2410C" },
+      theme: { color: "#6A2450" },
       handler: (r: CheckoutSuccess) => resolve(r),
       modal: { ondismiss: () => resolve(null), confirm_close: true },
     });

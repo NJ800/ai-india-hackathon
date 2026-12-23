@@ -26,7 +26,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "go
     <div className="rounded-xl border bg-card px-4 py-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
-        className={`num mt-0.5 text-xl font-medium ${tone === "good" ? "text-emerald-700 dark:text-emerald-400" : tone === "bad" ? "text-destructive" : ""}`}
+        className={`num mt-0.5 text-xl font-medium ${tone === "good" ? "text-success" : tone === "bad" ? "text-destructive" : ""}`}
       >
         {value}
       </dd>
@@ -63,7 +63,7 @@ function RunSummary({ run, title }: { run: EvalRun; title: string }) {
             <details>
               <summary className="flex cursor-pointer list-none items-start gap-3">
                 <span
-                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${r.success ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"}`}
+                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${r.success ? "bg-success-soft text-success" : "bg-danger-soft text-destructive"}`}
                 >
                   {r.success ? "Pass" : "Fail"}
                 </span>
