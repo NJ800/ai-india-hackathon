@@ -18,6 +18,9 @@ import { understand } from "./understand";
  *   asks first ("Chowmein ₹305.60 ka padega, aapne ₹200 bola tha. Chalega?").
  *   This is a soft gate: a yes lets it through. Profile rules (diet, allergens,
  *   budget, ₹2,000) stay hard and server-enforced, unchanged.
+ * - A quantity the user states ("10 paneer biryanis") is kept too. A summary with
+ *   fewer portions is not shown: Genie must keep the number or ask (eval #5: the
+ *   model cut 10 to 1 to fit the budget, so the ₹2,000 double confirmation never ran).
  */
 
 export interface ConversationLimits {
@@ -33,6 +36,8 @@ export interface ConversationLimits {
    * (searches stay filtered; profile budget and ₹2,000 still need their yes).
    */
   quantityRaised: boolean;
+  /** Portions the user asked for ("10 paneer biryanis"), or null when not stated / waived. */
+  statedQuantity: number | null;
 }
 
 const LIFT_PRICE =
@@ -40,6 +45,10 @@ const LIFT_PRICE =
 // Accepting a total over their own cap ("chalega", "theek hai", "fine").
 const ACCEPT =
   /^\s*(chalega|chal jayega|chalta hai|theek hai|thik hai|fine|ok|okay|that'?s fine|no problem)\b/i;
+// A yes to the "fewer portions than you asked for?" question.
+const YES_START = /^\s*(yes|yeah|yep|sure|haan|han|ha)\b/i;
+// "Just one": the user waives a number they stated earlier.
+const JUST_ONE = /\b(just|only) one\b|\bek hi\b|\bsirf ek\b|\bsingle portion\b/i;
 const LIFT_TIME = /\b(time koi baat nahi|koi jaldi nahi|no rush|take your time|der chalegi)\b/i;
 
 const textOf = (m: UIMessage) =>
@@ -48,32 +57,35 @@ const textOf = (m: UIMessage) =>
     .map((p) => p.text)
     .join(" ");
 
-interface Refusal {
-  total: number;
+interface ToolRefusal {
+  code?: string;
+  details?: { total_rupees?: number };
 }
-/** The LIMIT_EXCEEDED refusal in an assistant message, if any. */
-function limitRefusal(m: UIMessage | undefined): Refusal | null {
+
+/** The first soft refusal with `code` in an assistant message, if any. */
+function findRefusal(m: UIMessage | undefined, code: string): ToolRefusal | null {
   if (m?.role !== "assistant") return null;
   for (const part of m.parts) {
-    const p = part as {
-      type: string;
-      output?: { isError?: boolean; content?: { text?: string }[] };
-    };
+    const p = part as { output?: { isError?: boolean; content?: { text?: string }[] } };
     if (!p.output?.isError) continue;
     try {
-      const j = JSON.parse(p.output.content?.[0]?.text ?? "") as {
-        code?: string;
-        details?: { total_rupees?: number };
-      };
-      if (j.code === "LIMIT_EXCEEDED" && typeof j.details?.total_rupees === "number") {
-        return { total: j.details.total_rupees };
-      }
+      const j = JSON.parse(p.output.content?.[0]?.text ?? "") as ToolRefusal;
+      if (j.code === code) return j;
     } catch {
-      // not ours
+      // not one of ours
     }
   }
   return null;
 }
+
+/** The total Genie asked about in a LIMIT_EXCEEDED refusal, if any. */
+function askedTotal(m: UIMessage | undefined): number | null {
+  const total = findRefusal(m, "LIMIT_EXCEEDED")?.details?.total_rupees;
+  return typeof total === "number" ? total : null;
+}
+
+/** True when the user said yes / "chalega" to Genie's last question. */
+const acceptsQuestion = (text: string) => isAffirmative(text) || ACCEPT.test(text);
 
 /** Limits as they stand after these messages (latest statement wins). */
 export function conversationLimits(messages: readonly UIMessage[]): ConversationLimits {
@@ -82,6 +94,7 @@ export function conversationLimits(messages: readonly UIMessage[]): Conversation
     maxEta: null,
     acceptedTotal: null,
     quantityRaised: false,
+    statedQuantity: null,
   };
   messages.forEach((m, i) => {
     if (m.role !== "user") return;
@@ -103,12 +116,30 @@ export function conversationLimits(messages: readonly UIMessage[]): Conversation
     }
     if (LIFT_TIME.test(text)) lim.maxEta = null;
     if (u.maxEta != null) lim.maxEta = u.maxEta;
+
     // "Chalega" / yes right after Genie asked about going over the cap.
-    const asked = limitRefusal(messages[i - 1]);
-    if (asked && u.priceCap == null && (isAffirmative(text) || ACCEPT.test(text)))
-      lim.acceptedTotal = asked.total;
+    const asked = askedTotal(messages[i - 1]);
+    if (asked !== null && u.priceCap == null && acceptsQuestion(text)) lim.acceptedTotal = asked;
+
+    lim.statedQuantity = nextStatedQuantity(lim.statedQuantity, text, u, messages[i - 1]);
   });
   return lim;
+}
+
+/** The quantity to hold the user to after this message of theirs. */
+function nextStatedQuantity(
+  current: number | null,
+  text: string,
+  u: ReturnType<typeof understand>,
+  previous: UIMessage | undefined,
+): number | null {
+  const stated = u.quantitySet ?? u.quantity;
+  if (stated !== undefined) return stated > 1 ? stated : null;
+  if (JUST_ONE.test(text)) return null;
+  // A yes to "you asked for 10, this has 1: is that OK?" accepts the smaller order.
+  const yes = acceptsQuestion(text) || YES_START.test(text);
+  if (findRefusal(previous, "QUANTITY_MISMATCH") && yes) return null;
+  return current;
 }
 
 const inr = (n: number) => `₹${Number.isInteger(n) ? n : n.toFixed(2)}`;
@@ -132,11 +163,13 @@ export function overCapQuestion(
   return `${what} comes to ${inr(total)}, and you said under ${inr(cap)}. Is that OK, or shall I find something under ${inr(cap)}?`;
 }
 
-const refusal = (message: string, details: Record<string, unknown>) => ({
+const refusal = (
+  message: string,
+  details: Record<string, unknown>,
+  code: "LIMIT_EXCEEDED" | "QUANTITY_MISMATCH" = "LIMIT_EXCEEDED",
+) => ({
   isError: true,
-  content: [
-    { type: "text" as const, text: JSON.stringify({ code: "LIMIT_EXCEEDED", message, details }) },
-  ],
+  content: [{ type: "text" as const, text: JSON.stringify({ code, message, details }) }],
 });
 
 interface SearchResult {
@@ -150,7 +183,14 @@ interface SearchResult {
 interface PreviewData {
   total_rupees?: number;
   eta_min?: number;
-  items?: { name: string }[];
+  items?: { name: string; quantity?: number }[];
+}
+
+/** Portions in a summary (2 dosa + 3 idli = 5), or null if the summary doesn't say. */
+function portions(d: PreviewData): number | null {
+  const items = d.items ?? [];
+  if (items.length === 0 || items.some((item) => typeof item.quantity !== "number")) return null;
+  return items.reduce((sum, item) => sum + item.quantity!, 0);
 }
 
 /** Wraps search / preview with the user's own limits (see the file comment). */
@@ -160,7 +200,7 @@ export function withConversationLimits(
   language: ReplyLanguage,
 ): ToolSet {
   const lim = conversationLimits(messages);
-  if (lim.priceCap === null && lim.maxEta === null) return tools;
+  if (lim.priceCap === null && lim.maxEta === null && lim.statedQuantity === null) return tools;
   const out: ToolSet = { ...tools };
   // Allergens the user asked to avoid in the chat: every result already excludes them.
   const met = requestAllergens(messages.filter((m) => m.role === "user").map(textOf)).map(
@@ -241,6 +281,16 @@ export function withConversationLimits(
         };
         const d = res?.isError ? undefined : res?.structuredContent;
         if (!d || typeof d.total_rupees !== "number") return res;
+
+        const got = portions(d);
+        if (lim.statedQuantity !== null && got !== null && got < lim.statedQuantity) {
+          return refusal(
+            `Not shown: the user asked for ${lim.statedQuantity} portions and this order has ${got}. Never reduce the quantity to fit a budget: the budget and ₹2,000 confirmations will ask the user themselves. Set the quantity to ${lim.statedQuantity} and preview again, or ask the user whether ${got} is enough.`,
+            { stated_quantity: lim.statedQuantity, cart_quantity: got },
+            "QUANTITY_MISMATCH",
+          );
+        }
+
         const what = d.items?.[0]?.name.replace(/\s*\([^)]*\)\s*$/g, "") ?? "This order";
         const overPrice =
           lim.priceCap !== null &&
@@ -280,6 +330,9 @@ export function limitsNote(lim: ConversationLimits): string | null {
     );
   }
   if (lim.maxEta !== null) parts.push(`within ${lim.maxEta} min`);
+  if (lim.statedQuantity !== null) {
+    parts.push(`${lim.statedQuantity} portions (keep this number; never cut it to fit a budget)`);
+  }
   return parts.length
     ? `User's own limits (code-enforced, mention them as met): ${parts.join("; ")}.`
     : null;

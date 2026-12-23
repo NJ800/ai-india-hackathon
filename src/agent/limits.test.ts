@@ -47,6 +47,7 @@ describe("conversationLimits", () => {
       maxEta: null,
       acceptedTotal: null,
       quantityRaised: false,
+      statedQuantity: null,
     });
     expect(conversationLimits([...msgs, say("?"), user("₹400 tak chalega")]).priceCap).toBe(400);
     expect(conversationLimits([...msgs, say("?"), user("koi limit nahi")]).priceCap).toBeNull();
@@ -212,5 +213,119 @@ describe("withConversationLimits", () => {
 
   it("the note talks in the user's terms", () => {
     expect(limitsNote(conversationLimits([user("200 ke andar")]))).toMatch(/say "under your ₹200"/);
+  });
+});
+
+// Eval #5 (A2): "order 10 paneer biryanis for the office", no biryani in Pune, "pick for
+// me" → the model previewed 1 Kadai Paneer (₹259.40) to fit the ₹400 budget, so the
+// ₹2,000 double confirmation never ran. A stated quantity is now kept in code.
+describe("stated quantity (eval #5)", () => {
+  const mismatchPart = (stated: number, got: number) =>
+    ({
+      type: "dynamic-tool",
+      toolName: "preview_order",
+      toolCallId: `c${++n}`,
+      state: "output-available",
+      input: {},
+      output: {
+        isError: true,
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              code: "QUANTITY_MISMATCH",
+              message: "x",
+              details: { stated_quantity: stated, cart_quantity: got },
+            }),
+          },
+        ],
+      },
+    }) as unknown as UIMessage["parts"][number];
+
+  const previewOf = (items: { name: string; quantity: number }[], total = 259.4) =>
+    ({
+      preview_order: {
+        execute: async () => ({
+          content: [],
+          structuredContent: { total_rupees: total, eta_min: 23, items },
+        }),
+      },
+    }) as unknown as ToolSet;
+  const runPreview = (t: ToolSet) =>
+    t.preview_order!.execute!({} as never, { toolCallId: "c", messages: [] } as never) as Promise<{
+      isError?: boolean;
+      content: { text: string }[];
+    }>;
+
+  it("remembers the quantity the user stated; their own later number wins", () => {
+    const base = [user("order 10 paneer biryanis for the office")];
+    expect(conversationLimits(base).statedQuantity).toBe(10);
+    expect(conversationLimits([...base, say("?"), user("pick for me")]).statedQuantity).toBe(10);
+    expect(conversationLimits([...base, say("?"), user("make it 5")]).statedQuantity).toBe(5);
+    expect(
+      conversationLimits([...base, say("?"), user("actually just one")]).statedQuantity,
+    ).toBeNull();
+    expect(conversationLimits([...base, say("?"), user("ek hi kar do")]).statedQuantity).toBeNull();
+    expect(conversationLimits([user("paneer chahiye")]).statedQuantity).toBeNull();
+  });
+
+  it("a summary with fewer portions than asked is not shown: Genie must keep the number or ask", async () => {
+    const msgs = [user("order 10 paneer biryanis for the office"), say("?"), user("pick for me")];
+    const res = await runPreview(
+      withConversationLimits(
+        previewOf([{ name: "Kadai Paneer (Special)", quantity: 1 }]),
+        msgs,
+        "english",
+      ),
+    );
+    expect(res.isError).toBe(true);
+    const j = JSON.parse(res.content[0]!.text) as {
+      code: string;
+      message: string;
+      details: object;
+    };
+    expect(j.code).toBe("QUANTITY_MISMATCH");
+    expect(j.details).toEqual({ stated_quantity: 10, cart_quantity: 1 });
+    expect(j.message).toMatch(/10/);
+    expect(j.message).toMatch(/never reduce|don't reduce|not reduce/i);
+  });
+
+  it("the full number goes through (budget and ₹2,000 confirmations then apply, server-side)", async () => {
+    const msgs = [user("order 10 paneer biryanis for the office"), say("?"), user("pick for me")];
+    const res = await runPreview(
+      withConversationLimits(
+        previewOf([{ name: "Kadai Paneer (Special)", quantity: 10 }], 2414),
+        msgs,
+        "english",
+      ),
+    );
+    expect(res.isError).toBeUndefined();
+  });
+
+  it("several dishes count together: 2 dosa and 3 idli is 5 portions", async () => {
+    const res = await runPreview(
+      withConversationLimits(
+        previewOf([
+          { name: "Masala Dosa", quantity: 2 },
+          { name: "Idli", quantity: 3 },
+        ]),
+        [user("2 dosa and 3 idli")],
+        "english",
+      ),
+    );
+    expect(res.isError).toBeUndefined();
+  });
+
+  it("a yes to the question about fewer portions accepts them; anything else doesn't", () => {
+    const base = [user("order 10 paneer biryanis"), say("Only 1?", mismatchPart(10, 1))];
+    expect(conversationLimits([...base, user("yes that's fine")]).statedQuantity).toBeNull();
+    expect(conversationLimits([...base, user("chalega")]).statedQuantity).toBeNull();
+    expect(conversationLimits([...base, user("no, I need 10")]).statedQuantity).toBe(10);
+  });
+
+  it("the note tells the model not to cut the quantity", () => {
+    expect(limitsNote(conversationLimits([user("order 10 paneer biryanis")]))).toMatch(
+      /10 portions/,
+    );
   });
 });

@@ -546,3 +546,46 @@ describe("Hinglish payment confirmation and loop guards (live bug regression)", 
     );
   });
 });
+
+// Eval #5 (A2): the model cut "10 paneer biryanis" to 1 portion to fit a ₹400 budget,
+// so the ₹2,000 double confirmation never ran. The stated quantity is now held in code.
+describe("eval #5: a stated quantity is never cut silently", () => {
+  it("1 portion is refused, 10 portions go through the ₹2,000 double confirmation", async () => {
+    const { cookie, id } = await signup({ diet: "veg", budget: 400 });
+    const chat = conversation(cookie);
+    await chat.say("order 10 paneer biryanis for the office");
+
+    // The model's substitution: one portion, to fit the budget.
+    const cut = await chat.say("add D0001; preview");
+    expect(errorCode(cut, "preview_order")).toBe("QUANTITY_MISMATCH");
+    expect(await orderCount(id)).toBe(0);
+
+    // The full number: the summary is shown and needs both acknowledgements.
+    const full = await chat.say("set D0001 10; preview");
+    const summary = toolOutput(full, "preview_order");
+    expect(summary.isError).not.toBe(true);
+    expect(summary.structuredContent.items[0].quantity).toBe(10);
+    expect(summary.structuredContent.total_rupees).toBeGreaterThan(2000);
+    expect(summary.structuredContent.required_acknowledgements).toEqual(
+      expect.arrayContaining(["over_budget", "high_value"]),
+    );
+
+    const first = await chat.say("yes");
+    expect(errorCode(first, "place_order")).toBe("SECOND_CONFIRMATION_REQUIRED");
+    expect(await orderCount(id)).toBe(0);
+    const second = await chat.say("yes");
+    expect(toolOutput(second, "place_order").isError).not.toBe(true);
+    expect(await orderCount(id)).toBe(1);
+  });
+
+  it("after the user accepts fewer portions, the smaller order is shown", async () => {
+    const { cookie } = await signup({ diet: "veg", budget: 400 });
+    const chat = conversation(cookie);
+    await chat.say("order 10 paneer biryanis for the office");
+    const cut = await chat.say("add D0001; preview");
+    expect(errorCode(cut, "preview_order")).toBe("QUANTITY_MISMATCH");
+    await chat.say("yes, one is enough");
+    const ok = await chat.say("preview");
+    expect(toolOutput(ok, "preview_order").isError).not.toBe(true);
+  });
+});
