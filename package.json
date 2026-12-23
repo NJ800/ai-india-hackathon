@@ -21,6 +21,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/db-migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env scripts/db-seed.ts",
+    "demo:account": "tsx --env-file-if-exists=.env scripts/demo-account.ts",
     "test:e2e": "tsx scripts/e2e.ts",
     "mcp:smoke": "tsx scripts/e2e.ts",
     "eval": "tsx --env-file-if-exists=.env scripts/eval.ts",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
+import { DEMO_ACCOUNT } from "@/lib/demo-account";
 
 export const metadata: Metadata = { title: "Sign in · Twiggy" };
 
@@ -19,6 +20,26 @@ function Guardrails({ dark }: { dark?: boolean }) {
         Orders over your budget or ₹2,000 need your explicit OK.
       </li>
     </ul>
+  );
+}
+
+/** Shared test login for reviewers (text only: they type it into the form). */
+function DemoAccountHint() {
+  return (
+    <div
+      data-testid="demo-account"
+      className="mt-4 rounded-xl border border-dashed px-4 py-3 text-sm"
+    >
+      <p className="font-medium">Just looking? Use the demo account</p>
+      <p className="mt-1 text-muted-foreground">
+        Email <code className="font-mono text-foreground">{DEMO_ACCOUNT.email}</code> · Password{" "}
+        <code className="font-mono text-foreground">{DEMO_ACCOUNT.password}</code>
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Vegetarian, peanut allergy, Bengaluru, ₹500 budget. Shared by everyone; test orders only, no
+        real money.
+      </p>
+    </div>
   );
 }
 
@@ -68,6 +89,7 @@ export default function LoginPage() {
           <div className="mt-6 rounded-2xl border bg-card p-6 shadow-sm sm:p-7">
             <AuthForm />
           </div>
+          <DemoAccountHint />
           <div className="mt-6 lg:hidden">
             <Guardrails />
           </div>

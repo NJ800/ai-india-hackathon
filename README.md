@@ -4,6 +4,8 @@ Food ordering for 6 Indian cities, as a commerce API, a **remote MCP server**, a
 
 **Live:** https://twiggy-genie-silk.vercel.app (restaurants at `/`, Genie chat at `/genie`) · MCP endpoint: `https://twiggy-genie-silk.vercel.app/mcp`
 
+**Demo account:** `demo@twiggy-genie.app` / `genie-demo-2026` (vegetarian, peanut allergy, Bengaluru, ₹500 budget; shared, test orders only). Or create your own account at `/login`.
+
 ```bash
 export BASE_URL=https://twiggy-genie-silk.vercel.app
 ```

@@ -21,7 +21,7 @@ export default defineConfig({
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: `pnpm db:seed && pnpm exec next dev --port ${PORT}`,
+        command: `pnpm db:seed && pnpm demo:account && pnpm exec next dev --port ${PORT}`,
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
