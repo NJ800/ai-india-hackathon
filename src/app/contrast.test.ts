@@ -44,6 +44,17 @@ const TEXT: [string, string][] = [
   ["success", "success-soft"],
   ["warning", "warning-soft"],
   ["destructive", "danger-soft"],
+  // Design v2: text on the hero gradient and on the tinted bands.
+  ["hero-ink", "hero-a"],
+  ["hero-ink", "hero-b"],
+  ["foreground", "turmeric-soft"],
+  ["foreground", "saffron-soft"],
+  ["foreground", "chilli-soft"],
+  ["foreground", "mint-soft"],
+  ["muted-foreground", "turmeric-soft"],
+  ["muted-foreground", "saffron-soft"],
+  ["muted-foreground", "chilli-soft"],
+  ["muted-foreground", "mint-soft"],
 ];
 const GRAPHIC: [string, string][] = [
   ["input", "card"],

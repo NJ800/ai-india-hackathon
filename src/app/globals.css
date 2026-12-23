@@ -39,6 +39,18 @@
   --color-veg: var(--veg);
   --color-egg: var(--egg);
   --color-nonveg: var(--nonveg);
+  /* Food accents (design v2): decoration only, never a button, a status or a diet mark. */
+  --color-turmeric: var(--turmeric);
+  --color-saffron: var(--saffron);
+  --color-chilli: var(--chilli);
+  --color-mint: var(--mint);
+  --color-turmeric-soft: var(--turmeric-soft);
+  --color-saffron-soft: var(--saffron-soft);
+  --color-chilli-soft: var(--chilli-soft);
+  --color-mint-soft: var(--mint-soft);
+  --color-hero-a: var(--hero-a);
+  --color-hero-b: var(--hero-b);
+  --color-hero-ink: var(--hero-ink);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -80,6 +92,21 @@
   --border: #e4dcd3; /* decorative dividers only */
   --input: #8e8188; /* borders of inputs, checkboxes, outline buttons (3:1) */
   --ring: #17597a;
+  /* Food accents (design/v2/BRIEF_V2.md §2). Decoration only: bands, icons, the hero, celebration. */
+  --turmeric: #f7bd3b;
+  --saffron: #ef9a2e;
+  --chilli: #c8402a;
+  --mint: #57b894;
+  --turmeric-soft: #ffefc4;
+  --saffron-soft: #ffe3bd;
+  --chilli-soft: #fbdfd6;
+  --mint-soft: #d9f0e5;
+  --hero-a: #fbcb55;
+  --hero-b: #f4a637;
+  --hero-ink: #2b120d;
+  --kolam: rgb(74 29 22 / 0.13);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lift: 0 14px 30px -12px rgb(74 29 22 / 0.35);
 }
 
 .dark {
@@ -112,6 +139,19 @@
   --border: #3a333d;
   --input: #80747d;
   --ring: #8cc7e6;
+  --turmeric: #f7bd3b;
+  --saffron: #ef9a2e;
+  --chilli: #c8402a;
+  --mint: #57b894;
+  --turmeric-soft: #3a2b10;
+  --saffron-soft: #40270f;
+  --chilli-soft: #41201a;
+  --mint-soft: #16322a;
+  --hero-a: #6b2a18;
+  --hero-b: #3d1512;
+  --hero-ink: #ffeccb;
+  --kolam: rgb(247 189 59 / 0.14);
+  --lift: 0 14px 30px -10px rgb(0 0 0 / 0.7);
 }
 
 @layer base {
@@ -162,6 +202,21 @@
 @utility text-fluid-h1 {
   font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
   line-height: 1.1;
+}
+
+/* Design v2: hero 42–80 px at 750; section titles 28–40 px at 700. */
+@utility text-display {
+  font-size: clamp(2.625rem, 1.55rem + 4.6vw, 5rem);
+  font-weight: 750;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+@utility text-section {
+  font-size: clamp(1.75rem, 1.35rem + 1.7vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
 }
 
 @utility text-fluid-h2 {
