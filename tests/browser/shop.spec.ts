@@ -94,10 +94,20 @@ test("browse, guardrails, checkout with acknowledgements, track and cancel", asy
   await expect(page.getByTestId("cart-count")).toHaveText("0");
   await expect(page.getByText("You confirmed this order was over ₹2,000.")).toBeVisible();
   await expect(page.getByTestId("payment-status")).toHaveText("Cash on delivery");
+  // The route drawing says what it is, and a live order has its scooter.
+  const route = page.getByTestId("route-map");
+  await expect(route).toContainText(
+    "The route is a drawing, timed from the order. It isn't a live map.",
+  );
+  await expect(route.getByTestId("route-scooter")).toHaveCount(1);
   await page.getByRole("button", { name: "Cancel order" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Cancel order" }).click();
   await expect(page.getByTestId("order-status")).toHaveText("Cancelled");
   await expect(page.getByTestId("payment-status")).toHaveText("Cash on delivery · not charged");
+  // Cancelled: no scooter and no arrival time anywhere on the page.
+  await expect(route.getByTestId("route-scooter")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^Cancelled/ })).toBeVisible();
+  await expect(page.getByText(/Arriving/)).toHaveCount(0);
 
   // History lists it.
   await page.getByRole("link", { name: "Orders", exact: true }).first().click();

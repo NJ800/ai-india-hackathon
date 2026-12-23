@@ -115,7 +115,7 @@ export function orderHeadline(
 }
 
 /** The clock for progress lines; ticks on its own, never read during render. */
-function useNow(ms: number): number {
+export function useNow(ms: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), ms);

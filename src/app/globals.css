@@ -481,3 +481,17 @@ html.has-cart-bar [data-sonner-toaster][data-y-position="bottom"] {
     transition: none;
   }
 }
+
+/* ---------- Design v2: tracking route (decoration; the timeline holds the facts) ---------- */
+.route-fill {
+  transition: stroke-dashoffset 900ms var(--ease-out-soft);
+}
+.route-scooter {
+  transition: transform 1800ms var(--ease-out-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-fill,
+  .route-scooter {
+    transition: none;
+  }
+}

@@ -10,6 +10,7 @@ import { istDateTime, rupees } from "../app/format";
 import { ReorderButton } from "./reorder";
 import { orderHeadline, OrderTimeline, useOrder } from "../app/order-tracking";
 import { PAYMENT_STATUS_LABEL } from "../app/payments";
+import { RouteMap } from "../app/route-map";
 
 const ACK_DONE: Record<string, string> = {
   over_budget: "You confirmed this order was over your budget.",
@@ -68,7 +69,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       {back}
       <header className="mt-3 flex flex-wrap items-start justify-between gap-3 border-b pb-5">
         <div>
-          <h1 className="text-3xl leading-tight font-medium">{order.restaurant.name}</h1>
+          <h1 className="text-section">{order.restaurant.name}</h1>
           <p className="num mt-1 text-sm text-muted-foreground">
             #{order.order_id.slice(0, 8)} · placed {istDateTime(order.placed_at)} IST
           </p>
@@ -79,10 +80,11 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
         <section
           aria-labelledby="progress-h"
-          className="rounded-xl border bg-card p-5"
+          className="rounded-[20px] border bg-card p-5"
           aria-live="polite"
         >
-          <h2 id="progress-h" className="text-xl font-medium">
+          <RouteMap order={order} />
+          <h2 id="progress-h" className="mt-5 text-xl font-semibold">
             {orderHeadline(order)} IST
           </h2>
           {live && (
@@ -112,10 +114,17 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
           </div>
         </section>
 
-        <aside aria-labelledby="receipt-h" className="h-fit rounded-xl border bg-card p-5">
-          <h2 id="receipt-h" className="text-xl font-medium">
+        <aside
+          aria-labelledby="receipt-h"
+          data-testid="receipt"
+          className="relative h-fit rounded-[20px] border bg-card p-5 pb-6"
+        >
+          <h2 id="receipt-h" className="text-xl font-semibold">
             Receipt
           </h2>
+          <p className="num text-xs text-muted-foreground">
+            {order.restaurant.name} · #{order.order_id.slice(0, 8)}
+          </p>
           <ul className="num mt-3 space-y-1 text-sm">
             {order.items.map((i) => (
               <li key={i.dish_id} className="flex justify-between gap-3">
@@ -126,7 +135,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
               </li>
             ))}
           </ul>
-          <dl className="num mt-3 space-y-1.5 border-t pt-3 text-sm">
+          <dl className="num mt-3 space-y-1.5 border-t border-dashed pt-3 text-sm">
             <div className="flex justify-between text-muted-foreground">
               <dt>Delivery</dt>
               <dd>{rupees(order.delivery_fee_rupees)}</dd>
@@ -135,7 +144,7 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
               <dt>GST (5%)</dt>
               <dd>{rupees(order.taxes_rupees)}</dd>
             </div>
-            <div className="flex justify-between border-t pt-2 font-semibold">
+            <div className="flex justify-between border-t border-dashed pt-2 text-base font-semibold">
               <dt>Total</dt>
               <dd>{rupees(order.total_rupees)}</dd>
             </div>
