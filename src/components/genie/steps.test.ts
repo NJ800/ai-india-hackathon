@@ -135,6 +135,12 @@ describe("results and friendly errors", () => {
     );
     expect(stepResult(second)).toBe("Waiting for your second yes");
     expect(friendlyNote(second, names)).toBeNull();
+    // An expected wait for the user's yes is amber "needs-yes", never a red failure.
+    expect(stepStatus(second)).toBe("needs-yes");
+    expect(stepStatus(err("place_order", {}, "USER_NOT_CONFIRMED", "Not placed"))).toBe(
+      "needs-yes",
+    );
+    expect(stepStatus(err("place_order", {}, "PREVIEW_NOT_SHOWN", "Held"))).toBe("error");
   });
   it("cart, preview and order results", () => {
     expect(stepResult(ok("view_cart", {}, { item_count: 0, total_rupees: 0 }))).toBe("Empty");

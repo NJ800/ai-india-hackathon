@@ -3,7 +3,7 @@
 import { Menu, ShoppingBag, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -85,6 +85,12 @@ function ProfileLine({ onEdit }: { onEdit: () => void }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
+  // Genie's "Always applied" line opens the same profile sheet.
+  useEffect(() => {
+    const open = () => setProfileOpen(true);
+    window.addEventListener("twiggy:edit-profile", open);
+    return () => window.removeEventListener("twiggy:edit-profile", open);
+  }, []);
   const [navOpen, setNavOpen] = useState(false);
   const { profile } = useSession();
 

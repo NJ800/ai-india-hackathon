@@ -84,7 +84,8 @@ test("order flow with trace, live cart, gate and tracking", async ({ page }) => 
 
   // First yes: the code gate refuses and asks for a second confirmation.
   await say(page, "yes");
-  await expect(lastCall(page, "place_order")).toHaveAttribute("data-status", "error");
+  // Waiting for the second yes is an expected step (amber), not a failure (design brief §5).
+  await expect(lastCall(page, "place_order")).toHaveAttribute("data-status", "needs-yes");
   await expect(lastCall(page, "place_order")).toContainText("Waiting for your second yes");
   await expect(page.getByTestId("order-card")).toHaveCount(0);
 
@@ -150,13 +151,31 @@ test("a status line while Genie works, a collapsed trace after, and a note for a
   ).toBeVisible();
 });
 
-test("suggestion chips on an empty chat send a plain request", async ({ page }) => {
+test("suggestion chips fill the box; the user sends", async ({ page }) => {
   await signUp(page, 500);
   const chip = page.getByTestId("suggestions").getByTestId("suggestion").first();
   await expect(chip).toBeVisible();
   await chip.click();
+  // A chip never sends by itself (design brief §5): nothing is in the chat yet.
+  await expect(page.getByTestId("msg-user")).toHaveCount(0);
+  await expect(page.getByLabel("Message Genie")).toHaveValue(/^Suggest .+ I can order right now$/);
+  await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByTestId("msg-user").first()).toContainText(
     /^Suggest .+ I can order right now$/,
   );
   await expect(page.getByTestId("msg-assistant")).toHaveCount(1);
+});
+
+test("the twig shows elapsed time on a slow turn, and Stop leaves the cart alone", async ({
+  page,
+}) => {
+  await signUp(page, 500);
+  await expect(page.getByTestId("rules-line")).toContainText("Always applied: Vegetarian");
+  await page.getByLabel("Message Genie").fill("hang");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("genie-status")).toBeVisible();
+  await expect(page.getByTestId("genie-elapsed")).toContainText(/^\d+ s/, { timeout: 10_000 });
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.getByTestId("stopped-note")).toHaveText("Stopped. Your cart stays as it is.");
+  await expect(page.getByTestId("genie-status")).toHaveCount(0);
 });

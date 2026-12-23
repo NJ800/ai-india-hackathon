@@ -112,9 +112,10 @@ test("after an over-budget warning the one-tap COD button is gone: the OK must b
     .getByRole("button", { name: "Cash on delivery" })
     .click();
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 20_000 });
+  // The gate waits for a typed second yes: shown as amber "needs-yes", never placed.
   await expect(page.locator('[data-tool="place_order"]').last()).toHaveAttribute(
     "data-status",
-    "error",
+    "needs-yes",
   );
   await expect(page.getByTestId("payment-choice")).toHaveCount(0);
   await expect(page.getByTestId("order-card")).toHaveCount(0);

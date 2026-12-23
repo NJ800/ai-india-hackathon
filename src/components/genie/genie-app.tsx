@@ -2,12 +2,13 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Mic, MicOff, RotateCcw, ShieldCheck, Square, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Mic, MicOff, RotateCcw, ShieldCheck, Square, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
-import { api } from "../api";
+import { api, rupees } from "../api";
+import { allergenLabel, DIET_LABEL } from "../app/format";
+import { formatRupeesInText } from "./money-text";
 import { useSession } from "../app/session";
 import { SuggestionChips, useSuggestions } from "../app/suggestions";
 import { CartPanel } from "./cart-panel";
@@ -39,9 +40,14 @@ const ORDER_TOOLS = new Set(["place_order", "track_order", "cancel_order"]);
 
 const EXAMPLES = [
   "Something spicy under ₹300 that arrives in 30 minutes",
-  "Order a masala dosa",
   "What desserts can I get under ₹150?",
 ];
+
+/** Chips after an order summary: they fill the box, the user still sends (BRIEF §5). */
+const AFTER_PREVIEW = ["Make it two", "Something less spicy", "Show other options"];
+
+/** Opened by the shell's profile sheet (app-shell.tsx listens for it). */
+export const EDIT_PROFILE_EVENT = "twiggy:edit-profile";
 
 interface Usual {
   restaurant_name: string;
@@ -92,7 +98,7 @@ const ORDER_OUTCOME_TEXT = {
 function Inline({ text }: { text: string }) {
   return (
     <>
-      {inlineTokens(text).map((t, i) =>
+      {inlineTokens(formatRupeesInText(text)).map((t, i) =>
         t.kind === "strong" ? (
           <strong key={i}>{t.text}</strong>
         ) : t.kind === "em" ? (
@@ -109,7 +115,7 @@ function Inline({ text }: { text: string }) {
 function errorText(e: Error): string {
   try {
     const j = JSON.parse(e.message) as { message?: string };
-    if (j.message) return j.message;
+    if (j.message) return formatRupeesInText(j.message);
   } catch {
     // not JSON
   }
@@ -144,6 +150,27 @@ export function GenieApp() {
     return { label: lastTool ? afterStepLabel(lastTool, names) : "Thinking…", fading };
   }, [busy, last, names, profile.diet]);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const nearBottom = useRef(true);
+  const [newReply, setNewReply] = useState(false);
+  // "Stopped. Your cart stays as it is." after the user presses Stop.
+  const [stopped, setStopped] = useState(false);
+
+  // Seconds since this turn started, for the status line (shown after 2 s).
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!busy) return;
+    const started = Date.now();
+    const t = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => {
+      clearInterval(t);
+      setSeconds(0);
+    };
+  }, [busy]);
+  // One leaf per step that finished in this reply.
+  const leaves =
+    busy && last?.role === "assistant" ? toolParts(last).filter((p) => !isRunning(p)).length : 0;
 
   // Watchdog: a turn that streams nothing for STALL_MS is stopped, so the
   // spinner never runs forever. Every new chunk (messages change) resets it.
@@ -162,6 +189,7 @@ export function GenieApp() {
 
   function retry() {
     setStalled(false);
+    setStopped(false);
     clearError();
     void regenerate();
   }
@@ -193,9 +221,36 @@ export function GenieApp() {
     });
   }, []);
 
+  // Follow new text only when the reader is already near the bottom (80 px);
+  // otherwise offer a "New reply" pill instead of yanking the page (BRIEF §5).
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages]);
+    if (nearBottom.current || last?.role === "user") {
+      endRef.current?.scrollIntoView({ block: "end" });
+      setNewReply(false);
+    } else {
+      setNewReply(true);
+    }
+  }, [messages, last?.role]);
+  function onScroll() {
+    const el = scrollRef.current;
+    if (!el) return;
+    nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (nearBottom.current) setNewReply(false);
+  }
+
+  // Grow the box from 1 to 5 lines.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, [input]);
+
+  /** A chip fills the box; the user still decides to send it. */
+  function fill(text: string) {
+    setInput(text);
+    inputRef.current?.focus();
+  }
 
   // Live cart: bump a version whenever a cart-changing tool finishes.
   const cartVersion = useMemo(
@@ -226,6 +281,8 @@ export function GenieApp() {
     const t = text.trim();
     if (!t || busy) return;
     setStalled(false);
+    setStopped(false);
+    nearBottom.current = true;
     void sendMessage({ text: t });
     setInput("");
   }
@@ -280,6 +337,43 @@ export function GenieApp() {
     return () => window.removeEventListener("keydown", onKey);
   }, [listening, stopVoice]);
 
+  // Screen readers hear the step labels (status line), then the finished reply once.
+  const announce =
+    status === "ready" && last?.role === "assistant"
+      ? formatRupeesInText(
+          last.parts
+            .filter((p) => p.type === "text")
+            .map((p) => (p as { text: string }).text)
+            .join(" ")
+            .slice(0, 600),
+        )
+      : "";
+
+  // The rules every search and order follows, from the real profile.
+  const rules = [
+    DIET_LABEL[profile.diet] ?? profile.diet,
+    profile.allergens.length ? `no ${profile.allergens.map(allergenLabel).join(", ")}` : null,
+    `up to ${rupees(profile.budget)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const chips =
+    messages.length === 0
+      ? [
+          ...(usual
+            ? [
+                `Order my usual: ${usual.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")} from ${usual.restaurant_name}`,
+              ]
+            : []),
+          ...EXAMPLES,
+        ]
+      : openPreview && !busy
+        ? AFTER_PREVIEW
+        : [];
+  const lastText =
+    last?.role === "assistant" ? last.parts.findLastIndex((p) => p.type === "text") : -1;
+
   // Read each finished reply aloud (text only, never the trace) when turned on.
   const prevStatus = useRef(status);
   useEffect(() => {
@@ -310,154 +404,172 @@ export function GenieApp() {
           </h1>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="size-3.5 text-success" aria-hidden />
-            Orders only after you see a preview and say yes. Every reply shows how it was done.
+            Nothing is ordered until you confirm.
           </p>
         </header>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" data-testid="messages">
-          {messages.length === 0 && (
-            <div className="space-y-3 text-sm text-muted-foreground">
-              <p className="font-heading text-xl text-foreground">What would you like to eat?</p>
-              <SuggestionChips
-                data={suggestions}
-                onPick={(s) => send(`Suggest ${s.label.toLowerCase()} I can order right now`)}
-              />
-              <div className="flex flex-wrap gap-2">
-                {usual && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      send(
-                        `Order my usual: ${usual.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")} from ${usual.restaurant_name}`,
-                      )
-                    }
-                    className="rounded-full border border-primary/50 bg-primary/5 px-3 py-1.5 text-left text-foreground hover:bg-primary/10"
-                  >
-                    Your usual: {usual.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")} ·{" "}
-                    {usual.restaurant_name}
-                  </button>
-                )}
-                {EXAMPLES.map((e) => (
-                  <button
-                    key={e}
-                    type="button"
-                    onClick={() => send(e)}
-                    className="rounded-full border px-3 py-1.5 text-left text-foreground hover:bg-accent"
-                  >
-                    {e}
-                  </button>
-                ))}
+        <div className="relative min-h-0 flex-1">
+          <div
+            ref={scrollRef}
+            onScroll={onScroll}
+            className="h-full space-y-4 overflow-y-auto px-5 py-5"
+            data-testid="messages"
+          >
+            {messages.length === 0 && (
+              <div className="space-y-4 pt-2 text-sm text-muted-foreground">
+                <p className="font-heading text-[28px] leading-9 font-[650] text-foreground sm:text-[32px]">
+                  What are you craving, {profile.city}?
+                </p>
+                <SuggestionChips
+                  data={suggestions}
+                  onPick={(s) => fill(`Suggest ${s.label.toLowerCase()} I can order right now`)}
+                />
               </div>
-            </div>
-          )}
+            )}
 
-          <div aria-live="polite" className="space-y-4">
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className={m.role === "user" ? "flex justify-end" : ""}
-                data-testid={`msg-${m.role}`}
-              >
+            <div className="space-y-[14px]">
+              {messages.map((m) => (
                 <div
-                  className={
-                    m.role === "user"
-                      ? "max-w-[85%] rounded-2xl rounded-br-sm bg-secondary px-4 py-2 text-sm"
-                      : "max-w-full text-sm leading-relaxed"
-                  }
+                  key={m.id}
+                  className={cn("enter-rise", m.role === "user" && "flex justify-end")}
+                  data-testid={`msg-${m.role}`}
                 >
-                  {m.parts.map((p, i) => {
-                    if (p.type === "text") {
-                      if (!p.text.trim()) return null;
-                      return (
-                        <p key={i} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                          {m.role === "assistant" ? <Inline text={p.text} /> : p.text}
-                        </p>
-                      );
+                  <div
+                    className={
+                      m.role === "user"
+                        ? "max-w-[85%] rounded-[18px] rounded-br-[5px] bg-primary-soft px-4 py-2 text-[15px] leading-[22px]"
+                        : "max-w-[66ch] text-[15px] leading-[22px]"
                     }
-                    if (p.type === "dynamic-tool") {
-                      return (
-                        <Fragment key={i}>
-                          <StepNote part={p as unknown as ToolPart} names={names} />
-                          <PreviewNotice part={p as unknown as ToolPart} />
-                        </Fragment>
-                      );
-                    }
-                    return null;
-                  })}
-                  {openPreview?.startsWith(`${m.id}:`) && !(busy && m.id === last?.id) && (
-                    <PaymentChoice
-                      onCod={() =>
-                        send(
-                          suggestedVoiceLang(
-                            messages.filter((x) => x.role === "user").map(userText),
-                          ) === "hi-IN"
-                            ? "Haan, cash on delivery"
-                            : "Yes, cash on delivery",
-                        )
-                      }
-                      onlineEnabled={payments?.enabled === true}
-                      disabled={busy}
-                    />
-                  )}
-                  {m.role === "assistant" &&
-                    !(busy && m.id === last?.id) &&
-                    !(m.id === last?.id && (error || stalled)) &&
-                    !hasReplyText(m.parts as { type: string; text?: string }[]) && (
-                      <p
-                        role="note"
-                        data-testid="empty-reply"
-                        className="text-sm text-muted-foreground"
-                      >
-                        I didn&apos;t finish writing a reply. {ORDER_OUTCOME_TEXT[orderOutcome(m)]}{" "}
-                        {m.id === last?.id && !busy && (
-                          <button
-                            type="button"
-                            className="font-medium text-foreground underline underline-offset-2"
-                            onClick={retry}
+                  >
+                    {m.parts.map((p, i) => {
+                      if (p.type === "text") {
+                        if (!p.text.trim()) return null;
+                        return (
+                          <p
+                            key={i}
+                            className={cn(
+                              "whitespace-pre-wrap [overflow-wrap:anywhere]",
+                              busy && m.id === last?.id && i === lastText && "streaming-caret",
+                            )}
                           >
-                            Retry
-                          </button>
-                        )}
-                      </p>
+                            {m.role === "assistant" ? <Inline text={p.text} /> : p.text}
+                          </p>
+                        );
+                      }
+                      if (p.type === "dynamic-tool") {
+                        return (
+                          <Fragment key={i}>
+                            <StepNote part={p as unknown as ToolPart} names={names} />
+                            <PreviewNotice part={p as unknown as ToolPart} />
+                          </Fragment>
+                        );
+                      }
+                      return null;
+                    })}
+                    {openPreview?.startsWith(`${m.id}:`) && !(busy && m.id === last?.id) && (
+                      <PaymentChoice
+                        onCod={() =>
+                          send(
+                            suggestedVoiceLang(
+                              messages.filter((x) => x.role === "user").map(userText),
+                            ) === "hi-IN"
+                              ? "Haan, cash on delivery"
+                              : "Yes, cash on delivery",
+                          )
+                        }
+                        onlineEnabled={payments?.enabled === true}
+                        disabled={busy}
+                      />
                     )}
-                  {m.role === "assistant" && !(busy && m.id === last?.id) && (
-                    <StepsDisclosure
-                      parts={toolParts(m)}
-                      names={names}
-                      diet={profile.diet}
-                      times={(m.metadata as { steps?: StepTimes } | undefined)?.steps}
-                    />
-                  )}
+                    {m.role === "assistant" &&
+                      !(busy && m.id === last?.id) &&
+                      !(m.id === last?.id && (error || stalled || stopped)) &&
+                      !hasReplyText(m.parts as { type: string; text?: string }[]) && (
+                        <p
+                          role="note"
+                          data-testid="empty-reply"
+                          className="text-sm text-muted-foreground"
+                        >
+                          I didn&apos;t finish writing a reply.{" "}
+                          {ORDER_OUTCOME_TEXT[orderOutcome(m)]}{" "}
+                          {m.id === last?.id && !busy && (
+                            <button
+                              type="button"
+                              className="font-medium text-foreground underline underline-offset-2"
+                              onClick={retry}
+                            >
+                              Retry
+                            </button>
+                          )}
+                        </p>
+                      )}
+                    {m.role === "assistant" && !(busy && m.id === last?.id) && (
+                      <StepsDisclosure
+                        parts={toolParts(m)}
+                        names={names}
+                        diet={profile.diet}
+                        times={(m.metadata as { steps?: StepTimes } | undefined)?.steps}
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-          {thinking && <ThinkingStatus label={thinking.label} fading={thinking.fading} />}
-          {!busy && (error || stalled) && (
-            <div
-              role="alert"
-              data-testid="chat-error"
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-destructive/30 bg-danger-soft px-3 py-2 text-sm"
-            >
-              <p className="min-w-0 flex-1">
-                {stalled
-                  ? "Genie stopped responding, so I cancelled that reply."
-                  : errorText(error!)}{" "}
-                {ORDER_OUTCOME_TEXT[failedTurnOrder]}
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-8 rounded-full"
-                onClick={retry}
-              >
-                <RotateCcw aria-hidden /> Retry
-              </Button>
+              ))}
             </div>
+            {thinking && (
+              <ThinkingStatus
+                label={thinking.label}
+                fading={thinking.fading}
+                leaves={leaves}
+                seconds={seconds}
+              />
+            )}
+            {stopped && !busy && !error && !stalled && (
+              <p className="text-sm text-muted-foreground" data-testid="stopped-note">
+                Stopped. Your cart stays as it is.
+              </p>
+            )}
+            {!busy && (error || stalled) && (
+              <div
+                role="alert"
+                data-testid="chat-error"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-destructive/30 bg-danger-soft px-3 py-2 text-sm"
+              >
+                <p className="min-w-0 flex-1">
+                  {stalled
+                    ? "Genie stopped responding, so I cancelled that reply."
+                    : errorText(error!)}{" "}
+                  {ORDER_OUTCOME_TEXT[failedTurnOrder]}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 rounded-full"
+                  onClick={retry}
+                >
+                  <RotateCcw aria-hidden /> Retry
+                </Button>
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+          {newReply && (
+            <button
+              type="button"
+              className="absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-foreground px-3 py-1.5 text-xs font-medium text-background shadow-[0_8px_28px_rgb(33_26_30/.14)]"
+              onClick={() => {
+                nearBottom.current = true;
+                setNewReply(false);
+                endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+              }}
+            >
+              <ArrowDown className="size-3.5" aria-hidden /> New reply
+            </button>
           )}
-          <div ref={endRef} />
         </div>
+        <p className="sr-only" aria-live="polite" data-testid="reply-announcer">
+          {announce}
+        </p>
 
         <form
           className="space-y-2 border-t p-3"
@@ -502,63 +614,117 @@ export function GenieApp() {
               alone.
             </p>
           )}
-          <div className="flex gap-2">
-            {support.recognition ? (
-              <Button
-                type="button"
-                variant={voice.listening ? "default" : "outline"}
-                size="icon"
-                className={cn(
-                  "size-10 shrink-0 rounded-full",
-                  voice.listening && "animate-pulse motion-reduce:animate-none",
-                )}
-                aria-pressed={voice.listening}
-                aria-label={voice.listening ? "Stop voice input" : "Speak your message"}
-                title={voice.listening ? "Stop (Esc)" : "Speak your message"}
-                onClick={() => (voice.listening ? voice.stop() : voice.start())}
-                disabled={busy && !voice.listening}
-              >
-                {voice.listening ? <Square className="size-3.5 fill-current" /> : <Mic />}
-              </Button>
-            ) : (
-              <span
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground/60"
-                title="Voice input isn't supported in this browser. Try Chrome or Edge."
-                data-testid="mic-unsupported"
-              >
-                <MicOff className="size-4" aria-hidden />
-                <span className="sr-only">Voice input isn&apos;t supported in this browser</span>
-              </span>
-            )}
+          {chips.length > 0 && (
+            <div
+              className="flex flex-wrap gap-2 [@media(max-height:600px)]:hidden"
+              data-testid="input-chips"
+            >
+              {chips.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => fill(c)}
+                  className="min-h-9 max-w-full truncate rounded-full border border-input bg-card px-3 text-left text-sm text-foreground hover:bg-muted pointer-coarse:min-h-11"
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="rounded-[20px] border border-input bg-background px-3 pt-2.5 pb-2 focus-within:ring-3 focus-within:ring-ring/40">
             <label htmlFor="genie-input" className="sr-only">
               Message Genie
             </label>
-            <Input
+            <textarea
               id="genie-input"
-              className="h-10 flex-1"
+              ref={inputRef}
+              rows={1}
+              className="block max-h-[120px] min-h-6 w-full resize-none bg-transparent text-base leading-6 outline-none placeholder:text-muted-foreground"
               placeholder="e.g. paneer under ₹250, no peanuts"
               value={input}
               onChange={(e) => {
                 setInput(e.target.value);
                 if (voice.error) voice.clearError();
               }}
+              onKeyDown={(e) => {
+                // Enter sends; Shift+Enter is a new line; never send mid-composition (Hindi IME).
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  if (voice.listening) voice.stop();
+                  send(input);
+                }
+              }}
               autoComplete="off"
               maxLength={1000}
             />
-            {busy ? (
-              <Button
+            <div className="mt-1.5 flex items-end gap-2">
+              <button
                 type="button"
-                variant="outline"
-                className="h-10 px-4"
-                onClick={() => void stop()}
+                className="min-w-0 flex-1 text-left text-xs leading-5 text-muted-foreground hover:text-foreground"
+                onClick={() => window.dispatchEvent(new Event(EDIT_PROFILE_EVENT))}
+                data-testid="rules-line"
               >
-                Stop
-              </Button>
-            ) : (
-              <Button type="submit" className="h-10 px-5">
-                Send
-              </Button>
-            )}
+                Always applied: {rules}
+              </button>
+              {input.length >= 900 && (
+                <span className="num shrink-0 text-xs text-muted-foreground">
+                  {input.length.toLocaleString("en-IN")} / 1,000
+                </span>
+              )}
+              {/* actions slot: voice input lives here */}
+              {support.recognition ? (
+                <Button
+                  type="button"
+                  variant={voice.listening ? "default" : "ghost"}
+                  size="icon"
+                  className={cn(
+                    "size-10 shrink-0 rounded-full",
+                    voice.listening && "animate-pulse motion-reduce:animate-none",
+                  )}
+                  aria-pressed={voice.listening}
+                  aria-label={voice.listening ? "Stop voice input" : "Speak your message"}
+                  title={voice.listening ? "Stop (Esc)" : "Speak your message"}
+                  onClick={() => (voice.listening ? voice.stop() : voice.start())}
+                  disabled={busy && !voice.listening}
+                >
+                  {voice.listening ? <Square className="size-3.5 fill-current" /> : <Mic />}
+                </Button>
+              ) : (
+                <span
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground/60"
+                  title="Voice input isn't supported in this browser. Try Chrome or Edge."
+                  data-testid="mic-unsupported"
+                >
+                  <MicOff className="size-4" aria-hidden />
+                  <span className="sr-only">Voice input isn&apos;t supported in this browser</span>
+                </span>
+              )}
+              {busy ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="size-10 shrink-0 rounded-full"
+                  aria-label="Stop"
+                  onClick={() => {
+                    setStopped(true);
+                    void stop();
+                  }}
+                >
+                  <Square className="size-3.5 fill-current" aria-hidden />
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  size="icon"
+                  className="size-10 shrink-0 rounded-full"
+                  aria-label="Send"
+                  disabled={!input.trim()}
+                >
+                  <ArrowUp className="size-4" aria-hidden />
+                </Button>
+              )}
+            </div>
           </div>
           {(support.recognition || support.synthesis) && (
             <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">

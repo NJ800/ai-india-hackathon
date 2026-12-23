@@ -24,7 +24,10 @@ interface McpResult {
   content?: { type: string; text?: string }[];
 }
 
-export type StepStatus = "running" | "ok" | "error";
+export type StepStatus = "running" | "ok" | "needs-yes" | "error";
+
+/** Gate answers that wait for the user's yes: expected steps, not failures (BRIEF §5). */
+const NEEDS_YES = new Set(["SECOND_CONFIRMATION_REQUIRED", "ACK_REQUIRED", "USER_NOT_CONFIRMED"]);
 
 export const isRunning = (p: ToolPart) =>
   p.state === "input-streaming" || p.state === "input-available";
@@ -52,7 +55,9 @@ export function toolData<T = Record<string, unknown>>(part: ToolPart): T | null 
 
 export function stepStatus(part: ToolPart): StepStatus {
   if (isRunning(part)) return "running";
-  return toolError(part) ? "error" : "ok";
+  const e = toolError(part);
+  if (!e) return "ok";
+  return NEEDS_YES.has(e.code) ? "needs-yes" : "error";
 }
 
 /** Restaurant and dish names seen in earlier tool results, so labels never show raw ids. */

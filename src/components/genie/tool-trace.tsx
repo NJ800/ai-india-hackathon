@@ -1,12 +1,14 @@
 "use client";
 
-import { Check, ChevronDown, Info, LoaderCircle, X } from "lucide-react";
+import { Check, ChevronDown, Hourglass, Info, LoaderCircle, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { rupees } from "../api";
+import { formatRupeesInText } from "./money-text";
+import { Twig } from "./twig";
 import {
   doneLabel,
   friendlyNote,
@@ -21,26 +23,40 @@ import {
 export type StepTimes = Record<string, { start?: number; end?: number }>;
 
 /**
- * One friendly line while Genie works ("Checking the menu at Chaat Hub 1…").
- * It fades out once the reply starts streaming. role=status is polite.
+ * One friendly line while Genie works ("Checking the menu at Chaat Hub 1…"), led
+ * by the growing twig: one leaf per finished step (BRIEF §5). Elapsed seconds
+ * appear after 2 s, "Taking longer than usual" after 12 s. It fades once the
+ * reply starts streaming. role=status is polite; the seconds sit outside it so
+ * screen readers don't hear every tick.
  */
-export function ThinkingStatus({ label, fading }: { label: string; fading: boolean }) {
+export function ThinkingStatus({
+  label,
+  fading,
+  leaves = 0,
+  seconds = 0,
+}: {
+  label: string;
+  fading: boolean;
+  leaves?: number;
+  seconds?: number;
+}) {
   return (
     <div
-      role="status"
-      aria-live="polite"
-      data-testid="genie-status"
       aria-hidden={fading || undefined}
       className={cn(
-        "flex items-center gap-2.5 text-sm transition-opacity duration-300 motion-reduce:transition-none",
+        "flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm transition-opacity duration-300 motion-reduce:transition-none",
         fading ? "opacity-0" : "opacity-100",
       )}
     >
-      <span className="relative flex size-2.5" aria-hidden>
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/50 motion-reduce:hidden" />
-        <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
-      </span>
-      <span className="text-shimmer">{label}</span>
+      <Twig leaves={leaves} growing />
+      <div role="status" aria-live="polite" data-testid="genie-status">
+        <span className="text-shimmer">{label}</span>
+      </div>
+      {seconds >= 2 && (
+        <span className="num text-xs text-muted-foreground" data-testid="genie-elapsed">
+          {seconds} s{seconds >= 12 ? " · Taking longer than usual" : ""}
+        </span>
+      )}
     </div>
   );
 }
@@ -56,7 +72,7 @@ export function StepNote({ part, names }: { part: ToolPart; names: Names }) {
       className="my-1.5 flex items-start gap-2 rounded-md bg-muted/70 px-3 py-2 text-xs text-foreground"
     >
       <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      {note}
+      {formatRupeesInText(note)}
     </p>
   );
 }
@@ -101,13 +117,16 @@ function StepRow({
         <span
           className={cn(
             "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full",
-            status === "ok" && "bg-success/15 text-success",
-            status === "error" && "bg-warning-soft text-warning",
-            status === "running" && "text-muted-foreground",
+            status === "ok" && "bg-success-soft text-success",
+            status === "needs-yes" && "bg-warning-soft text-warning",
+            status === "error" && "bg-danger-soft text-destructive",
+            status === "running" && "text-live",
           )}
         >
           {status === "ok" ? (
             <Check className="size-3" aria-label="Done" />
+          ) : status === "needs-yes" ? (
+            <Hourglass className="size-3" aria-label="Needs your yes" />
           ) : status === "error" ? (
             <X className="size-3" aria-label="Didn't go through" />
           ) : (
@@ -119,10 +138,15 @@ function StepRow({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="text-foreground">{doneLabel(part, names, { diet })}</span>
+            <span className="text-foreground">
+              {doneLabel(part, names, { diet })}{" "}
+              <code className="font-mono text-[11px] text-muted-foreground">{part.toolName}</code>
+            </span>
             {took && <span className="num text-muted-foreground">{took}</span>}
           </div>
-          <div className="text-muted-foreground">{stepResult(part)}</div>
+          <div className={status === "needs-yes" ? "text-warning" : "text-muted-foreground"}>
+            {status === "needs-yes" ? `Needs your yes · ${stepResult(part)}` : stepResult(part)}
+          </div>
           <button
             type="button"
             className="mt-0.5 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
@@ -150,7 +174,16 @@ function StepRow({
   );
 }
 
-/** "How I did this · 3 steps": the tool trace, collapsed by default. */
+/** Wall time from the first step's start to the last step's end, if the server sent times. */
+function totalTime(parts: ToolPart[], times?: StepTimes): string | null {
+  const ts = parts.map((p) => times?.[p.toolCallId]).filter(Boolean);
+  const starts = ts.map((t) => t!.start).filter((n): n is number => typeof n === "number");
+  const ends = ts.map((t) => t!.end).filter((n): n is number => typeof n === "number");
+  if (starts.length === 0 || ends.length === 0) return null;
+  return duration({ start: Math.min(...starts), end: Math.max(...ends) });
+}
+
+/** "How I did this · 3 steps in 5.3 s": the tool trace, collapsed by default (BRIEF §5). */
 export function StepsDisclosure({
   parts,
   names,
@@ -166,16 +199,24 @@ export function StepsDisclosure({
   const listId = useId();
   if (parts.length === 0) return null;
   const blocked = parts.filter((p) => stepStatus(p) === "error").length;
+  const waiting = parts.filter((p) => stepStatus(p) === "needs-yes").length;
+  const done = parts.filter((p) => stepStatus(p) === "ok").length;
+  const took = totalTime(parts, times);
   return (
     <div className="mt-2 text-xs" data-testid="steps">
       <button
         type="button"
-        className="inline-flex items-center gap-1 rounded text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2 text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((o) => !o)}
       >
-        How I did this · {plural(parts.length, "step")}
+        <Twig leaves={done} className="h-4 w-7" />
+        <span className="num">
+          How I did this · {plural(parts.length, "step")}
+          {took && ` in ${took}`}
+        </span>
+        {waiting > 0 && <span className="text-warning"> · needs your yes</span>}
         {blocked > 0 && <span> · {blocked} didn&apos;t go through</span>}
         <ChevronDown
           className={cn("size-3.5 transition-transform", open && "rotate-180")}
