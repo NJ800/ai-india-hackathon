@@ -3,9 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * Browse + checkout without Genie: restaurants → menu (guardrails visible) →
  * cart conflict → checkout with both acknowledgements → tracking → cancel.
- * No LLM involved, so it also runs against a deployment (BASE_URL). R001's
- * hours are 10:00–23:00 IST, so a deployment run must be inside them.
+ * No LLM involved, so it also runs against a deployment (BASE_URL). The local
+ * test server has no Razorpay keys; the production deployment has test keys.
  */
+
+/** A deployment run (BASE_URL) has Razorpay test keys, so it offers online payment. */
+const HAS_PAYMENTS = Boolean(process.env.BASE_URL);
 
 async function signUp(page: Page) {
   await page.goto("/login");
@@ -69,8 +72,15 @@ test("browse, guardrails, checkout with acknowledgements, track and cancel", asy
   const place = page.getByRole("button", { name: /^Place order/ });
   await expect(page.getByTestId("preview")).toContainText("₹2,180.90");
   await expect(page.getByTestId("acks").getByRole("checkbox")).toHaveCount(2);
-  // No Razorpay test keys on this server: online payment is not offered at all.
-  await expect(page.getByTestId("pay-method")).toHaveCount(0);
+  if (HAS_PAYMENTS) {
+    // Razorpay test keys: online payment is offered; pay on delivery stays the default.
+    const pay = page.getByTestId("pay-method");
+    await expect(pay.getByRole("radio", { name: "Pay online" })).toBeVisible();
+    await expect(pay.getByRole("radio", { name: "Pay on delivery" })).toBeChecked();
+  } else {
+    // No Razorpay keys on this server: online payment is not offered at all.
+    await expect(page.getByTestId("pay-method")).toHaveCount(0);
+  }
   await expect(place).toBeDisabled();
   await expect(page.getByText("Tick both boxes above to place this order.")).toBeVisible();
   await page.getByLabel(/over my ₹400 budget/).check();

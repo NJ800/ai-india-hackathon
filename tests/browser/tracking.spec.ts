@@ -4,7 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
  * Live order tracking (G3): the order page follows the order over Server-Sent
  * Events, and falls back to polling when EventSource is missing.
  * The browser test server runs the simulator at SIM_SPEED=5, so an order is
- * accepted about 4 s after it is placed.
+ * accepted about 4 s after it is placed; a deployment (SIM_SPEED=1) takes 20 s,
+ * plus up to one 3 s poll, hence the 30 s waits.
  */
 
 async function signUp(page: Page) {
@@ -48,10 +49,14 @@ test("the order page updates over the live stream, with polling blocked", async 
   const stream = page.waitForRequest(`**/api/orders/${orderId}/events`);
 
   await page.goto(`/orders/${orderId}`);
-  await expect(page.getByTestId("order-status")).toHaveText("Placed");
+  const status = page.getByTestId("order-status");
+  // A cold `next dev` compile can take longer than the 4 s to "Accepted", so start
+  // from whatever stage is on screen and wait for the stream to move it on.
+  await expect(status).toHaveText(/^(Placed|Accepted)$/);
+  const first = (await status.textContent()) ?? "";
   blockPolling = true;
   await stream;
-  await expect(page.getByTestId("order-status")).toHaveText("Accepted", { timeout: 20_000 });
+  await expect(status).not.toHaveText(first, { timeout: 30_000 });
 });
 
 test("without EventSource the order page polls instead", async ({ page }) => {
@@ -67,6 +72,6 @@ test("without EventSource the order page polls instead", async ({ page }) => {
     if (r.url().endsWith(`/api/orders/${orderId}/events`)) streams++;
   });
   await page.goto(`/orders/${orderId}`);
-  await expect(page.getByTestId("order-status")).toHaveText("Accepted", { timeout: 20_000 });
+  await expect(page.getByTestId("order-status")).toHaveText("Accepted", { timeout: 30_000 });
   expect(streams).toBe(0);
 });
