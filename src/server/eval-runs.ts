@@ -45,7 +45,17 @@ const runSchema = z.object({
     violations: z.number(),
     avg_tool_calls: z.number(),
     avg_latency_s: z.number(),
-    cost_usd: z.number(),
+    input_tokens: z.number().optional(),
+    output_tokens: z.number().optional(),
+    /** null when a model in the run has no known price. */
+    cost_usd: z.number().nullable(),
+    /** Calls and tokens per fallback link, when the run recorded them. */
+    served: z
+      .record(
+        z.string(),
+        z.object({ calls: z.number(), input_tokens: z.number(), output_tokens: z.number() }),
+      )
+      .optional(),
   }),
   results: z.array(resultSchema),
 });

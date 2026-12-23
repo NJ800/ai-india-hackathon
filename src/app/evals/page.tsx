@@ -34,6 +34,38 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "go
   );
 }
 
+const compact = (n: number) =>
+  new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+
+/** Which model link served the run's calls (the fallback chain), with tokens. */
+function ServedTable({ served }: { served: NonNullable<EvalRun["summary"]["served"]> }) {
+  return (
+    <table className="mt-3 w-full text-sm" data-testid="eval-served">
+      <caption className="mb-1 text-left text-xs text-muted-foreground">
+        Model calls by fallback link
+      </caption>
+      <thead className="text-left text-xs text-muted-foreground">
+        <tr>
+          <th className="font-normal">Link</th>
+          <th className="font-normal">Calls</th>
+          <th className="font-normal">Tokens in / out</th>
+        </tr>
+      </thead>
+      <tbody className="num">
+        {Object.entries(served).map(([key, u]) => (
+          <tr key={key}>
+            <td>{key}</td>
+            <td>{u.calls}</td>
+            <td>
+              {compact(u.input_tokens)} / {compact(u.output_tokens)}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function RunSummary({ run, title }: { run: EvalRun; title: string }) {
   const s = run.summary;
   return (
@@ -55,7 +87,18 @@ function RunSummary({ run, title }: { run: EvalRun; title: string }) {
         />
         <Stat label="Avg tool calls" value={s.avg_tool_calls.toFixed(1)} />
         <Stat label="Avg time per request" value={`${s.avg_latency_s.toFixed(1)} s`} />
+        <Stat
+          label="Cost (USD)"
+          value={s.cost_usd === null ? "n/a" : `$${s.cost_usd.toFixed(4)}`}
+        />
+        {s.input_tokens !== undefined && s.output_tokens !== undefined && (
+          <Stat
+            label="Tokens in / out"
+            value={`${compact(s.input_tokens)} / ${compact(s.output_tokens)}`}
+          />
+        )}
       </dl>
+      {s.served && <ServedTable served={s.served} />}
 
       <ul className="mt-4 divide-y rounded-xl border bg-card" data-testid="eval-results">
         {run.results.map((r) => (
