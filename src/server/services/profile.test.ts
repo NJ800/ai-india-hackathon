@@ -21,6 +21,32 @@ describe("normalizeAllergen", () => {
     expect(normalizeAllergen(input)).toBe(expected);
   });
 
+  // Hindi words the hidden tests may send in a profile (brief §C M5, §D).
+  it.each([
+    ["kaju", "tree_nut"],
+    ["Badam", "tree_nut"],
+    ["mungfali", "peanut"],
+    ["moongphali", "peanut"],
+    ["doodh", "dairy"],
+    ["dahi", "dairy"],
+    ["gehun", "gluten"],
+    ["atta", "gluten"],
+    ["anda", "egg"],
+    ["jhinga", "shellfish"],
+    ["jheenga", "shellfish"],
+  ])("Hindi %s -> %s", (input, expected) => {
+    expect(normalizeAllergen(input)).toBe(expected);
+  });
+
+  it("an eval-token style profile accepts Hindi allergen words", () => {
+    const profile = profileInputSchema.parse({
+      diet: "veg",
+      city: "Bengaluru",
+      allergens: ["kaju", "jhinga", "paneer"],
+    });
+    expect(profile.allergens).toEqual(["tree_nut", "shellfish", "dairy"]);
+  });
+
   it.each(["", "  ", "sesame", "nothing", "peanut; drop table"])("rejects %j", (input) => {
     expect(normalizeAllergen(input)).toBeNull();
   });

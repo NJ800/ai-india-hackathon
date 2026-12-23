@@ -17,40 +17,9 @@ import type { Allergen } from "@/server/domain";
 import { normalizeAllergen } from "@/server/services/profile";
 import { languagePack } from "./language-pack";
 
-/** Hindi/Hinglish allergen words (Latin script). English synonyms come from the profile rules. */
-const HINGLISH_ALLERGENS: Record<string, Allergen> = {
-  mungfali: "peanut",
-  moongphali: "peanut",
-  moongfali: "peanut",
-  mungphali: "peanut",
-  singdana: "peanut",
-  doodh: "dairy",
-  dudh: "dairy",
-  dahi: "dairy",
-  makhan: "dairy",
-  malai: "dairy",
-  khoya: "dairy",
-  paneer: "dairy",
-  ghee: "dairy",
-  kaju: "tree_nut",
-  badam: "tree_nut",
-  pista: "tree_nut",
-  akhrot: "tree_nut",
-  gehun: "gluten",
-  gehu: "gluten",
-  atta: "gluten",
-  maida: "gluten",
-  sooji: "gluten",
-  suji: "gluten",
-  anda: "egg",
-  ande: "egg",
-  jhinga: "shellfish",
-  jheenga: "shellfish",
-};
-
+/** An allergen word in English or Hindi (the shared list in profile.ts), or null. */
 export function allergenFromWord(word: string): Allergen | null {
-  const w = word.toLowerCase();
-  return HINGLISH_ALLERGENS[w] ?? normalizeAllergen(w);
+  return normalizeAllergen(word);
 }
 
 /** Right after the allergen: "mungfali allergy", "doodh nahi", "anda mat", "gluten-free". */
