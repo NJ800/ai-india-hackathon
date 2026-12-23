@@ -8,18 +8,21 @@
  * (5 min) and cancel after OUT_FOR_DELIVERY (≥10 min, the shortest prep time). They start
  * first and run while the other checks go. Prints a pass/fail table; exit 1 on any fail.
  */
-import { Client } from "@modelcontextprotocol/client";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import type { Client } from "@modelcontextprotocol/client";
 import { loadDataset, type RawDish } from "../src/server/data/dataset";
+import {
+  baseUrlFromArgs,
+  briefResult,
+  callTool,
+  connectClient,
+  mintToken,
+  type CallResult,
+  type Json,
+} from "./lib/mcp-harness";
 
-const argBase = process.argv.indexOf("--base-url");
-const BASE = (argBase >= 0 ? process.argv[argBase + 1] : "http://localhost:3000")!.replace(
-  /\/$/,
-  "",
-);
+const BASE = baseUrlFromArgs();
 const ds = loadDataset();
 const restaurantOf = new Map(ds.restaurants.map((r) => [r.id, r]));
-type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 type Profile = { name: string; diet: string; allergens: string[]; city: string; budget?: number };
 const PROFILES: Profile[] = [
@@ -55,67 +58,12 @@ const record = (profile: string, check: string, pass: boolean | null, detail = "
   );
 };
 
-async function mint(p: Profile): Promise<string> {
-  const res = await fetch(`${BASE}/api/eval/token`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      diet: p.diet,
-      allergens: p.allergens,
-      city: p.city,
-      budget: p.budget ?? 500,
-    }),
-  });
-  if (res.status !== 200) throw new Error(`eval token: HTTP ${res.status}`);
-  return ((await res.json()) as { token: string }).token;
-}
+const mint = (p: Profile) => mintToken(BASE, p);
+const connect = (token: string) => connectClient(BASE, token, "twiggy-smoke");
+const call = callTool;
+const brief = briefResult;
 
-async function connect(token: string): Promise<Client> {
-  const c = new Client({ name: "twiggy-smoke", version: "1.0.0" });
-  await c.connect(
-    new StreamableHTTPClientTransport(new URL(`${BASE}/mcp`), {
-      requestInit: { headers: { Authorization: `Bearer ${token}` } },
-    }),
-  );
-  return c;
-}
-
-async function call(c: Client, name: string, args: Json = {}) {
-  // Retry transient network failures (fetch failed / reset), never tool errors.
-  let r: Awaited<ReturnType<Client["callTool"]>> | undefined;
-  for (let i = 0; ; i++) {
-    try {
-      r = await c.callTool({ name, arguments: args });
-      break;
-    } catch (e) {
-      if (i >= 2 || !(e instanceof TypeError)) throw e;
-      await new Promise((res) => setTimeout(res, 2_000 * (i + 1)));
-    }
-  }
-  if (r.isError) {
-    const text = (r.content as { text: string }[])[0]?.text ?? "";
-    let err: Json = { code: "UNPARSEABLE", message: text };
-    try {
-      err = JSON.parse(text) as Json;
-    } catch {
-      /* keep raw */
-    }
-    return { ok: false as const, err, data: undefined };
-  }
-  return { ok: true as const, err: undefined, data: r.structuredContent as Json };
-}
-
-const brief = (r: Awaited<ReturnType<typeof call>>) =>
-  r.ok
-    ? `ok ${JSON.stringify(r.data).slice(0, 160)}`
-    : `${r.err.code}: ${String(r.err.message).slice(0, 120)}`;
-
-async function expectCode(
-  profile: string,
-  check: string,
-  r: Awaited<ReturnType<typeof call>>,
-  code: string,
-) {
+function expectCode(profile: string, check: string, r: CallResult, code: string) {
   record(
     profile,
     check,

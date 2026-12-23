@@ -26,6 +26,7 @@
     "mcp:smoke": "tsx scripts/e2e.ts",
     "eval": "tsx --env-file-if-exists=.env scripts/eval.ts",
     "mcp:smoke-live": "tsx scripts/mcp-smoke.ts",
+    "hidden-sim": "tsx scripts/hidden-sim.ts",
     "contract:check": "tsx scripts/contract-check.ts"
   },
   "dependencies": {
