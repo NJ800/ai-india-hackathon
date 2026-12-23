@@ -119,17 +119,17 @@ Also seen, not a code bug:
 
 ## Submission checklist
 
-| Item                                                        | Status            | Evidence                                                    |
-| ----------------------------------------------------------- | ----------------- | ----------------------------------------------------------- |
-| Public repo, created after 21 Dec                           | PASS              | first commit 2026-12-21 23:48 IST                           |
-| Commits across the days                                     | PASS              | 21 Dec 2, 22 Dec 19, 23 Dec 37, 24 Dec 8; history unchanged |
-| No secrets in the repo                                      | PASS (regex scan) | §F                                                          |
-| Live link works in a private window                         | PENDING           | §E incognito run after the deploy                           |
-| README: setup, test logins, feature status, evals, AI usage | PASS              | `README.md`                                                 |
-| `ARCHITECTURE.md` at the root                               | PASS              | `6c0fea3`                                                   |
-| `/api/eval/token` and the 8 tool names exact                | PASS              | `docs/audit/contract-check.txt` (local + production)        |
-| Repo name `twiggy-genie`                                    | PENDING           | needs your yes                                              |
-| Final eval on production in README and `/evals`             | PENDING           | after the deploy                                            |
+| Item                                                        | Status            | Evidence                                                                      |
+| ----------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------- |
+| Public repo, created after 21 Dec                           | PASS              | first commit 2026-12-21 23:48 IST                                             |
+| Commits across the days                                     | PASS              | 21 Dec 2, 22 Dec 19, 23 Dec 37, 24 Dec 8; history unchanged                   |
+| No secrets in the repo                                      | PASS (regex scan) | §F                                                                            |
+| Live link works in a private window                         | PENDING           | §E incognito run after the deploy                                             |
+| README: setup, test logins, feature status, evals, AI usage | PASS              | `README.md`                                                                   |
+| `ARCHITECTURE.md` at the root                               | PASS              | `6c0fea3`                                                                     |
+| `/api/eval/token` and the 8 tool names exact                | PASS              | `docs/audit/contract-check.txt` (local + production)                          |
+| Repo name `twiggy-genie`                                    | PASS              | renamed 24 Dec: https://github.com/NJ800/twiggy-genie (the old URL redirects) |
+| Final eval on production in README and `/evals`             | PENDING           | after the deploy                                                              |
 
 ## Decisions for you
 
