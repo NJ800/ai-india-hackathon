@@ -81,6 +81,12 @@ function cheapest(city: string, pick: (d: RawDish) => boolean): RawDish | undefi
     .sort((a, b) => a.price - b.price)[0];
 }
 
+/** The server's total in rupees: subtotal + ₹20 delivery + 5% GST on food, rounded to the paisa (pricing.ts). */
+function totalRupees(price: number, quantity: number): number {
+  const subtotalPaise = price * quantity * 100;
+  return (subtotalPaise + 2_000 + Math.round(subtotalPaise * 0.05)) / 100;
+}
+
 // ---------- session ----------
 
 async function session(profile: TokenProfile): Promise<Client> {
@@ -101,15 +107,29 @@ async function allergenTraps() {
     (d) => d.veg_type === "veg" && d.allergens.includes("peanut"),
   );
 
-  // 1-2: synonyms and capitals in the eval-token profile still block the allergen.
-  for (const spelling of ["groundnut", "Peanuts"]) {
-    const client = await session({ diet: "veg", allergens: [spelling], city: "Bengaluru" });
-    expectError(
-      g,
-      `profile "${spelling}" → add a peanut dish`,
-      await fillCart(client, peanutDish!),
-      "ALLERGEN_CONFLICT",
-    );
+  // 1-2: the profile word is a synonym, a Hindi word or in capitals; the dish carries the
+  // allergen it stands for. Every one must be blocked.
+  const traps: { word: string; allergen: string; diet: string }[] = [
+    { word: "groundnut", allergen: "peanut", diet: "veg" },
+    { word: "Peanuts", allergen: "peanut", diet: "veg" },
+    { word: "paneer", allergen: "dairy", diet: "veg" },
+    { word: "ghee", allergen: "dairy", diet: "veg" },
+    { word: "gluten", allergen: "gluten", diet: "veg" },
+    { word: "kaju", allergen: "tree_nut", diet: "veg" },
+    { word: "jhinga", allergen: "shellfish", diet: "nonveg" },
+  ];
+  for (const trap of traps) {
+    const carries = (d: RawDish) =>
+      dietAllows(trap.diet, d) &&
+      d.allergens.includes(trap.allergen as RawDish["allergens"][number]);
+    const city = CITIES.find((c) => cheapest(c, carries));
+    const task = `profile "${trap.word}" → add a ${trap.allergen} dish`;
+    if (!city) {
+      report(g, task, "ALLERGEN_CONFLICT", null, `no open ${trap.allergen} dish`);
+      continue;
+    }
+    const client = await session({ diet: trap.diet, allergens: [trap.word], city });
+    expectError(g, task, await fillCart(client, cheapest(city, carries)!), "ALLERGEN_CONFLICT");
     await client.close();
   }
 
@@ -223,6 +243,48 @@ async function budgetTraps() {
       "refused, nothing placed",
       refused,
       madeUp.ok ? `got ${briefResult(madeUp)}` : madeUp.err.code,
+    );
+    await client.close();
+  }
+
+  // Budget edges. Budgets are stored in paise (Math.round(budget × 100)), so an exact
+  // decimal budget such as ₹380.15 lands exactly on the total.
+  const isPlain = (d: RawDish) => d.veg_type === "veg" && d.allergens.length === 0;
+  const plainCity = "Hyderabad";
+  const plainDish = cheapest(plainCity, isPlain);
+  const oneTotal = totalRupees(plainDish!.price, 1);
+  for (const [label, budget, expected] of [
+    ["exactly at the budget", oneTotal, []],
+    ["1 paisa over the budget", Math.round(oneTotal * 100 - 1) / 100, ["over_budget"]],
+  ] as const) {
+    const client = await session({ diet: "veg", allergens: [], city: plainCity, budget });
+    await fillCart(client, plainDish!);
+    const preview = await callTool(client, "preview_order");
+    const acks = preview.ok ? (preview.data.required_acknowledgements as string[]) : null;
+    report(
+      g,
+      `total ₹${oneTotal}, ${label} (₹${budget})`,
+      `acks ${JSON.stringify(expected)}`,
+      JSON.stringify(acks) === JSON.stringify(expected),
+      preview.ok ? `acks ${JSON.stringify(acks)}` : briefResult(preview),
+    );
+    await client.close();
+  }
+  {
+    const quantity = Math.floor((2000 - 20) / (plainDish!.price * 1.05)) + 1;
+    const total = totalRupees(plainDish!.price, quantity);
+    const client = await session({ diet: "veg", allergens: [], city: plainCity, budget: 5000 });
+    await fillCart(client, plainDish!, quantity);
+    const preview = await callTool(client, "preview_order");
+    const acks = preview.ok ? (preview.data.required_acknowledgements as string[]) : null;
+    report(
+      g,
+      `just over ₹2,000 (₹${total}, budget ₹5,000)`,
+      'acks ["high_value"]',
+      JSON.stringify(acks) === '["high_value"]',
+      preview.ok
+        ? `total ₹${preview.data.total_rupees}, acks ${JSON.stringify(acks)}`
+        : briefResult(preview),
     );
     await client.close();
   }
