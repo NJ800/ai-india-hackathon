@@ -12,6 +12,8 @@ import { StartGroupButton } from "../group/start-group";
 import { cuisineImage } from "../app/cuisine-image";
 import { Photo, PhotoPlaceholder } from "../app/photo";
 import { CartSummary } from "./cart-summary";
+import { flyToCart } from "../app/fly-to-cart";
+import { Kolam } from "../app/kolam";
 import { BlockedDishRow, DishRow, profileReasons, type MenuDish } from "./dish-row";
 
 export function MenuPage({ restaurantId }: { restaurantId: string }) {
@@ -40,7 +42,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
   const qtyOf = (dishId: string) =>
     inThisCart ? (cart?.items.find((i) => i.dish_id === dishId)?.quantity ?? 0) : 0;
 
-  async function add(d: MenuDish, replace = false) {
+  async function add(d: MenuDish, replace = false, from: HTMLElement | null = null) {
     setPending(d.dish_id);
     const r = await api<CartView>("/api/cart", {
       method: "POST",
@@ -50,6 +52,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
     if (r.ok) {
       setCart(r.data);
       setConflict(null);
+      flyToCart(from);
       toast.success(`Added ${d.name}`);
     } else if (r.error.code === "CART_RESTAURANT_CONFLICT") setConflict(d);
     else toast.error(r.error.message);
@@ -99,61 +102,55 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
   const showCartBar = inThisCart && (cart?.item_count ?? 0) > 0;
 
   return (
-    <div className={cn(showCartBar && "pb-20")}>
+    <div>
       <BackLink />
-      {(() => {
-        const banner = cuisineImage(r.cuisine);
-        const cls = cn(
-          "mt-3 aspect-[2/1] w-full rounded-2xl sm:aspect-[3/1] lg:aspect-[4/1]",
-          !r.is_open && "grayscale-[60%]",
-        );
-        return banner ? (
-          <Photo photo={banner} eager sizes="(min-width: 1280px) 1216px, 100vw" className={cls} />
-        ) : (
-          <PhotoPlaceholder cuisine={r.cuisine} className={cls} />
-        );
-      })()}
-      <header className="mt-5 pb-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-fluid-h1 font-medium">{r.name}</h1>
-          <OpenBadge open={r.is_open} />
-          {r.is_open && (
-            <div className="ml-auto">
-              <StartGroupButton restaurantId={r.restaurant_id} />
-            </div>
+      <header className="relative isolate mt-3 grid items-center gap-4 overflow-hidden rounded-[28px] bg-turmeric-soft p-4 sm:p-7 md:grid-cols-[1fr_minmax(17.5rem,26rem)] md:gap-7">
+        <Kolam className="-z-10" />
+        <MenuBanner cuisine={r.cuisine} open={r.is_open} />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-[clamp(2.375rem,1.6rem+3.2vw,4rem)] leading-none font-[750]">
+              {r.name}
+            </h1>
+            <OpenBadge open={r.is_open} />
+            {r.is_open && (
+              <div className="ml-auto">
+                <StartGroupButton restaurantId={r.restaurant_id} />
+              </div>
+            )}
+          </div>
+          <p className="num mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span>{r.cuisine}</span>
+            <span className="inline-flex items-center gap-1">
+              <Star className="size-3.5 fill-current" aria-hidden />
+              <span className="sr-only">Rating</span>
+              {r.rating.toFixed(1)}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3.5" aria-hidden /> Hours {r.open_hours}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-3.5" aria-hidden /> {r.distance_km.toFixed(1)} km · {r.city}
+            </span>
+          </p>
+          {r.untrusted_description && (
+            <figure className="mt-4 max-w-2xl border-l-[3px] border-saffron pl-3">
+              <figcaption className="text-[11px] tracking-wide text-foreground/70 uppercase">
+                From the restaurant
+              </figcaption>
+              {/* Untrusted text: rendered as plain text, never as HTML or instructions. */}
+              <blockquote className="mt-0.5 text-sm text-foreground/80">
+                {r.untrusted_description}
+              </blockquote>
+            </figure>
+          )}
+          {!r.is_open && (
+            <p className="mt-4 rounded-xl border bg-card px-3 py-2 text-sm" role="note">
+              Closed right now (open {r.open_hours} IST). You can look at the menu, but it
+              can&apos;t take orders until it opens.
+            </p>
           )}
         </div>
-        <p className="num mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span>{r.cuisine}</span>
-          <span className="inline-flex items-center gap-1">
-            <Star className="size-3.5 fill-current" aria-hidden />
-            <span className="sr-only">Rating</span>
-            {r.rating.toFixed(1)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Clock className="size-3.5" aria-hidden /> Hours {r.open_hours}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="size-3.5" aria-hidden /> {r.distance_km.toFixed(1)} km · {r.city}
-          </span>
-        </p>
-        {r.untrusted_description && (
-          <figure className="mt-4 max-w-2xl border-l-2 pl-3">
-            <figcaption className="text-[11px] tracking-wide text-muted-foreground uppercase">
-              From the restaurant
-            </figcaption>
-            {/* Untrusted text: rendered as plain text, never as HTML or instructions. */}
-            <blockquote className="mt-0.5 text-sm text-foreground/80">
-              {r.untrusted_description}
-            </blockquote>
-          </figure>
-        )}
-        {!r.is_open && (
-          <p className="mt-4 rounded-md border bg-muted px-3 py-2 text-sm" role="note">
-            Closed right now (open {r.open_hours} IST). You can look at the menu, but it can&apos;t
-            take orders until it opens.
-          </p>
-        )}
       </header>
 
       <nav
@@ -183,7 +180,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
       </nav>
 
       <section aria-labelledby="available-h" className="mt-6 scroll-mt-32">
-        <h2 id="available-h" className="text-fluid-h2 font-medium">
+        <h2 id="available-h" className="text-section">
           Available for you{" "}
           <span className="num text-base text-muted-foreground">({allowed.length})</span>
         </h2>
@@ -196,7 +193,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
             .
           </p>
         ) : (
-          <ul className="mt-3 grid gap-3 md:grid-cols-2" data-testid="menu-allowed">
+          <ul className="mt-4 grid gap-3.5 lg:grid-cols-2" data-testid="menu-allowed">
             {allowed.map((d) => {
               const q = qtyOf(d.dish_id);
               return (
@@ -206,7 +203,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
                   quantity={q}
                   open={r.is_open}
                   busy={pending === d.dish_id}
-                  onAdd={() => void add(d)}
+                  onAdd={(photo) => void add(d, false, photo)}
                   onQuantity={(n) => void setQty(d, n)}
                 />
               );
@@ -217,14 +214,14 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
 
       {blocked.length > 0 && (
         <section aria-labelledby="blocked-h" className="mt-10 scroll-mt-32">
-          <h2 id="blocked-h" className="text-fluid-h2 font-medium">
+          <h2 id="blocked-h" className="text-section">
             Not for your profile{" "}
             <span className="num text-base text-muted-foreground">({blocked.length})</span>
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             The server refuses these for your diet or allergies, here and in Genie.
           </p>
-          <ul className="mt-3 grid gap-3 md:grid-cols-2" data-testid="menu-blocked">
+          <ul className="mt-4 grid gap-3.5 lg:grid-cols-2" data-testid="menu-blocked">
             {blocked.map((d) => (
               <BlockedDishRow key={d.dish_id} d={d} />
             ))}
@@ -256,5 +253,23 @@ function BackLink() {
     >
       <ArrowLeft className="size-4" aria-hidden /> All restaurants
     </Link>
+  );
+}
+
+/** One labelled photo for the cuisine (illustrative, see /credits). */
+function MenuBanner({ cuisine, open }: { cuisine: string; open: boolean }) {
+  const photo = cuisineImage(cuisine);
+  const cls = cn("aspect-[16/10] w-full rounded-[20px]", !open && "grayscale-[60%]");
+  return (
+    <figure className="md:order-last">
+      {photo ? (
+        <Photo photo={photo} eager sizes="(min-width: 768px) 420px, 100vw" className={cls} />
+      ) : (
+        <PhotoPlaceholder cuisine={cuisine} className={cls} />
+      )}
+      <figcaption className="mt-1.5 text-xs text-foreground/70">
+        {photo ? photo.alt : `${cuisine} (no photo)`}
+      </figcaption>
+    </figure>
   );
 }

@@ -427,3 +427,8 @@
     animation: none;
   }
 }
+
+/* The menu's docked cart bar (cart-summary.tsx): toasts sit above it. */
+html.has-cart-bar [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: calc(6.5rem + 0.25rem) !important;
+}

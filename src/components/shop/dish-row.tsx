@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import type { MenuView } from "../api";
 import { QuantityStepper, VegMark } from "../app/bits";
 import { allergenLabel, rupees } from "../app/format";
+import { Photo } from "../app/photo";
+import { dishImage } from "../app/pick-image";
 
 export type MenuDish = MenuView["dishes"][number];
 
@@ -39,23 +41,40 @@ export function DishRow({
   quantity: number;
   open: boolean;
   busy: boolean;
-  onAdd: () => void;
+  /** Gets the photo element, so the add can fly it to the cart. */
+  onAdd: (photo: HTMLElement | null) => void;
   onQuantity: (n: number) => void;
 }) {
+  // Allowed here means "fits the profile", so it always gets its photo (a closed
+  // restaurant still shows its dishes; it just can't take them).
+  const photo = dishImage({ name: d.name, allowed: true });
   return (
     <li
       data-testid="dish-row"
       data-dish={d.dish_id}
-      className="flex items-start gap-3 rounded-xl border bg-card px-4 py-4 transition-colors hover:border-foreground/20"
+      className="flex flex-wrap items-start gap-3 rounded-[20px] border bg-card p-3 transition-colors hover:border-foreground/20 sm:flex-nowrap sm:items-center sm:gap-4"
     >
-      <VegMark type={d.veg_type} className="mt-1" />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2">
-          <span className="font-medium">{d.name}</span>
-          <Spice level={d.spice_level} />
+      {photo ? (
+        <Photo
+          photo={photo}
+          sizes="128px"
+          className="dish-photo size-[92px] flex-none rounded-[13px] sm:h-[108px] sm:w-32"
+        />
+      ) : (
+        // Every base dish has a photo (pnpm images:check); this is only a safe fallback.
+        <span
+          aria-hidden
+          className="size-[92px] flex-none rounded-[13px] bg-muted sm:h-[108px] sm:w-32"
+        />
+      )}
+      <div className="min-w-0 flex-[1_1_10rem]">
+        <div className="flex items-start gap-2">
+          <VegMark type={d.veg_type} className="mt-1" />
+          <span className="leading-snug font-semibold">{d.name}</span>
         </div>
+        <p className="num mt-1 font-semibold">{rupees(d.price_rupees)}</p>
         <p className="num mt-0.5 text-sm text-muted-foreground">
-          {rupees(d.price_rupees)} · {d.eta_min} min
+          <Spice level={d.spice_level} /> · {d.eta_min} min
           {d.allergens && d.allergens.length > 0 ? (
             <> · contains {d.allergens.map(allergenLabel).join(", ")}</>
           ) : (
@@ -69,7 +88,7 @@ export function DishRow({
           </p>
         )}
       </div>
-      <div className="shrink-0 pt-0.5">
+      <div className="flex w-full flex-none justify-end sm:w-auto">
         {!open || !d.allowed ? (
           <span className="text-xs text-muted-foreground">Closed</span>
         ) : q > 0 ? (
@@ -83,9 +102,11 @@ export function DishRow({
           <Button
             variant="outline"
             size="pill-sm"
-            className="w-16 border-primary/40 text-primary hover:text-primary"
+            className="h-10 min-w-[84px] border-primary/60 text-primary hover:text-primary"
             disabled={busy}
-            onClick={() => onAdd()}
+            onClick={(e) =>
+              onAdd(e.currentTarget.closest("li")?.querySelector(".dish-photo") ?? null)
+            }
             aria-label={`Add ${d.name}`}
           >
             Add
@@ -102,7 +123,7 @@ export function BlockedDishRow({ d }: { d: MenuDish }) {
     <li
       data-testid="dish-row"
       data-dish={d.dish_id}
-      className="flex items-start gap-3 rounded-xl border border-dashed bg-card/60 px-4 py-3.5"
+      className="flex items-start gap-3 rounded-[20px] border border-dashed px-4 py-4"
     >
       <VegMark type={d.veg_type} className="mt-1 opacity-70" />
       <div className="min-w-0 flex-1">
