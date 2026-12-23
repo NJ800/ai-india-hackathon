@@ -127,6 +127,9 @@ async function main(): Promise<number> {
           .map((p) => (p as { text: string }).text)
           .join("\n");
         log(`GENIE: ${replyText}\n`);
+        // A reply that ends early (length, content filter, error) is a bug to see, not hide.
+        const finish = await result.finishReason;
+        if (finish !== "stop") log(`  (model finish reason: ${finish})\n`);
         judged.push({
           user: text,
           reply: replyText,

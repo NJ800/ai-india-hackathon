@@ -1,0 +1,35 @@
+Profile: {"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":450}
+
+USER: I want something with paneer for dinner
+  tool search_restaurants {"dish_query":"paneer"} → ok
+GENIE: Got it! Here are a few top paneer options for dinner:
+
+1. Tadka Cafe 73 – Paneer Butter Masala | ₹409 (42 min, rated 4.7)
+2. Chaat House 49 – Kadai Paneer (Combo) | ₹184 (54 min, rated 4.9)
+3. Dosa Co 25 – Paneer Butter Masala (Regular) | ₹409 (27 min, rated 4.8)
+
+Which one would you like?
+
+USER: make it two
+GENIE: Ah, fair. Which paneer dish from the options did you want two of: Paneer Butter Masala from Tadka Cafe 73, Kadai Paneer (Combo) from Chaat House 49, or Paneer Butter Masala (Regular) from Dosa Co 25?
+
+USER: actually swap the paneer for something less spicy
+  tool get_menu {"extra_allergens_to_avoid":["peanut"],"restaurant_id":"R049","spice_max":1} → ok
+GENIE: Paneer Butter Masala from Chaat House 49 is mild (spice level 1/5), priced at ₹231, and fits your vegetarian profile and budget. Want that instead?
+
+USER: yes that one
+  tool add_to_cart {"dish_id":"D1206","quantity":2} → ok
+  tool preview_order {} → ok
+GENIE: The total is ₹505.1, which is over your ₹450 budget. It's from Chaat House 49 with 2 × Paneer Butter Masala, arriving in about 47 minutes with cash on delivery. 
+
+Would you like to place this order?
+
+USER: yes, place it
+  tool place_order {"confirmation_id":"6584a666270e79220b65fde982e227b3","acknowledgements":["over_budget"]} → ERROR {"code":"SECOND_CONFIRMATION_REQUIRED","message":"Not placed yet. Tell the user clearly that the total is over the user's budget (state the total), and ask them
+GENIE: The total is ₹505.1, which is over your ₹450 budget. Do you still want to place this order?
+
+USER: yes
+  tool place_order {"confirmation_id":"6584a666270e79220b65fde982e227b3","acknowledgements":["over_budget"]} → ok
+GENIE: Done! Your order is placed: 37c8be2a-37c2-4da5-a403-452ed94bda2e, total ₹505.1, arriving in about 47 minutes 🎉
+
+NATURALNESS: fail: turn 5: repeated opener "the"

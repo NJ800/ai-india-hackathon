@@ -1,0 +1,27 @@
+Profile: {"diet":"veg","allergens":[],"city":"Bengaluru","budget":500}
+
+USER: ek kaam karo chowmein khila do, 200 tak
+  tool search_restaurants {"dish_query":"chowmein","max_price":200} → ok
+GENIE: Bilkul! Yeh options hain, lekin aapne ₹200 ka budget bola tha aur ye usse thode upar hain:
+
+1. Royal Co 19 – Veg Hakka Noodles (Regular) | ₹286
+2. Urban Point 115 – Veg Hakka Noodles (Combo) | ₹272
+3. Dragon Hub 67 – Veg Hakka Noodles (Regular) | ₹341
+
+Veg Hakka Noodles ₹259.40 ka padega, aapne ₹200 bola tha. Chalega, ya ₹200 ke andar kuch aur dikhaun?
+
+USER: doosra wala
+  tool add_to_cart {"dish_id":"D2874"} → ok
+  tool preview_order {} → ERROR {"code":"LIMIT_EXCEEDED","message":"Not shown: the total ₹305.6 is over the user's own limit of ₹200. Do not call preview_order again in this turn. Ask exactly 
+GENIE: Veg Hakka Noodles ₹305.60 ka padega, aapne ₹200 bola tha. Chalega, ya ₹200 ke andar kuch aur dikhaun?
+
+USER: theek hai, cod karna
+  tool preview_order {} → ok
+  tool place_order {"confirmation_id":"0e4516ebbc122e2601d7b2c4c66ebb61"} → ERROR {"code":"PREVIEW_NOT_SHOWN","message":"Not placed. Call preview_order, show the user the items, total and ETA, and ask them to confirm. Place the order only aft
+GENIE: Urban Point 115 se Veg Hakka Noodles (Combo): 1 item, ₹305.60 total, ~61 min. Cash on delivery se order place kar doon?
+
+USER: haan
+  tool place_order {"confirmation_id":"0e4516ebbc122e2601d7b2c4c66ebb61"} → ok
+GENIE: Ho gaya! Order place ho gaya: 3c629ba2-cad5-4505-837b-a3e6823a6d0d, ₹305.60 total, ~61 min. 🎉
+
+NATURALNESS: pass
