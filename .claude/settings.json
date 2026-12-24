@@ -34,7 +34,15 @@
       "Bash(npm run format:check)",
       "mcp__context7__resolve-library-id",
       "mcp__playwright__browser_snapshot",
-      "mcp__playwright__browser_take_screenshot"
+      "mcp__playwright__browser_take_screenshot",
+      "Bash(pnpm -s typecheck)",
+      "Bash(pnpm -s lint)",
+      "Bash(pnpm -s test)",
+      "Bash(pnpm licenses list *)",
+      "Bash(docker stats --no-stream *)",
+      "Bash(tasklist *)",
+      "mcp__playwright__browser_console_messages",
+      "mcp__plugin_neon_neon__list_projects"
     ],
     "ask": [
       "Bash(git push:*)",
