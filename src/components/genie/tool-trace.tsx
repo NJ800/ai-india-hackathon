@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { formatRupeesInText } from "./money-text";
-import { Twig } from "./twig";
+import { TiffinMark } from "../app/tiffin-mark";
 import {
   doneLabel,
   friendlyNote,
@@ -19,40 +19,90 @@ import {
 
 export type StepTimes = Record<string, { start?: number; end?: number }>;
 
+/** One real step of the turn in progress: its words and where it is. Never invented. */
+export interface LiveStep {
+  id: string;
+  label: string;
+  status: "running" | "ok" | "needs-yes" | "error";
+}
+
 /**
- * One friendly line while Genie works ("Checking the menu at Chaat Hub 1…"), led
- * by the growing twig: one leaf per finished step (BRIEF §5). Elapsed seconds
- * appear after 2 s, "Taking longer than usual" after 12 s. It fades once the
- * reply starts streaming. role=status is polite; the seconds sit outside it so
- * screen readers don't hear every tick.
+ * Genie at work (redesign v3 §7.4): the tiffin's tiers slide, each real tool
+ * step appears as it starts, runs, then ticks off. Elapsed seconds after 2 s,
+ * "Taking longer than usual" after 12 s; Stop is in the input bar. The current
+ * step is announced politely (role=status); the seconds sit outside it so
+ * screen readers don't hear every tick. It fades once the reply text streams.
  */
 export function ThinkingStatus({
   label,
   fading,
-  leaves = 0,
+  steps = [],
   seconds = 0,
 }: {
   label: string;
   fading: boolean;
-  leaves?: number;
+  steps?: LiveStep[];
   seconds?: number;
 }) {
   return (
     <div
       aria-hidden={fading || undefined}
+      data-testid="work-steps"
       className={cn(
-        "flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm transition-opacity duration-300 motion-reduce:transition-none",
+        "max-w-md rounded-photo bg-surface-3/70 px-3.5 py-3 text-sm transition-opacity duration-300 motion-reduce:transition-none",
         fading ? "opacity-0" : "opacity-100",
       )}
     >
-      <Twig leaves={leaves} growing />
-      <div role="status" aria-live="polite" data-testid="genie-status">
-        <span className="text-shimmer">{label}</span>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <TiffinMark state="working" decorative className="size-7 text-foreground" />
+        <div role="status" aria-live="polite" data-testid="genie-status" className="min-w-0 flex-1">
+          {label}
+        </div>
+        {seconds >= 2 && (
+          <span className="num text-xs text-muted-foreground" data-testid="genie-elapsed">
+            {seconds} s{seconds >= 12 ? " · Taking longer than usual" : ""}
+          </span>
+        )}
       </div>
-      {seconds >= 2 && (
-        <span className="num text-xs text-muted-foreground" data-testid="genie-elapsed">
-          {seconds} s{seconds >= 12 ? " · Taking longer than usual" : ""}
-        </span>
+      {steps.length > 0 && (
+        <ol className="mt-2 space-y-1 pl-1" aria-label="Steps so far">
+          {steps.map((st) => (
+            <li
+              key={st.id}
+              data-testid="live-step"
+              data-status={st.status}
+              className="step-in flex items-start gap-2 text-xs"
+            >
+              <span
+                className={cn(
+                  "mt-px flex size-4 shrink-0 items-center justify-center rounded-full",
+                  st.status === "ok" && "bg-success-soft text-success",
+                  st.status === "needs-yes" && "bg-warning-soft text-warning",
+                  st.status === "error" && "bg-danger-soft text-destructive",
+                  st.status === "running" && "text-live",
+                )}
+              >
+                {st.status === "ok" ? (
+                  <Check className="size-3" aria-label="Done" />
+                ) : st.status === "needs-yes" ? (
+                  <Hourglass className="size-3" aria-label="Needs your yes" />
+                ) : st.status === "error" ? (
+                  <X className="size-3" aria-label="Didn't go through" />
+                ) : (
+                  <LoaderCircle
+                    className="size-3 animate-spin motion-reduce:animate-none"
+                    aria-label="Running"
+                  />
+                )}
+              </span>
+              <span
+                className={st.status === "running" ? "text-foreground" : "text-muted-foreground"}
+              >
+                {formatRupeesInText(st.label)}
+              </span>
+            </li>
+          ))}
+        </ol>
       )}
     </div>
   );
@@ -197,7 +247,6 @@ export function StepsDisclosure({
   if (parts.length === 0) return null;
   const blocked = parts.filter((p) => stepStatus(p) === "error").length;
   const waiting = parts.filter((p) => stepStatus(p) === "needs-yes").length;
-  const done = parts.filter((p) => stepStatus(p) === "ok").length;
   const took = totalTime(parts, times);
   return (
     <div className="mt-2 text-xs" data-testid="steps">
@@ -208,7 +257,7 @@ export function StepsDisclosure({
         aria-controls={listId}
         onClick={() => setOpen((o) => !o)}
       >
-        <Twig leaves={done} className="h-4 w-7" />
+        <TiffinMark state="done" decorative className="size-4" />
         <span className="num">
           How I did this · {plural(parts.length, "step")}
           {took && ` in ${took}`}

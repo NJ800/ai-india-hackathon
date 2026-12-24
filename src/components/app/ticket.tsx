@@ -108,25 +108,27 @@ export function TicketLine({
   return (
     <li
       data-testid={rest["data-testid"] ?? "ticket-line"}
-      className="ticket-line flex items-center gap-3"
+      className="ticket-line"
       style={{ "--i": index } as CSSProperties}
     >
-      {photo && (
-        <div className="size-12 shrink-0 overflow-hidden rounded-photo bg-surface-3 sm:size-14">
-          {photo}
+      <div className="flex items-center gap-3">
+        {photo && (
+          <div className="size-12 shrink-0 overflow-hidden rounded-photo bg-surface-3 sm:size-14">
+            {photo}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="flex items-start gap-1.5 text-sm leading-snug font-medium">
+            {mark && <span className="mt-0.5">{mark}</span>}
+            <span className="min-w-0">
+              <span className="num text-muted-foreground">{quantity}×</span> {name}
+            </span>
+          </p>
+          {reason && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{reason}</p>}
         </div>
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-sm leading-snug font-medium">
-          {mark}
-          <span className="min-w-0">
-            <span className="num text-muted-foreground">{quantity}×</span> {name}
-          </span>
-        </p>
-        {reason && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{reason}</p>}
-        {action && <div className="mt-1.5">{action}</div>}
+        <span className="num shrink-0 self-start text-sm font-medium">{rupees(price)}</span>
       </div>
-      <span className="num shrink-0 text-sm font-medium">{rupees(price)}</span>
+      {action && <div className={cn("mt-2", photo && "pl-15 sm:pl-[4.25rem]")}>{action}</div>}
     </li>
   );
 }

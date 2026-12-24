@@ -155,6 +155,8 @@ test("spoken words go into the box and wait for Send; replies can be read aloud"
   await expect(page.getByLabel("Message Genie")).toHaveValue("search dosa");
   await expect(replies(page)).toHaveCount(0); // auto-send is off by default
 
+  // Voice settings sit behind one icon (redesign v3).
+  await page.getByRole("button", { name: "Voice settings" }).click();
   await page.getByLabel("Read replies aloud").check();
   await page.getByRole("button", { name: "Send" }).click();
   await expect(replies(page)).toHaveCount(1);
@@ -170,6 +172,7 @@ test("auto-send never sends a spoken yes for an over-budget order: it needs a ta
 }) => {
   await mockSpeech(page);
   await signUp(page, 300);
+  await page.getByRole("button", { name: "Voice settings" }).click();
   await page.getByLabel("Send when I stop speaking").check();
 
   // Auto-send works for an ordinary request.
@@ -248,6 +251,7 @@ test("voice errors are calm notes: dismissible, cleared by typing or after 6 s",
 test("voice language follows the chat: hi-IN after a Hinglish message", async ({ page }) => {
   await mockSpeech(page);
   await signUp(page, 500);
+  await page.getByRole("button", { name: "Voice settings" }).click();
   const lang = page.getByLabel("Voice language");
   await expect(lang).toHaveValue("en-IN");
   await typeAndSend(page, "kuch teekha khana hai");

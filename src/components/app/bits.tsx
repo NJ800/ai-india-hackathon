@@ -209,12 +209,12 @@ export function QuantityStepper({
     <div
       role="group"
       aria-label={`Quantity of ${name}`}
-      className="inline-flex h-8 items-center rounded-lg border border-primary/40 bg-card"
+      className="inline-flex h-10 items-center rounded-[10px] bg-surface-3 pointer-coarse:h-11"
     >
       <Button
         size="icon-sm"
         variant="ghost"
-        className="text-primary hover:text-primary"
+        className="size-10 text-foreground hover:bg-surface-2 pointer-coarse:size-11"
         aria-label={quantity === 1 ? `Remove ${name}` : `One less ${name}`}
         disabled={disabled}
         onClick={() => onChange(quantity - 1)}
@@ -227,7 +227,7 @@ export function QuantityStepper({
       <Button
         size="icon-sm"
         variant="ghost"
-        className="text-primary hover:text-primary"
+        className="size-10 text-foreground hover:bg-surface-2 pointer-coarse:size-11"
         aria-label={`One more ${name}`}
         disabled={disabled || quantity >= max}
         onClick={() => onChange(quantity + 1)}

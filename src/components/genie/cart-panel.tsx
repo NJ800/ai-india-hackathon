@@ -3,14 +3,12 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { rupees } from "../api";
 import { useSession } from "../app/session";
 import { useEffect, useRef, useState } from "react";
-import { VegMark } from "../app/bits";
 import { popCartBadge } from "../app/fly-to-cart";
-import { Photo } from "../app/photo";
-import { BudgetMeter } from "../app/price-summary";
-import { dishImage } from "../app/pick-image";
+import { CartLines } from "../app/cart-lines";
+import { PriceSummary } from "../app/price-summary";
+import { Ticket } from "../app/ticket";
 
 /** Live cart beside the chat. Same cart as the nav; refreshed after any cart tool. */
 export function CartPanel({ bare = false }: { bare?: boolean } = {}) {
@@ -44,83 +42,50 @@ export function CartPanel({ bare = false }: { bare?: boolean } = {}) {
     <section
       aria-labelledby="cart-h"
       key={flash}
-      className={cn(!bare && "rounded-xl border bg-card p-4", flash > 0 && "cart-flash")}
+      className={cn(flash > 0 && "cart-flash", "rounded-photo")}
       data-testid="cart-panel"
     >
-      <h2 id="cart-h" className={cn("text-lg font-medium", bare && "sr-only")}>
+      <h2 id="cart-h" className="sr-only">
         Cart
       </h2>
       {cartError && <p className="mt-2 text-sm text-destructive">Couldn&apos;t load the cart.</p>}
       {cart && cart.items.length === 0 && (
-        <p className="mt-1 text-sm text-muted-foreground">
-          Empty. Your dishes appear here as Genie adds them.
-        </p>
+        <div
+          className={cn("rounded-photo text-sm text-muted-foreground", !bare && "bg-surface-2 p-4")}
+        >
+          <p className="font-heading text-lg font-[700] text-foreground">Cart</p>
+          <p className="mt-1">Empty. Your dishes appear here as Genie adds them.</p>
+        </div>
       )}
       {cart && cart.items.length > 0 && (
-        <>
-          <p className="text-sm text-muted-foreground">{cart.restaurant?.name}</p>
-          <ul className="mt-3 space-y-1.5 text-sm">
-            {cart.items.map((i) => (
-              <li key={i.dish_id} className="flex items-center justify-between gap-3">
-                <span className="flex min-w-0 items-center gap-2">
-                  <CartThumb name={i.name} arrived={arrived.has(i.dish_id)} />
-                  <VegMark type={i.veg_type} />
-                  <span>
-                    {i.quantity}× {i.name}
-                  </span>
-                </span>
-                <span className="num">{rupees(i.line_total_rupees)}</span>
-              </li>
-            ))}
-          </ul>
-          <dl className="num mt-3 space-y-1 border-t pt-3 text-xs text-muted-foreground">
-            <div className="flex justify-between">
-              <dt>Delivery</dt>
-              <dd>{rupees(cart.delivery_fee_rupees)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt>GST 5%</dt>
-              <dd>{rupees(cart.taxes_rupees)}</dd>
-            </div>
-            <div className="flex justify-between text-sm font-semibold text-foreground">
-              <dt>Total</dt>
-              <dd data-testid="cart-total">{rupees(cart.total_rupees)}</dd>
-            </div>
-            {cart.eta_min !== null && (
-              <div className="flex justify-between">
-                <dt>ETA</dt>
-                <dd>{cart.eta_min} min</dd>
-              </div>
-            )}
-          </dl>
-          <BudgetMeter total={cart.total_rupees} budget={cart.budget_rupees} />
-          {cart.warnings.map((w) => (
-            <p
-              key={w.code}
-              className="mt-2 rounded-md border border-warning/30 bg-warning-soft px-2.5 py-1.5 text-xs text-foreground"
-            >
-              {w.message}
-            </p>
-          ))}
-          <Button asChild variant="outline" size="sm" className="mt-3 w-full">
-            <Link href="/cart">Open checkout</Link>
-          </Button>
-        </>
+        <Ticket
+          as="div"
+          variant="editable"
+          title={cart.restaurant?.name ?? "Cart"}
+          meta={cart.eta_min !== null ? `Arrives in about ${cart.eta_min} min` : undefined}
+          footer={
+            <>
+              <PriceSummary price={cart} budget={cart.budget_rupees} totalTestId="cart-total" />
+              {cart.warnings.map((w) => (
+                <p
+                  key={w.code}
+                  className="mt-2 rounded-[10px] bg-warning-soft px-2.5 py-1.5 text-xs text-foreground"
+                >
+                  {w.message}
+                </p>
+              ))}
+              <Button
+                asChild
+                className="mt-3 h-11 w-full rounded-[10px] bg-action text-action-ink hover:bg-action/90"
+              >
+                <Link href="/cart">Open checkout</Link>
+              </Button>
+            </>
+          }
+        >
+          <CartLines cart={cart} arrived={arrived} />
+        </Ticket>
       )}
     </section>
-  );
-}
-
-/** A small photo of a dish in the cart (it's in the cart, so it fits the profile). */
-function CartThumb({ name, arrived }: { name: string; arrived: boolean }) {
-  const photo = dishImage({ name, allowed: true });
-  if (!photo) return null;
-  return (
-    <Photo
-      photo={photo}
-      alt=""
-      sizes="40px"
-      className={cn("size-9 flex-none rounded-lg", arrived && "cart-arrive")}
-    />
   );
 }

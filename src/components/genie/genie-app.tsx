@@ -2,7 +2,18 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { ArrowDown, ArrowUp, Mic, MicOff, RotateCcw, ShieldCheck, Square, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Mic,
+  MicOff,
+  RotateCcw,
+  Settings2,
+  ShieldCheck,
+  Square,
+  WifiOff,
+  X,
+} from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,7 +21,14 @@ import { api, rupees, type OrderSummary } from "../api";
 import { allergenLabel, DIET_LABEL } from "../app/format";
 import { formatRupeesInText } from "./money-text";
 import { useSession } from "../app/session";
-import { SuggestionChips, useSuggestions } from "../app/suggestions";
+import { useSuggestions } from "../app/suggestions";
+import { useAddToCart } from "../app/add-to-cart";
+import { DishCard } from "../app/dish-card";
+import { SteelPlates } from "../app/steel-plates";
+import { TiffinMark, type TiffinState } from "../app/tiffin-mark";
+import { stripDishes } from "./dish-strip";
+import { followUps, replyOptions } from "./options";
+import { GenieWelcome } from "./welcome";
 import { CartPanel } from "./cart-panel";
 import { inlineTokens } from "./inline";
 import { speak, stopSpeaking, useVoiceInput, useVoiceSupport } from "./use-voice";
@@ -19,7 +37,15 @@ import { OrderCard } from "./order-card";
 import { pickPanelOrder } from "./panel-order";
 import { MobileCartBar, useIsMobile } from "./mobile-cart-bar";
 import { usePaymentsConfig } from "../app/payments";
-import { afterStepLabel, hasReplyText, isRunning, nameIndex, runningLabel } from "./steps";
+import {
+  afterStepLabel,
+  doneLabel,
+  hasReplyText,
+  isRunning,
+  nameIndex,
+  runningLabel,
+  stepStatus,
+} from "./steps";
 import { ConfirmCard, type CardFacts, type PreviewData } from "./confirm-card";
 import {
   StepNote,
@@ -43,9 +69,6 @@ const EXAMPLES = [
   "Something spicy under ₹300 that arrives in 30 minutes",
   "What desserts can I get under ₹150?",
 ];
-
-/** Chips after an order summary: they fill the box, the user still sends (BRIEF §5). */
-const AFTER_PREVIEW = ["Make it two", "Something less spicy", "Show other options"];
 
 /** Opened by the shell's profile sheet (app-shell.tsx listens for it). */
 export const EDIT_PROFILE_EVENT = "twiggy:edit-profile";
@@ -169,9 +192,32 @@ export function GenieApp() {
       setSeconds(0);
     };
   }, [busy]);
-  // One leaf per step that finished in this reply.
-  const leaves =
-    busy && last?.role === "assistant" ? toolParts(last).filter((p) => !isRunning(p)).length : 0;
+  // The real steps of the turn in progress, as they start, run and finish. Never invented.
+  const liveSteps =
+    busy && last?.role === "assistant"
+      ? toolParts(last).map((p) => ({
+          id: p.toolCallId,
+          label: isRunning(p)
+            ? runningLabel(p, names, { diet: profile.diet })
+            : doneLabel(p, names, { diet: profile.diet }),
+          status: stepStatus(p),
+        }))
+      : [];
+
+  // Offline: say so, keep what was typed, and hold Send until the connection is back.
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  const [voiceSettingsOpen, setVoiceSettingsOpen] = useState(false);
+  const { add: addDish, pending: addingDish, dialog: addDialog } = useAddToCart();
 
   // Watchdog: a turn that streams nothing for STALL_MS is stopped, so the
   // spinner never runs forever. Every new chunk (messages change) resets it.
@@ -272,6 +318,7 @@ export function GenieApp() {
   // Follow new text only when the reader is already near the bottom (80 px);
   // otherwise offer a "New reply" pill instead of yanking the page (BRIEF §5).
   useEffect(() => {
+    if (messages.length === 0) return;
     if (nearBottom.current || last?.role === "user") {
       endRef.current?.scrollIntoView({ block: "end" });
       setNewReply(false);
@@ -284,6 +331,8 @@ export function GenieApp() {
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
+    // The welcome (no messages yet) reads from the top; only a conversation stays pinned.
+    if (messages.length === 0) return;
     const ro = new ResizeObserver(() => {
       if (nearBottom.current) el.scrollTop = el.scrollHeight;
     });
@@ -376,7 +425,7 @@ export function GenieApp() {
 
   function send(text: string) {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t || busy || offline) return;
     setStalled(false);
     setStopped(false);
     nearBottom.current = true;
@@ -456,6 +505,19 @@ export function GenieApp() {
     .filter(Boolean)
     .join(" · ");
 
+  const lastText =
+    last?.role === "assistant" ? last.parts.findLastIndex((p) => p.type === "text") : -1;
+  // Tappable choices: the numbered options in Genie's latest reply (sent as "Option N").
+  const options =
+    !busy && last?.role === "assistant"
+      ? replyOptions(
+          last.parts
+            .filter((p) => p.type === "text")
+            .map((p) => (p as { text: string }).text)
+            .join("\n"),
+        )
+      : [];
+  const lastTools = last?.role === "assistant" ? toolParts(last) : [];
   const chips =
     messages.length === 0
       ? [
@@ -466,11 +528,21 @@ export function GenieApp() {
             : []),
           ...EXAMPLES,
         ]
-      : openPreview && !busy
-        ? AFTER_PREVIEW
-        : [];
-  const lastText =
-    last?.role === "assistant" ? last.parts.findLastIndex((p) => p.type === "text") : -1;
+      : busy
+        ? []
+        : followUps({
+            openPreview: openPreview !== null,
+            placed: lastTools.some((p) => p.toolName === "place_order" && toolData(p) !== null),
+            listed: options.length > 0,
+          });
+  // Genie's mark follows what is really happening.
+  const tiffin: TiffinState = voice.listening
+    ? "listening"
+    : busy
+      ? "working"
+      : last?.role === "assistant" && status === "ready"
+        ? "done"
+        : "idle";
 
   // Read each finished reply aloud (text only, never the trace) when turned on.
   const prevStatus = useRef(status);
@@ -494,16 +566,20 @@ export function GenieApp() {
     <div className="grid grid-cols-1 gap-6 min-[860px]:grid-cols-[1fr_340px]">
       <section
         aria-labelledby="genie-h"
-        className="flex h-[calc(100dvh-11rem)] min-h-[28rem] min-w-0 flex-col rounded-xl border bg-card"
+        className="flex h-[calc(100dvh-11rem)] min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-[20px] bg-surface-2"
       >
-        <header className="border-b px-4 py-3">
-          <h1 id="genie-h" className="text-2xl font-medium">
-            Genie
-          </h1>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="size-3.5 text-success" aria-hidden />
-            Nothing is ordered until you confirm.
-          </p>
+        <header className="relative isolate flex items-center gap-3 overflow-hidden bg-linear-[115deg] from-maroon to-maroon-deep px-4 py-3 text-maroon-ink sm:px-5">
+          <SteelPlates onBand className="-z-10" />
+          <TiffinMark state={tiffin} className="size-11 shrink-0 text-maroon-ink" />
+          <div className="min-w-0">
+            <h1 id="genie-h" className="font-heading text-2xl leading-tight font-[750]">
+              Genie
+            </h1>
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-maroon-ink/90">
+              <ShieldCheck className="size-3.5" aria-hidden />
+              Nothing is ordered until you confirm.
+            </p>
+          </div>
         </header>
 
         <div className="relative min-h-0 flex-1">
@@ -518,14 +594,8 @@ export function GenieApp() {
             data-testid="messages"
           >
             {messages.length === 0 && (
-              <div className="space-y-4 pt-2 text-sm text-muted-foreground">
-                <p className="font-heading text-[28px] leading-9 font-[650] text-foreground sm:text-[32px]">
-                  What are you craving, {profile.city}?
-                </p>
-                <SuggestionChips
-                  data={suggestions}
-                  onPick={(s) => fill(`Suggest ${s.label.toLowerCase()} I can order right now`)}
-                />
+              <div className="pt-1">
+                <GenieWelcome data={suggestions} city={profile.city} onFill={fill} />
               </div>
             )}
 
@@ -564,6 +634,46 @@ export function GenieApp() {
                             <StepNote part={p as unknown as ToolPart} names={names} />
                             {(() => {
                               const t = p as unknown as ToolPart;
+                              if (t.toolName !== "search_restaurants") return null;
+                              const out = toolData<{
+                                restaurants?: never[];
+                                total_matches?: number;
+                              }>(t);
+                              if (!out) return null;
+                              const dishes = stripDishes(out);
+                              if (dishes.length === 0) {
+                                return (
+                                  <p
+                                    role="note"
+                                    data-testid="no-results"
+                                    className="my-2 max-w-md rounded-photo bg-surface-3/70 px-3.5 py-3 text-sm"
+                                  >
+                                    Nothing matched every rule. Try a wider price, a longer wait or
+                                    another cuisine.
+                                  </p>
+                                );
+                              }
+                              return (
+                                <ul
+                                  aria-label="Dishes found"
+                                  data-testid="dish-strip"
+                                  className="scroll-rail -mx-1 my-2 flex gap-2.5 overflow-x-auto px-1 pb-1"
+                                >
+                                  {dishes.map((d) => (
+                                    <li key={d.dish_id} className="w-[17.5rem] shrink-0">
+                                      <DishCard
+                                        dish={d}
+                                        size="sm"
+                                        adding={addingDish === d.dish_id}
+                                        onAdd={(dish, from) => void addDish(dish, from)}
+                                      />
+                                    </li>
+                                  ))}
+                                </ul>
+                              );
+                            })()}
+                            {(() => {
+                              const t = p as unknown as ToolPart;
                               const f = previewFacts.get(t.toolCallId);
                               const d =
                                 t.toolName === "preview_order" ? toolData<PreviewData>(t) : null;
@@ -577,6 +687,7 @@ export function GenieApp() {
                                   onlineEnabled={payments?.enabled === true}
                                   onSend={send}
                                   onChangeIt={() => inputRef.current?.focus()}
+                                  onCartEdited={() => setManualRefresh((n) => n + 1)}
                                 />
                               );
                             })()}
@@ -619,11 +730,33 @@ export function GenieApp() {
                 </div>
               ))}
             </div>
+            {options.length > 0 && (
+              <div
+                role="group"
+                aria-label="Choose one"
+                data-testid="reply-options"
+                className="flex max-w-xl flex-col gap-1.5"
+              >
+                {options.map((o) => (
+                  <button
+                    key={o.n}
+                    type="button"
+                    onClick={() => send(o.send)}
+                    className="flex min-h-11 items-center gap-3 rounded-[10px] bg-surface-3 px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-primary-soft focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 font-heading font-[750]">
+                      {o.n}
+                    </span>
+                    <span className="min-w-0">{formatRupeesInText(o.label)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             {thinking && (
               <ThinkingStatus
                 label={thinking.label}
                 fading={thinking.fading}
-                leaves={leaves}
+                steps={liveSteps}
                 seconds={seconds}
               />
             )}
@@ -644,15 +777,27 @@ export function GenieApp() {
                     : errorText(error!)}{" "}
                   {ORDER_OUTCOME_TEXT[failedTurnOrder]}
                 </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-8 rounded-full"
-                  onClick={retry}
-                >
-                  <RotateCcw aria-hidden /> Retry
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 rounded-[10px]"
+                    onClick={() => {
+                      const mine = [...messages].reverse().find((m) => m.role === "user");
+                      if (mine) fill(userText(mine));
+                    }}
+                  >
+                    Edit message
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 rounded-[10px]"
+                    onClick={retry}
+                  >
+                    <RotateCcw aria-hidden /> Retry
+                  </Button>
+                </div>
               </div>
             )}
             <div ref={endRef} />
@@ -683,6 +828,16 @@ export function GenieApp() {
             send(input);
           }}
         >
+          {offline && (
+            <p
+              role="status"
+              data-testid="offline-note"
+              className="flex items-center gap-2 rounded-[10px] bg-warning-soft px-3 py-2 text-xs text-warning"
+            >
+              <WifiOff className="size-3.5 shrink-0" aria-hidden />
+              You&apos;re offline. What you type stays here; send it when you&apos;re back online.
+            </p>
+          )}
           {(voice.listening || voice.error) && (
             <div
               aria-live="polite"
@@ -743,14 +898,14 @@ export function GenieApp() {
                   key={c}
                   type="button"
                   onClick={() => fill(c)}
-                  className="min-h-9 max-w-full truncate rounded-full border border-input bg-card px-3 text-left text-sm text-foreground hover:bg-muted pointer-coarse:min-h-11"
+                  className="min-h-9 max-w-full truncate rounded-full bg-surface-3 px-3 text-left text-sm text-foreground hover:bg-primary-soft pointer-coarse:min-h-11"
                 >
                   {c}
                 </button>
               ))}
             </div>
           )}
-          <div className="rounded-[20px] border border-input bg-background px-3 pt-2.5 pb-2 focus-within:ring-3 focus-within:ring-ring/40">
+          <div className="rounded-[16px] border border-input bg-surface-1 px-3 pt-2.5 pb-2 focus-within:ring-3 focus-within:ring-ring/40">
             <label htmlFor="genie-input" className="sr-only">
               Message Genie
             </label>
@@ -790,7 +945,21 @@ export function GenieApp() {
                   {input.length.toLocaleString("en-IN")} / 1,000
                 </span>
               )}
-              {/* actions slot: voice input lives here */}
+              {/* actions slot: voice settings and voice input live here */}
+              {(support.recognition || support.synthesis) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-10 shrink-0 rounded-full pointer-coarse:size-11"
+                  aria-label="Voice settings"
+                  aria-expanded={voiceSettingsOpen}
+                  aria-controls="voice-settings"
+                  onClick={() => setVoiceSettingsOpen((o) => !o)}
+                >
+                  <Settings2 aria-hidden />
+                </Button>
+              )}
               {support.recognition ? (
                 <Button
                   type="button"
@@ -836,17 +1005,20 @@ export function GenieApp() {
                 <Button
                   type="submit"
                   size="icon"
-                  className="size-10 shrink-0 rounded-full"
+                  className="size-10 shrink-0 rounded-full bg-action text-action-ink hover:bg-action/90 pointer-coarse:size-11"
                   aria-label="Send"
-                  disabled={!input.trim()}
+                  disabled={!input.trim() || offline}
                 >
                   <ArrowUp className="size-4" aria-hidden />
                 </Button>
               )}
             </div>
           </div>
-          {(support.recognition || support.synthesis) && (
-            <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+          {(support.recognition || support.synthesis) && voiceSettingsOpen && (
+            <fieldset
+              id="voice-settings"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] bg-surface-3/70 px-3 py-2 text-xs text-muted-foreground"
+            >
               <legend className="sr-only">Voice settings</legend>
               {support.recognition && (
                 <label className="inline-flex items-center gap-1.5">
@@ -893,10 +1065,11 @@ export function GenieApp() {
 
       {!mobile && (
         <aside className="space-y-4">
-          <CartPanel />
           <OrderCard orderId={orderId} onChange={() => setManualRefresh((n) => n + 1)} />
+          <CartPanel />
         </aside>
       )}
+      {addDialog}
     </div>
   );
 }

@@ -5,7 +5,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { plural } from "@/lib/plural";
 import { rupees } from "../api";
+import { StageIcon } from "../app/food-icons";
 import { ORDER_STATUS_LABEL } from "../app/format";
+import { minutesLeft } from "../app/ticket-model";
 import { useOrder } from "../app/order-tracking";
 import { useSession } from "../app/session";
 import { CartPanel } from "./cart-panel";
@@ -50,7 +52,7 @@ export function MobileCartBar({
 
   let text: string;
   if (tracking) {
-    const mins = Math.max(0, Math.round((Date.parse(order.expected_delivery_at) - now) / 60000));
+    const mins = minutesLeft(order, now) ?? 0;
     text = `${ORDER_STATUS_LABEL[order.status] ?? order.status} · about ${mins} min · Track`;
   } else {
     const parts = [plural(cart!.item_count, "dish", "dishes"), rupees(cart!.total_rupees)];
@@ -64,9 +66,13 @@ export function MobileCartBar({
         <button
           type="button"
           data-testid="mobile-cart-bar"
-          className="num flex min-h-11 w-full items-center gap-2 rounded-full bg-live-soft px-4 text-left text-sm font-medium text-live"
+          className="num flex min-h-11 w-full items-center gap-2 rounded-[12px] bg-surface-3 px-4 text-left text-sm font-medium text-foreground"
         >
-          <ShoppingBag className="size-4 shrink-0" aria-hidden />
+          {tracking ? (
+            <StageIcon stage={order.status} className="size-4 shrink-0" />
+          ) : (
+            <ShoppingBag className="size-4 shrink-0" aria-hidden />
+          )}
           <span className="min-w-0 flex-1 truncate">{text}</span>
         </button>
       </SheetTrigger>
@@ -77,8 +83,8 @@ export function MobileCartBar({
           </SheetTitle>
         </SheetHeader>
         <div className="space-y-4 px-4 pb-6">
-          <CartPanel bare />
           <OrderCard orderId={orderId} onChange={onChange} />
+          <CartPanel bare />
         </div>
       </SheetContent>
     </Sheet>
