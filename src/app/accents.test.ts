@@ -55,10 +55,9 @@ describe("food accents are decoration only", () => {
       const end = bits.indexOf("\nexport function", start + 1);
       expect(bits.slice(start, end === -1 ? undefined : end).match(ACCENT), fn).toBeNull();
     }
-    for (const ui of ["button.tsx", "badge.tsx"]) {
-      const f = SOURCES.find((s) => s.path === `src/components/ui/${ui}`)!;
-      expect(f.text.match(ACCENT), ui).toBeNull();
-    }
+    const ui = SOURCES.filter((s) => s.path.startsWith("src/components/ui/"));
+    expect(ui.map((f) => f.path)).toContain("src/components/ui/button.tsx");
+    for (const f of ui) expect(f.text.match(ACCENT), f.path).toBeNull();
   });
 
   it("are never on an element that is a button (in the decorative files)", () => {
