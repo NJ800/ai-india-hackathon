@@ -1,3 +1,5 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset="public/brand/logo-dark.svg"><img src="public/brand/logo-light.svg" alt="Twiggy" height="48"></picture>
+
 # Twiggy + Genie
 
 Food ordering for 6 Indian cities, as a commerce API, a **remote MCP server**, and Genie, a web agent. Ordering is safe by construction: diet, allergens, budget, the ₹2,000 limit, opening and the "preview, then confirm" step are enforced by the server, whatever client is calling.

@@ -4,9 +4,9 @@
  * - API calls, MCP and user data are never cached (they are per-user and must be fresh).
  * - Only the offline page and the app icons are cached.
  */
-const CACHE = "twiggy-offline-v1";
+const CACHE = "twiggy-offline-v2";
 const OFFLINE_URL = "/offline";
-const PRECACHE = [OFFLINE_URL, "/icons/192", "/icons/512"];
+const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

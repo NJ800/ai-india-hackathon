@@ -13,6 +13,7 @@ import { LiveOrderBar } from "./live-order-bar";
 import { useSession } from "./session";
 import { ThemeToggle } from "./theme";
 import { plural } from "@/lib/plural";
+import { TwiggyLogo } from "./twiggy-logo";
 
 const NAV = [
   {
@@ -134,8 +135,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
 
-          <Link href="/" className="mr-4 font-heading text-2xl font-semibold tracking-tight">
-            Twiggy
+          <Link href="/" className="mr-4 flex min-h-11 items-center">
+            <TwiggyLogo className="h-6 sm:h-7" />
+            <span className="sr-only">Twiggy</span>
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {NAV.map((n) => (

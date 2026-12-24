@@ -585,3 +585,10 @@ Source of truth: `design/v2/BRIEF_V2.md`, `preview.html`, `data/images/manifest.
 - **Mic-level tiffin:** not built. The Web Speech API exposes no input level, and a second `getUserMedia` stream would add another microphone prompt. The tiffin shows the listening state instead.
 - **Scene photos:** 3 of the 9 photo pages the owner supplied, all Pexels License. Photographer and licence were read from each page on 24 Dec. Added with `pnpm images:scenes` and credited on `/credits`.
 - **No new dependencies.**
+
+## Logo (24 Dec)
+
+- The logo pack is the owner's own design (docs/brand/BRAND.md). Its forest green is used only inside the logo; maroon stays the brand colour and green keeps its job (speed, tracking), so the v3 colour roles are unchanged.
+- The tiffin mark stays as Genie's mark (Genie welcome, thinking state, "Ask Genie" links); the logo marks Twiggy. One symbol per job.
+- The logo is inline SVG, not `<img>`: it follows the theme through CSS variables, takes `currentColor` on the maroon bands, and costs no request. The wordmark is paths, so no font is loaded.
+- PWA icons are the pack's static PNGs instead of the generated "T"; the service worker cache name moved to v2 so old icons are dropped.

@@ -122,6 +122,10 @@
   --plate: rgb(74 29 22 / 0.13);
   --plate-on-band: rgb(255 236 203 / 0.13);
   /* Redesign v3 (design/v3): surfaces separated by tone, not borders. */
+  /* Logo (docs/brand/BRAND.md): forest + mint highlight + gold spark on light. */
+  --logo-dome: #1e4a39;
+  --logo-word: #1e4a39;
+  --logo-spark: #e6b23e;
   --surface-1: #faf7f2; /* the page */
   --surface-2: #ffffff; /* one object: a ticket, a card */
   --surface-3: #f1e9df; /* inset: a row inside a ticket, a skeleton */
@@ -185,6 +189,10 @@
   --hero-ink: #ffeccb;
   --plate: rgb(247 189 59 / 0.14);
   --plate-on-band: rgb(255 236 203 / 0.12);
+  /* Logo on dark: mint dome (highlight cut out), cream wordmark. */
+  --logo-dome: #7fd1ae;
+  --logo-word: #fff8ec;
+  --logo-spark: #e6b23e;
   --surface-1: #17131a;
   --surface-2: #211b24;
   --surface-3: #2d2631;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
 import { DEMO_ACCOUNT } from "@/lib/demo-account";
 import { SteelPlates } from "@/components/app/steel-plates";
-import { TiffinMark } from "@/components/app/tiffin-mark";
+import { TwiggyLogo } from "@/components/app/twiggy-logo";
 
 export const metadata: Metadata = { title: "Sign in · Twiggy" };
 
@@ -50,9 +50,9 @@ export default function LoginPage() {
         <SteelPlates onBand className="-z-10" />
         <div className="flex h-full items-center gap-5 p-5 sm:p-8 lg:flex-col lg:items-start lg:justify-between lg:p-12">
           <div className="flex min-w-0 flex-1 flex-col gap-3 lg:flex-none">
-            <p className="font-heading flex items-center gap-2 text-2xl font-[750] tracking-tight">
-              <TiffinMark state="idle" decorative className="size-7" />
-              Twiggy
+            <p className="flex items-center">
+              <TwiggyLogo tone="mono" className="h-7 sm:h-8" />
+              <span className="sr-only">Twiggy</span>
             </p>
             <p className="text-sm opacity-90 lg:hidden">
               Tell Genie what you crave. You approve every order.

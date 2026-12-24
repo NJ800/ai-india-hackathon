@@ -15,7 +15,6 @@ export const metadata: Metadata = {
   description: "Food ordering with Genie, Twiggy's ordering assistant",
   applicationName: "Twiggy",
   appleWebApp: { capable: true, title: "Twiggy", statusBarStyle: "default" },
-  icons: { apple: "/icons/192" },
 };
 
 export const viewport: Viewport = {

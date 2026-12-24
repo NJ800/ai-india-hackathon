@@ -251,6 +251,15 @@ Update at the end of every phase: what's done, what's verified (with the command
   - not pushed or deployed;
   - "Try the demo" in production needs the demo account there (it exists).
 
+## Logo (branch `logo-green`, local only, 24 Dec)
+
+- Your logo pack (dome with a spark, Baloo 2 wordmark as paths); `docs/brand/BRAND.md` + `final-sheet.png`, SVGs in `public/brand/`.
+- Applied "way A": the logo replaces the "T" icons and the text wordmark; maroon stays the brand colour; the tiffin mark stays for Genie only.
+  - `TwiggyLogo` (inline SVG, `--logo-*` variables follow light/dark; `tone="mono"` cream on the maroon login panel and brand bar).
+  - favicon `src/app/icon.svg`, `apple-icon.png`, `opengraph-image.png` (Next file conventions); static PWA icons in `public/icons/` (the generated `/icons/[size]` route is removed; service worker cache v2).
+  - README header logo.
+- Not pushed or deployed.
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.

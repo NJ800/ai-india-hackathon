@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SteelPlates } from "./steel-plates";
-import { TiffinMark } from "./tiffin-mark";
+import { TwiggyLogo } from "./twiggy-logo";
 
 /**
  * The slim maroon band for pages outside the signed-in shell (credits, evals,
@@ -14,10 +14,10 @@ export function BrandBar({ label }: { label?: string }) {
       <div className="container-fluid flex h-14 items-center gap-3">
         <Link
           href="/"
-          className="font-heading flex min-h-11 items-center gap-2 text-xl font-[750] tracking-tight"
+          className="flex min-h-11 items-center"
         >
-          <TiffinMark state="idle" decorative className="size-6" />
-          Twiggy
+          <TwiggyLogo tone="mono" className="h-6" />
+          <span className="sr-only">Twiggy</span>
         </Link>
         {label && <span className="text-sm opacity-85">{label}</span>}
       </div>
