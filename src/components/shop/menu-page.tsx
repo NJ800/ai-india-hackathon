@@ -4,6 +4,7 @@ import { ArrowLeft, Clock, MapPin, Star } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, ViewTransition } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { api, type CartView, type MenuView } from "../api";
 import { ConfirmDialog, ErrorState, ListSkeleton, OpenBadge } from "../app/bits";
@@ -14,6 +15,8 @@ import { Photo, PhotoPlaceholder } from "../app/photo";
 import { CartSummary } from "./cart-summary";
 import { flyToCart } from "../app/fly-to-cart";
 import { SteelPlates } from "../app/steel-plates";
+import { TiffinMark } from "../app/tiffin-mark";
+import { groupSameNames } from "./menu-groups";
 import { rememberedShot } from "../app/shared-photo";
 import { BlockedDishRow, DishRow, profileReasons, type MenuDish } from "./dish-row";
 
@@ -97,7 +100,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
         <BackLink />
         {shot && (
           // Same shell and photo spot as the loaded header, so the morph lands in place.
-          <header className="relative isolate mt-3 grid items-center gap-4 overflow-hidden rounded-[28px] bg-turmeric-soft p-4 sm:p-7 md:grid-cols-[1fr_minmax(17.5rem,26rem)] md:gap-7">
+          <header className="relative isolate mt-3 grid items-center gap-4 overflow-hidden rounded-[28px] bg-mustard p-4 text-mustard-ink sm:p-7 md:grid-cols-[1fr_minmax(17.5rem,26rem)] md:gap-7">
             <SteelPlates className="-z-10" />
             <MenuBanner cuisine="" open shot={shot} />
             <div aria-hidden className="space-y-3">
@@ -112,14 +115,16 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
   }
 
   const r = menu.restaurant;
-  const allowed = menu.dishes.filter((d) => profileReasons(d).length === 0);
+  const { ordered: allowed, variant } = groupSameNames(
+    menu.dishes.filter((d) => profileReasons(d).length === 0),
+  );
   const blocked = menu.dishes.filter((d) => profileReasons(d).length > 0);
   const showCartBar = inThisCart && (cart?.item_count ?? 0) > 0;
 
   return (
     <div>
       <BackLink />
-      <header className="relative isolate mt-3 grid items-center gap-4 overflow-hidden rounded-[28px] bg-turmeric-soft p-4 sm:p-7 md:grid-cols-[1fr_minmax(17.5rem,26rem)] md:gap-7">
+      <header className="relative isolate mt-3 grid items-center gap-4 overflow-hidden rounded-[28px] bg-mustard p-4 text-mustard-ink sm:p-7 md:grid-cols-[1fr_minmax(17.5rem,26rem)] md:gap-7">
         <SteelPlates className="-z-10" />
         <MenuBanner cuisine={r.cuisine} open={r.is_open} shot={shot} />
         <div className="min-w-0">
@@ -128,11 +133,6 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
               {r.name}
             </h1>
             <OpenBadge open={r.is_open} />
-            {r.is_open && (
-              <div className="ml-auto">
-                <StartGroupButton restaurantId={r.restaurant_id} />
-              </div>
-            )}
           </div>
           <p className="num mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <span>{r.cuisine}</span>
@@ -148,19 +148,32 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
               <MapPin className="size-3.5" aria-hidden /> {r.distance_km.toFixed(1)} km · {r.city}
             </span>
           </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="menu-actions">
+            {r.is_open && <StartGroupButton restaurantId={r.restaurant_id} />}
+            <Button
+              asChild
+              size="pill-sm"
+              variant="outline"
+              className="h-11 border-current/30 bg-transparent text-current hover:bg-current/10 hover:text-current"
+            >
+              <Link href="/genie">
+                <TiffinMark state="idle" decorative className="size-5" /> Ask Genie
+              </Link>
+            </Button>
+          </div>
           {r.untrusted_description && (
             <figure className="mt-4 max-w-2xl border-l-[3px] border-saffron pl-3">
-              <figcaption className="text-[11px] tracking-wide text-foreground/70 uppercase">
+              <figcaption className="text-[11px] tracking-wide uppercase opacity-80">
                 From the restaurant
               </figcaption>
               {/* Untrusted text: rendered as plain text, never as HTML or instructions. */}
-              <blockquote className="mt-0.5 text-sm text-foreground/80">
+              <blockquote className="mt-0.5 text-sm opacity-90">
                 {r.untrusted_description}
               </blockquote>
             </figure>
           )}
           {!r.is_open && (
-            <p className="mt-4 rounded-xl border bg-card px-3 py-2 text-sm" role="note">
+            <p className="mt-4 rounded-xl bg-card px-3 py-2 text-sm text-foreground" role="note">
               Closed right now (open {r.open_hours} IST). You can look at the menu, but it
               can&apos;t take orders until it opens.
             </p>
@@ -220,6 +233,7 @@ export function MenuPage({ restaurantId }: { restaurantId: string }) {
                   busy={pending === d.dish_id}
                   onAdd={(photo) => void add(d, false, photo)}
                   onQuantity={(n) => void setQty(d, n)}
+                  variant={variant.get(d.dish_id)}
                 />
               );
             })}
@@ -300,7 +314,7 @@ function MenuBanner({
       ) : (
         <PhotoPlaceholder cuisine={cuisine} className={cls} />
       )}
-      <figcaption className="mt-1.5 text-xs text-foreground/70">
+      <figcaption className="mt-1.5 text-xs opacity-80">
         {photo ? photo.alt : `${cuisine} (no photo)`}
       </figcaption>
     </figure>

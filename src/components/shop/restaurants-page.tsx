@@ -1,16 +1,19 @@
 "use client";
 
-import { RotateCcw, Search, Sparkles, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { api, type SearchView } from "../api";
+import { api, type OrderSummary, type SearchView } from "../api";
+import { istDateTime } from "../app/format";
+import { TiffinMark } from "../app/tiffin-mark";
 import { EmptyState, ErrorState } from "../app/bits";
 import { SteelPlates } from "../app/steel-plates";
 import { pickRowImages } from "../app/pick-image";
 import { useSession } from "../app/session";
-import { SuggestionChips, useSuggestions } from "../app/suggestions";
+import { useSuggestions } from "../app/suggestions";
+import { TimeBand } from "./time-band";
 import { dishPhotos, type Photo as PhotoData, type PhotoDiet } from "@/lib/photos";
 import { CuisineChips } from "./cuisine-chips";
 import { CardSkeletons, RestaurantCard } from "./restaurant-card";
@@ -103,6 +106,7 @@ export function RestaurantsPage() {
   const [cheap, setCheap] = useState<SearchView | null>(null);
   const [cheapDone, setCheapDone] = useState(false); // also true when that request failed
   const [usual, setUsual] = useState<Usual | null>(null);
+  const [history, setHistory] = useState<OrderSummary[]>([]);
   const suggestions = useSuggestions();
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -137,6 +141,9 @@ export function RestaurantsPage() {
     void api<{ usual: Usual | null }>("/api/orders/usual").then((r) => {
       if (r.ok) setUsual(r.data.usual);
     });
+    void api<{ orders: OrderSummary[] }>("/api/orders/history?limit=10").then((r) => {
+      if (r.ok) setHistory(r.data.orders);
+    });
   }, []);
 
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) =>
@@ -159,13 +166,21 @@ export function RestaurantsPage() {
   const topPhotos = useMemo(() => rowPhotos(topRated), [topRated]);
   const cheapList = useMemo(() => (cheap?.restaurants ?? []).slice(0, 10), [cheap]);
   const cheapPhotos = useMemo(() => rowPhotos(cheapList), [cheapList]);
+  // Recent delivered orders, one per restaurant, not repeating the usual's restaurant.
+  const again = useMemo(() => {
+    const seen = new Set(usual ? [usual.restaurant_id] : []);
+    return history
+      .filter((o) => o.status === "DELIVERED")
+      .filter((o) => !seen.has(o.restaurant.restaurant_id) && seen.add(o.restaurant.restaurant_id))
+      .slice(0, 3);
+  }, [history, usual]);
   const allPhotos = useMemo(() => gridPhotos(data?.restaurants ?? []), [data]);
 
   return (
     <div>
       {/* Hero: turmeric, kolam, the thali cropped by the edge (decoration only) */}
-      <section className="relative isolate overflow-hidden rounded-[28px] bg-linear-[115deg] from-hero-a to-hero-b text-hero-ink">
-        <SteelPlates className="-z-10" />
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-maroon text-maroon-ink">
+        <SteelPlates onBand className="-z-10" />
         {HERO_PLATE && (
           <div
             aria-hidden
@@ -192,7 +207,7 @@ export function RestaurantsPage() {
             </picture>
           </div>
         )}
-        <div className="flex min-h-[clamp(14rem,30vw,23.75rem)] flex-col justify-center gap-3.5 px-[clamp(1.25rem,4vw,3.5rem)] py-[clamp(1.25rem,4vw,3rem)] sm:gap-4 md:max-w-[62%] md:gap-5">
+        <div className="flex min-h-[clamp(14rem,30vw,23.75rem)] flex-col justify-center gap-3 px-[clamp(1.25rem,4vw,3.5rem)] py-[clamp(1rem,4vw,3rem)] sm:gap-4 md:max-w-[62%] md:gap-5">
           <div>
             <p className="hidden text-sm font-semibold sm:block">
               Twiggy · delivery in about 30–60 min
@@ -221,7 +236,11 @@ export function RestaurantsPage() {
               maxLength={100}
               autoComplete="off"
             />
-            <Button type="submit" size="pill">
+            <Button
+              type="submit"
+              size="pill"
+              className="bg-action text-action-ink hover:bg-action/90"
+            >
               Search
             </Button>
           </form>
@@ -230,10 +249,10 @@ export function RestaurantsPage() {
               asChild
               size="pill-sm"
               variant="outline"
-              className="border-hero-ink/30 bg-card/70 text-hero-ink hover:bg-card hover:text-hero-ink"
+              className="h-11 border-maroon-ink/40 bg-transparent text-maroon-ink hover:bg-maroon-ink/10 hover:text-maroon-ink"
             >
               <Link href="/genie">
-                <Sparkles aria-hidden /> Not sure? Ask Genie
+                <TiffinMark state="idle" decorative className="size-5" /> Not sure? Ask Genie
               </Link>
             </Button>
           </div>
@@ -323,22 +342,62 @@ export function RestaurantsPage() {
       {/* Rails (only when browsing, like a store front) */}
       {showRails && (
         <>
-          {usual && (
-            <section aria-label="Your usual" className="mt-8">
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3">
-                <RotateCcw className="size-4 text-primary" aria-hidden />
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium">Your usual</span> from{" "}
-                  <Link
-                    href={`/restaurants/${usual.restaurant_id}`}
-                    className="underline underline-offset-2"
+          {(usual || again.length > 0) && (
+            <section aria-labelledby="again-h" className="mt-8" data-testid="order-again">
+              <h2 id="again-h" className="font-heading mb-3 text-xl font-[700] sm:text-2xl">
+                Order again
+              </h2>
+              <ul className="scroll-rail flex gap-3 overflow-x-auto pb-1">
+                {usual && (
+                  <li className="flex w-[min(20rem,80vw)] shrink-0 flex-col gap-3 rounded-photo bg-surface-2 p-4">
+                    <div className="min-w-0">
+                      <p className="text-xs font-[650] tracking-wide text-muted-foreground uppercase">
+                        Your usual
+                      </p>
+                      <Link
+                        href={`/restaurants/${usual.restaurant_id}`}
+                        className="mt-0.5 block font-medium underline-offset-2 hover:underline"
+                      >
+                        {usual.restaurant_name}
+                      </Link>
+                      <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
+                        {usual.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
+                      </p>
+                    </div>
+                    <ReorderButton
+                      target={{ usual: true }}
+                      label="Reorder usual"
+                      variant="default"
+                      className="mt-auto h-11 self-start"
+                    />
+                  </li>
+                )}
+                {again.map((o) => (
+                  <li
+                    key={o.order_id}
+                    className="flex w-[min(20rem,80vw)] shrink-0 flex-col gap-3 rounded-photo bg-surface-2 p-4"
                   >
-                    {usual.restaurant_name}
-                  </Link>
-                  : {usual.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
-                </span>
-                <ReorderButton target={{ usual: true }} label="Reorder usual" variant="default" />
-              </div>
+                    <div className="min-w-0">
+                      <p className="num text-xs text-muted-foreground">
+                        {istDateTime(o.placed_at)}
+                      </p>
+                      <Link
+                        href={`/restaurants/${o.restaurant.restaurant_id}`}
+                        className="mt-0.5 block font-medium underline-offset-2 hover:underline"
+                      >
+                        {o.restaurant.name}
+                      </Link>
+                      <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
+                        {o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
+                      </p>
+                    </div>
+                    <ReorderButton
+                      target={{ order_id: o.order_id }}
+                      className="mt-auto h-11 self-start"
+                    />
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
           {fastest.length > 2 && (
@@ -359,10 +418,9 @@ export function RestaurantsPage() {
               ))}
             </Rail>
           )}
-          <SuggestionChips
-            className="mt-6 sm:mt-8"
+          <TimeBand
             data={suggestions}
-            onPick={(s) =>
+            onSearch={(s) =>
               setFilters({
                 ...EMPTY,
                 query: s.dish_query ?? "",

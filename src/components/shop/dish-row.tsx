@@ -36,8 +36,11 @@ export function DishRow({
   busy,
   onAdd,
   onQuantity,
+  variant,
 }: {
   d: MenuDish;
+  /** Tells same-named dishes apart ("Version 2 of 3 · Spicy"); see menu-groups.ts. */
+  variant?: string;
   quantity: number;
   open: boolean;
   busy: boolean;
@@ -52,13 +55,13 @@ export function DishRow({
     <li
       data-testid="dish-row"
       data-dish={d.dish_id}
-      className="flex flex-wrap items-start gap-3 rounded-[20px] border bg-card p-3 transition-colors hover:border-foreground/20 sm:flex-nowrap sm:items-center sm:gap-4"
+      className="flex flex-wrap items-start gap-3 rounded-[18px] bg-surface-2 p-3 transition-colors hover:bg-surface-3 sm:flex-nowrap sm:items-center sm:gap-4"
     >
       {photo ? (
         <Photo
           photo={photo}
           sizes="128px"
-          className="dish-photo size-[92px] flex-none rounded-[13px] sm:h-[108px] sm:w-32"
+          className="dish-photo size-[92px] flex-none rounded-photo sm:h-[108px] sm:w-32"
         />
       ) : (
         // Every base dish has a photo (pnpm images:check); this is only a safe fallback.
@@ -72,7 +75,12 @@ export function DishRow({
           <VegMark type={d.veg_type} className="mt-1" />
           <span className="leading-snug font-semibold">{d.name}</span>
         </div>
-        <p className="num mt-1 font-semibold">{rupees(d.price_rupees)}</p>
+        {variant && (
+          <p className="mt-0.5 text-xs font-[650] text-foreground/75" data-testid="dish-variant">
+            {variant}
+          </p>
+        )}
+        <p className="font-heading num mt-1 text-lg font-[700]">{rupees(d.price_rupees)}</p>
         <p className="num mt-0.5 text-sm text-muted-foreground">
           <Spice level={d.spice_level} /> · {d.eta_min} min
           {d.allergens && d.allergens.length > 0 ? (
@@ -102,12 +110,12 @@ export function DishRow({
           <Button
             variant="outline"
             size="pill-sm"
-            className="h-10 min-w-[84px] border-primary/60 text-primary hover:text-primary"
+            className="h-11 min-w-[84px] border-primary/60 text-primary hover:text-primary"
             disabled={busy}
             onClick={(e) =>
               onAdd(e.currentTarget.closest("li")?.querySelector(".dish-photo") ?? null)
             }
-            aria-label={`Add ${d.name}`}
+            aria-label={variant ? `Add ${d.name}, ${variant}` : `Add ${d.name}`}
           >
             Add
           </Button>
