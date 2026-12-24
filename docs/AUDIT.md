@@ -2,6 +2,59 @@
 
 Audit of `main` at `9f294e4` and the live site, on the branch `final-audit`. Every result below was run; anything that could not be run yet is marked **UNVERIFIED** or **PENDING** with the reason. Raw output is in `docs/audit/`.
 
+## Final pre-submission check (24 Dec)
+
+Run on 24–25 Dec on the branch `pre-submission`, started from `1c82151` (production at the time). This section is newer than the rest of the page; where they differ, this one is right.
+
+### Results
+
+| Check                                       | Local                                         | Production                                                |
+| ------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
+| Lint, typecheck, build                      | pass                                          | build Ready                                               |
+| Unit tests                                  | 1,306 passed                                  | n/a                                                       |
+| MCP e2e                                     | 32 passed, 1 skipped                          | pending the deploy                                        |
+| Browser tests                               | 75 passed, 0 failed                           | pending the deploy                                        |
+| Contract check                              | pass                                          | pending the deploy                                        |
+| Hidden-test simulation                      | 31/31                                         | pending the deploy                                        |
+| MCP smoke                                   | 41 pass, 0 fail, 5 n/a                        | pending the deploy                                        |
+| Eval, 25 intents                            | not re-run                                    | 25/25, 0 violations, $0.48, 27.9 s average (on `1c82151`) |
+| Eval, Hinglish                              | not re-run                                    | 8/8, 0 violations (on `1c82151`)                          |
+| Images, dataset                             | OK; 120 restaurants, 3,000 dishes, 40 intents | n/a                                                       |
+| `pnpm audit --prod`                         | no known vulnerabilities                      | n/a                                                       |
+| Secret scan (regex, files and full history) | no real secrets                               | n/a                                                       |
+
+The evals ran before the reply guard (fix 1) was added. They were not repeated on the new version; the live over-₹2,000 flow was.
+
+### Bugs found and fixed
+
+| #   | Bug                                                                                            | Root cause                                                                                                               | Fix                                                                                                                         | Commit    |
+| --- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------- |
+| 1   | On a ₹2,445.50 order, Genie said "Done! Your order is placed" when nothing had been ordered    | The gate refused correctly, but the model's text was streamed unchecked and it showed the confirmation id as an order id | After a yes, or a refused `place_order`, code checks the text before it is shown; the second-yes warning is written in code | `6329dde` |
+| 2   | CI red: axe `aria-prohibited-attr` on loading skeletons                                        | `aria-label` on a `div` with no role                                                                                     | `role="status"`                                                                                                             | `bbf4f6b` |
+| 3   | CI red: six browser tests timed out at 5 s                                                     | Slow runner; the API had not answered yet                                                                                | 15 s assertion timeout on CI only                                                                                           | `3a19ae2` |
+| 4   | Tracking test failed against production                                                        | The test waited 40 s; the real-time kitchen starts at 60 s                                                               | 90 s wait on a deployment                                                                                                   | `9ea4d98` |
+| 5   | Sign-in page: tabs pointed at a missing panel; the inactive tab was hard to read in light mode | No `TabsContent`; 60% opacity text                                                                                       | Fields wrapped in the panel; `muted-foreground` text; axe now covers `/login`, `/evals`, `/credits`                         | `8fe657b` |
+| 6   | A browser test overwrote a tracked screenshot                                                  | It wrote into `docs/`                                                                                                    | It no longer does                                                                                                           | `247e6b3` |
+
+### Decisions made
+
+- Pushed to `main` without asking for each step: the owner authorised it for this task.
+- Kept the eval #5 check as it is. It passed this time with 10 portions, ₹2,414 and both acknowledgements.
+- Removed old screenshot sets that show retired designs, with one current set in `docs/screenshots/`. Everything removed is in git history.
+- Moved `design/` to `docs/design/`.
+- Kept the unused logo variants in `public/brand/`: they are the brand pack.
+- Kept `scripts/replay.ts`, which is run by hand.
+- Kept `.pglite/`, the local database, because it may hold local accounts.
+- Left older eval reports and generated migration files out of formatting: they are records.
+- Did not change any environment variable or any Neon, Vercel or GitHub setting.
+- Did not rewrite history: commit dates and co-author lines are unchanged.
+
+### UNVERIFIED
+
+- Completing a Razorpay test payment. The checkout opens with the right amount; the phone and captcha steps were not automated.
+- Neon cold start time.
+- gitleaks was not run; the secret scan used regular expressions.
+
 ## Scorecard
 
 My own estimate against the judges' table, from the evidence below. Not a promise of the score.

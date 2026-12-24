@@ -260,6 +260,12 @@ Update at the end of every phase: what's done, what's verified (with the command
   - README header logo.
 - Not pushed or deployed.
 
+## Pre-submission check (branch `pre-submission`, 24–25 Dec)
+
+- Results, bugs, decisions and what is unverified: `docs/AUDIT.md`, section "Final pre-submission check".
+- Main fix: Genie could say "order placed" when the gate had refused. The reply is now checked in code (`src/agent/turn-guard.ts`).
+- Old screenshot sets removed; one current set in `docs/screenshots/`. `design/` moved to `docs/design/`.
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.
