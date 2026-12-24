@@ -43,6 +43,7 @@ for (const size of [375, 1280] as const) {
         .getByLabel("Email")
         .fill(`cap${Date.now()}${Math.floor(Math.random() * 1e6)}@test.dev`);
       await page.getByLabel("Password").fill("correct horse battery");
+      await page.getByRole("button", { name: "Continue" }).click();
       await page.getByLabel("Diet").selectOption("veg");
       await page.getByLabel("Peanut").check();
       await page.getByLabel("City").selectOption("Bengaluru");

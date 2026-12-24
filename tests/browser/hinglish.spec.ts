@@ -16,6 +16,7 @@ async function signUp(page: Page, budget = 500) {
     .getByLabel("Email")
     .fill(`hing${Date.now()}${Math.floor(Math.random() * 1e6)}@test.dev`);
   await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Diet").selectOption("veg");
   await page.getByLabel("City").selectOption("Bengaluru");
   await page.getByLabel("Budget per order (₹)").fill(String(budget));

@@ -12,6 +12,7 @@ async function signUp(page: Page) {
   await page.getByRole("tab", { name: "Create account" }).click();
   await page.getByLabel("Email").fill(`g3${Date.now()}${Math.floor(Math.random() * 1e6)}@test.dev`);
   await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Diet").selectOption("veg");
   await page.getByLabel("City").selectOption("Bengaluru");
   await page.getByLabel("Budget per order (₹)").fill("5000");
