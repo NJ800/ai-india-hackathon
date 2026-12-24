@@ -1,7 +1,7 @@
 "use client";
 
 import { Home, Store } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OrderView } from "../api";
 import { useNow } from "./order-tracking";
 
@@ -40,13 +40,33 @@ export function routeShare(
   return Math.max(0, Math.min(1, (now - start) / (end - start)));
 }
 
+/** Which picture the real status calls for. */
+export function stageScene(status: string): "cooking" | "riding" | "delivered" | "cancelled" {
+  if (status === "CANCELLED") return "cancelled";
+  if (status === "DELIVERED") return "delivered";
+  if (status === "OUT_FOR_DELIVERY") return "riding";
+  return "cooking";
+}
+
 /**
- * A drawn route, timed from the order (BRIEF_V2 step 7). Not a live map, and it
- * says so. The line fills and the scooter eases to where elapsed time puts it,
- * then rests. A cancelled order shows the route only: no scooter, no fill.
+ * The stage picture: one drawn route that changes with the real status
+ * (redesign v3 §8). Cooking: a pan steams over the kitchen while the scooter
+ * waits. Riding: the scooter eases along by elapsed time. Delivered: the bag is
+ * at the door. Cancelled: the route only. Not a live map, and it says so.
+ * Looping steam pauses off screen and stops under reduced motion.
  */
 export function RouteMap({ order }: { order: OrderView }) {
   const now = useNow(5000);
+  const scene = stageScene(order.status);
+  const ref = useRef<HTMLElement>(null);
+  const [offscreen, setOffscreen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setOffscreen(!e?.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const cancelled = order.status === "CANCELLED";
   const share = cancelled ? 0 : routeShare(order, now);
   // First paint at the start, then move: the fill and the scooter travel once on arrival.
@@ -58,10 +78,16 @@ export function RouteMap({ order }: { order: OrderView }) {
   const [x, y] = pointAt(shown);
 
   return (
-    <figure data-testid="route-map" className="overflow-hidden rounded-[20px] bg-mint-soft">
+    <figure
+      ref={ref}
+      data-testid="route-map"
+      data-scene={scene}
+      data-offscreen={offscreen || undefined}
+      className="overflow-hidden rounded-photo bg-green-band text-green-ink"
+    >
       <svg
         viewBox="0 0 320 120"
-        className="block h-[clamp(8.5rem,16vw,12rem)] w-full"
+        className="block h-[clamp(7rem,13vw,9.5rem)] w-full"
         role="img"
         aria-label={
           cancelled
@@ -102,6 +128,37 @@ export function RouteMap({ order }: { order: OrderView }) {
           <rect width="22" height="22" rx="7" className="fill-card" />
           <Home x="4" y="4" width="14" height="14" className="text-foreground" aria-hidden />
         </g>
+        {scene === "cooking" && (
+          <g data-testid="scene-cooking" transform={`translate(${P0[0] - 9} ${P0[1] - 36})`}>
+            {/* A pan on the kitchen, steaming while the order is prepared. */}
+            <path d="M0 12h18c0 3.3-2.7 6-6 6H6c-3.3 0-6-2.7-6-6z" className="fill-card" />
+            <path d="M18 13l6-2" className="stroke-card" strokeWidth="2.5" strokeLinecap="round" />
+            <g
+              className={order.status === "PREPARING" ? "scene-steam" : undefined}
+              fill="none"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              stroke="currentColor"
+              opacity="0.7"
+            >
+              <path d="M5 8c-1.2-1.4 1.2-2.4 0-4" />
+              <path d="M9.5 8c-1.2-1.4 1.2-2.4 0-4" />
+              <path d="M14 8c-1.2-1.4 1.2-2.4 0-4" />
+            </g>
+          </g>
+        )}
+        {scene === "delivered" && (
+          <g data-testid="scene-delivered" transform={`translate(${P3[0] + 14} ${P3[1] - 4})`}>
+            {/* The bag, at the door. */}
+            <path d="M0 6h14l-1.2 13H1.2z" className="fill-card" />
+            <path
+              d="M4 6c0-3 1.3-5 3-5s3 2 3 5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            />
+          </g>
+        )}
         {!cancelled && (
           <g
             data-testid="route-scooter"
@@ -123,7 +180,7 @@ export function RouteMap({ order }: { order: OrderView }) {
           </g>
         )}
       </svg>
-      <figcaption className="px-4 pb-3 text-xs text-foreground/75">
+      <figcaption className="px-4 pb-3 text-xs text-green-ink/85">
         The route is a drawing, timed from the order. It isn&apos;t a live map.
       </figcaption>
     </figure>

@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { cn } from "@/lib/utils";
 import { allergenLabel, DIET_LABEL, rupees } from "./format";
 import { ProfilePanel } from "./profile-panel";
+import { LiveOrderBar } from "./live-order-bar";
 import { useSession } from "./session";
 import { ThemeToggle } from "./theme";
 import { plural } from "@/lib/plural";
@@ -177,6 +178,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <ProfileLine onEdit={() => setProfileOpen(true)} />
+      <LiveOrderBar />
       <main id="main" className="container-fluid flex-1 py-6 md:py-8">
         {children}
       </main>

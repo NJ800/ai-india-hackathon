@@ -26,6 +26,8 @@ export function Ticket({
   children,
   className,
   as: Tag = "article",
+  titleAs: Title = "h3",
+  titleId,
   ...rest
 }: {
   variant: TicketVariant;
@@ -39,6 +41,9 @@ export function Ticket({
   children?: ReactNode;
   className?: string;
   as?: "article" | "section" | "div" | "li";
+  /** The title's heading level, to fit the page outline. */
+  titleAs?: "h2" | "h3";
+  titleId?: string;
   "data-testid"?: string;
   "aria-label"?: string;
 }) {
@@ -55,7 +60,9 @@ export function Ticket({
     >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-heading text-lg leading-tight font-[700] text-pretty">{title}</h3>
+          <Title id={titleId} className="font-heading text-lg leading-tight font-[700] text-pretty">
+            {title}
+          </Title>
           {meta && <p className="num mt-0.5 text-xs text-muted-foreground">{meta}</p>}
         </div>
         {stamp && <div className="shrink-0 -rotate-6 pt-0.5">{stamp}</div>}

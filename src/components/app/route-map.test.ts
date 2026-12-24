@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { routeShare } from "./route-map";
+import { routeShare, stageScene } from "./route-map";
 
 const placed = "2026-12-24T10:00:00.000Z";
 const at = (min: number) => Date.parse(placed) + min * 60_000;
@@ -51,5 +51,18 @@ describe("routeShare: the scooter waits at the restaurant until it leaves (bug 2
   it("starts from the order time if the timeline has no departure entry", () => {
     const o = { ...order("OUT_FOR_DELIVERY"), timeline: [] };
     expect(routeShare(o, at(20))).toBeCloseTo(0.5);
+  });
+});
+
+describe("stageScene: the picture follows the real status only", () => {
+  it("cooks until the order leaves, rides while out, then the bag is at the door", () => {
+    expect(["PLACED", "ACCEPTED", "PREPARING"].map(stageScene)).toEqual([
+      "cooking",
+      "cooking",
+      "cooking",
+    ]);
+    expect(stageScene("OUT_FOR_DELIVERY")).toBe("riding");
+    expect(stageScene("DELIVERED")).toBe("delivered");
+    expect(stageScene("CANCELLED")).toBe("cancelled");
   });
 });

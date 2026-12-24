@@ -65,7 +65,7 @@ test("Genie panel tracks the active order; orders count is true; scooter waits",
 
   // Bug 3: the subtitle is true for two orders, not "Your 50 most recent orders".
   await page.goto("/orders");
-  await expect(page.getByTestId("order-list").locator("li")).toHaveCount(2);
+  await expect(page.getByTestId("order-list").locator("[data-testid$=order-row]")).toHaveCount(2);
   await expect(page.getByText("2 orders. Times are IST.")).toBeVisible();
   await expect(page.getByText(/50 most recent/)).toHaveCount(0);
 
