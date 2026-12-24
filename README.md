@@ -16,9 +16,9 @@ export BASE_URL=https://twiggy-genie-silk.vercel.app
 
 | Home                                                                                       | Menu (phone)                                                                                   | Genie confirm card                                                                                  |
 | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| ![Home: turmeric hero, cuisine chips, photo cards](design/v2/after/home-desktop-light.jpg) | ![Menu on a phone: dish photos and the docked cart bar](design/v2/after/menu-mobile-light.jpg) | ![Genie: the confirm card with the price-hold ring](design/v2/after/genie-confirm-desktop-dark.jpg) |
+| ![Home: turmeric hero, cuisine chips, photo cards](docs/design/v2/after/home-desktop-light.jpg) | ![Menu on a phone: dish photos and the docked cart bar](docs/design/v2/after/menu-mobile-light.jpg) | ![Genie: the confirm card with the price-hold ring](docs/design/v2/after/genie-confirm-desktop-dark.jpg) |
 
-All pages at 1440 and 390 px in light and dark: [`design/v2/after/`](design/v2/after/). Side by side with before and the preview: [`design/v2/after/compare.html`](design/v2/after/compare.html). Photos are illustrative; see `/credits`.
+All pages at 1440 and 390 px in light and dark: [`docs/design/v2/after/`](docs/design/v2/after/). Side by side with before and the preview: [`docs/design/v2/after/compare.html`](docs/design/v2/after/compare.html). Photos are illustrative; see `/credits`.
 
 ## Feature status
 

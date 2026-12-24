@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * design/BRIEF.md §2: every text pair meets WCAG AA (4.5:1) and every control
+ * docs/design/BRIEF.md §2: every text pair meets WCAG AA (4.5:1) and every control
  * border or diet mark meets 3:1, in light and dark. Read from globals.css itself,
  * so a token edit that breaks contrast fails here.
  */

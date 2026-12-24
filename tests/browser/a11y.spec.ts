@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Accessibility (design/BRIEF.md §8): axe finds no serious or critical WCAG 2
+ * Accessibility (docs/design/BRIEF.md §8): axe finds no serious or critical WCAG 2
  * A/AA violations on the main pages, in light and dark; and under reduced
  * motion nothing loops. Scripted model, local test server only (it places an
  * order to reach /orders/[id]).

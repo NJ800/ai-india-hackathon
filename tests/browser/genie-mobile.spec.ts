@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Genie on a phone (design/BRIEF.md §7): below 860 px the cart leaves the page
+ * Genie on a phone (docs/design/BRIEF.md §7): below 860 px the cart leaves the page
  * and sits behind a bar above the input, which opens a bottom sheet.
  * Scripted model, local test server only.
  */

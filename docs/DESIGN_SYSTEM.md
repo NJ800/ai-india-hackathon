@@ -6,9 +6,9 @@ Twiggy's web UI is **warm, exact and alive**:
 - **Exact:** prices, limits and allergens are always visible and always aligned.
 - **Alive:** the interface shows real work as it happens. Nothing moves for decoration.
 
-The source of truth is `design/BRIEF.md`, with a working visual reference in `design/genie-preview.html`. Tokens are in `src/app/globals.css`. Components are shadcn/ui in `src/components/ui/`, plus our own in `src/components/app/bits.tsx` and `src/components/genie/`.
+The source of truth is `docs/design/BRIEF.md`, with a working visual reference in `docs/design/genie-preview.html`. Tokens are in `src/app/globals.css`. Components are shadcn/ui in `src/components/ui/`, plus our own in `src/components/app/bits.tsx` and `src/components/genie/`.
 
-The research screenshots behind the brief (`design/genie-design-research/`) are private captures of other sites. They are gitignored and never published; we borrowed patterns, not looks.
+The research screenshots behind the brief (`docs/design/genie-design-research/`) are private captures of other sites. They are gitignored and never published; we borrowed patterns, not looks.
 
 ## Colour: two colours, two jobs
 
@@ -111,7 +111,7 @@ No hard-coded colours outside the token file. The PWA manifest, app icon and Raz
 | PWA, `/evals`              | `theme_color` brinjal and `background_color` the page background. `/evals` uses the same tokens and `.num` columns.                                                                                                                                                                                                |
 | Group orders               | Same tokens and dish rows; guests' blocked dishes use the dashed row.                                                                                                                                                                                                                                              |
 
-## Design v2: food accents, photos, motion (design/v2/BRIEF_V2.md)
+## Design v2: food accents, photos, motion (docs/design/v2/BRIEF_V2.md)
 
 **Roles stay the same.** Brinjal = you act (buttons, the selected chip, the price-hold ring). Peacock = Genie working. Status and diet colours are unchanged. The new food accents are **decoration only**.
 

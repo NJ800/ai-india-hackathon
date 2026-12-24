@@ -508,7 +508,7 @@ The free tier's limit is "requests per day, per project, per model" (`GenerateRe
 
 ## Design brief: brinjal + peacock, the twig, the confirm card (UI only)
 
-Source: `design/BRIEF.md`. No server, agent, MCP or gate code changed (`git diff b0e717e -- src/server src/agent` is empty).
+Source: `docs/design/BRIEF.md`. No server, agent, MCP or gate code changed (`git diff b0e717e -- src/server src/agent` is empty).
 
 - **Two colours, two jobs.** Brinjal `#6A2450` marks the user's actions. Peacock `#17597A` means Genie is working. Status colours only ever mean status. A unit test (`src/app/contrast.test.ts`) reads `globals.css` and checks every text pair ≥ 4.5:1 and every graphic ≥ 3:1, in both themes.
 - **Anek Latin headings, Geist body.** Both load `latin-ext` for ₹.
@@ -524,7 +524,7 @@ Source: `design/BRIEF.md`. No server, agent, MCP or gate code changed (`git diff
   - The voice settings row stays under the input bar.
   - The existing, more specific step labels were kept.
   - Tokens were done before the chat (step order swapped) so every later screen used the final colours.
-- **Private research screenshots** in `design/genie-design-research/` are gitignored and never published.
+- **Private research screenshots** in `docs/design/genie-design-research/` are gitignored and never published.
 
 ## Genie model fallback: Gemini key 1, then Gemini key 2, then Groq
 
@@ -555,7 +555,7 @@ Source: `design/BRIEF.md`. No server, agent, MCP or gate code changed (`git diff
 
 ## Design v2 (branch `design-v2`, UI only)
 
-Source of truth: `design/v2/BRIEF_V2.md`, `preview.html`, `data/images/manifest.json`, `photo-picks.tsv`. No change to MCP tools, services, guardrails, the gate or API contracts.
+Source of truth: `docs/design/v2/BRIEF_V2.md`, `preview.html`, `data/images/manifest.json`, `photo-picks.tsv`. No change to MCP tools, services, guardrails, the gate or API contracts.
 
 - **Real photos, honestly labelled.** 119 Commons photos, originals checked by SHA-1, re-encoded to WebP by sharp. Three near matches were approved: Paneer Biryani, Millet Khichdi and Paneer Tikka Salad. Their alt text and `/credits` say what each photo really shows.
 - **Diet-safe picker.** A card's photo never shows food the card's dish couldn't be (veg < egg < non-veg). An unknown diet counts as veg. Blocked dishes get no photo.

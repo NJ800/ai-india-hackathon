@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Tokens: design/BRIEF.md §2 and docs/DESIGN_SYSTEM.md. Colour carries meaning only. */
+/* Tokens: docs/design/BRIEF.md §2 and docs/DESIGN_SYSTEM.md. Colour carries meaning only. */
 
 @custom-variant dark (&:is(.dark *));
 
@@ -76,7 +76,7 @@
 }
 
 :root {
-  /* design/BRIEF.md §2. Brinjal = you act. Peacock (live) = Genie is working. Status colours mean status only. */
+  /* docs/design/BRIEF.md §2. Brinjal = you act. Peacock (live) = Genie is working. Status colours mean status only. */
   --radius: 0.5rem;
   --background: #faf7f2;
   --foreground: #211a1e;
@@ -107,7 +107,7 @@
   --border: #e4dcd3; /* decorative dividers only */
   --input: #8e8188; /* borders of inputs, checkboxes, outline buttons (3:1) */
   --ring: #17597a;
-  /* Food accents (design/v2/BRIEF_V2.md §2). Decoration only: bands, icons, the hero, celebration. */
+  /* Food accents (docs/design/v2/BRIEF_V2.md §2). Decoration only: bands, icons, the hero, celebration. */
   --turmeric: #f7bd3b;
   --saffron: #ef9a2e;
   --chilli: #c8402a;
@@ -121,7 +121,7 @@
   --hero-ink: #2b120d;
   --plate: rgb(74 29 22 / 0.13);
   --plate-on-band: rgb(255 236 203 / 0.13);
-  /* Redesign v3 (design/v3): surfaces separated by tone, not borders. */
+  /* Redesign v3 (docs/design/v3): surfaces separated by tone, not borders. */
   /* Logo (docs/brand/BRAND.md): forest + mint highlight + gold spark on light. */
   --logo-dome: #1e4a39;
   --logo-word: #1e4a39;
@@ -296,7 +296,7 @@
   }
 }
 
-/* ---------- Genie motion (design/BRIEF.md §6). CSS only; still under reduced motion. ---------- */
+/* ---------- Genie motion (docs/design/BRIEF.md §6). CSS only; still under reduced motion. ---------- */
 
 /* A 2 px caret at the end of the reply while it streams. */
 .streaming-caret::after {

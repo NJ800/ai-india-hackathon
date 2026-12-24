@@ -153,7 +153,7 @@ Update at the end of every phase: what's done, what's verified (with the command
   - remaining naturalness miss: #111 opened two replies with the restaurant name ("Royal Co 19 se…") instead of a varied acknowledgement.
 - Next: deploy (fixes the live `"spicy"` → restaurant-name match), then run a full `pnpm eval --n 25` for the naturalness rate across the dataset.
 
-## Design brief (design/BRIEF.md): brinjal + peacock, twig, confirm card
+## Design brief (docs/design/BRIEF.md): brinjal + peacock, twig, confirm card
 
 - Tokens and fonts: brinjal `#6A2450` + peacock `#17597A`, Anek Latin + Geist, manifest/icons/Razorpay themed, `contrast.test.ts` (33 WCAG pairs).
 - Genie:
@@ -194,7 +194,7 @@ Update at the end of every phase: what's done, what's verified (with the command
 
 ## Design v2 (branch `design-v2`, local only, 24 Dec)
 
-- Brief: `design/v2/BRIEF_V2.md` (approved), preview, manifest, photo picks. UI only: `git diff main -- src/server src/agent` is empty.
+- Brief: `docs/design/v2/BRIEF_V2.md` (approved), preview, manifest, photo picks. UI only: `git diff main -- src/server src/agent` is empty.
 - Steps, one commit each:
   1. 119 licensed photos plus `images:fetch` / `images:check`;
   2. the row-aware, diet-safe picker;
@@ -246,7 +246,7 @@ Update at the end of every phase: what's done, what's verified (with the command
   | `pnpm test:e2e`               | 32 + 1 skip                                   |
   | JS chunks, all routes         | 1,389 KB → 1,500 KB raw; 390 KB → 416 KB gzip |
 
-- **Screenshots:** `design/v3/{before,phase1-after,…,phase6-after,after}`.
+- **Screenshots:** `docs/design/v3/{before,phase1-after,…,phase6-after,after}`.
 - **Open:**
   - not pushed or deployed;
   - "Try the demo" in production needs the demo account there (it exists).

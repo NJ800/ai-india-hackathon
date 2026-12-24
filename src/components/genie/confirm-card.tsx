@@ -17,7 +17,7 @@ import { Stamp } from "../app/stamp";
 import { Ticket, TicketLine } from "../app/ticket";
 
 /**
- * The confirm card (design/BRIEF.md §5): shown under every successful
+ * The confirm card (docs/design/BRIEF.md §5): shown under every successful
  * preview_order. Its buttons only SEND MESSAGES ("Yes, cash on delivery");
  * they never place an order. The place_order gate on the server decides,
  * exactly as if the user had typed the words.
