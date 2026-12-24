@@ -37,12 +37,20 @@ export type GateResult =
         | "PAY_ONLINE_AT_CHECKOUT"
         | "SECOND_CONFIRMATION_REQUIRED";
       message: string;
+      /** For SECOND_CONFIRMATION_REQUIRED: what the user must accept (the reply is written in code). */
+      details?: SecondYesDetails;
     };
+
+export interface SecondYesDetails {
+  acknowledgements: Ack[];
+  total_rupees: number | null;
+}
 
 interface ShownPreview {
   index: number;
   confirmationId: string;
   acks: Ack[];
+  totalRupees: number | null;
 }
 
 function previewIn(part: UIMessage["parts"][number]): Omit<ShownPreview, "index"> | null {
@@ -57,11 +65,13 @@ function previewIn(part: UIMessage["parts"][number]): Omit<ShownPreview, "index"
     p.type === "tool-preview_order";
   if (!isPreview || p.state !== "output-available" || !p.output || p.output.isError) return null;
   const sc = p.output.structuredContent as
-    { confirmation_id?: unknown; required_acknowledgements?: unknown } | undefined;
+    | { confirmation_id?: unknown; required_acknowledgements?: unknown; total_rupees?: unknown }
+    | undefined;
   if (typeof sc?.confirmation_id !== "string") return null;
   const raw = Array.isArray(sc.required_acknowledgements) ? sc.required_acknowledgements : [];
   const acks = ACKNOWLEDGEMENTS.filter((a) => raw.includes(a));
-  return { confirmationId: sc.confirmation_id, acks };
+  const totalRupees = typeof sc.total_rupees === "number" ? sc.total_rupees : null;
+  return { confirmationId: sc.confirmation_id, acks, totalRupees };
 }
 
 /** The most recent successful preview before `end` (exclusive). */
@@ -155,6 +165,7 @@ export function checkPlaceOrder(
     return lastUser === shown.index + 1 ? { ok: true, acknowledgements: [] } : notConfirmed;
   }
 
+  const details = { acknowledgements: shown.acks, total_rupees: shown.totalRupees };
   // Acknowledgements: the latest yes must answer the gate's own warning for
   // this preview, which told the model to state the budget / ₹2,000 issue.
   const answersWarning =
@@ -166,6 +177,7 @@ export function checkPlaceOrder(
       ok: false,
       code: "SECOND_CONFIRMATION_REQUIRED",
       message: `Not placed. A payment choice is not an OK on the total. Tell the user again that ${shown.acks.map((a) => ACK_WARNING[a]).join(" and ")} and ask for a clear yes (haan / yes). Do not call preview_order again.`,
+      details,
     };
   }
   if (!answersWarning) {
@@ -174,6 +186,7 @@ export function checkPlaceOrder(
       ok: false,
       code: "SECOND_CONFIRMATION_REQUIRED",
       message: `Not placed yet. Tell the user clearly that ${why} (state the total), and ask them to confirm once more. Do not call preview_order again. Place the order only after a second explicit yes.`,
+      details,
     };
   }
 

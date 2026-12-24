@@ -27,11 +27,11 @@ import {
 } from "./conversation";
 import { conversationLimits, limitsNote, withConversationLimits } from "./limits";
 import { understand, understandingNote } from "./understand";
-import { checkPlaceOrder } from "./gate";
+import { checkPlaceOrder, confirmsOrder } from "./gate";
 import { replyLanguage, type ReplyLanguage } from "./language";
 import { systemPrompt, type PromptProfile } from "./prompt";
 import { withRequestAllergens } from "./request-allergens";
-import { replyFallback, withTurnGuards } from "./turn-guard";
+import { placedInConversation, replyGuard, withTurnGuards } from "./turn-guard";
 
 /** Upper bound on model steps (tool calls + replies) per user message. */
 export const GENIE_MAX_STEPS = 10;
@@ -73,10 +73,10 @@ export async function connectMcp({
 }
 
 /** MCP-shaped error result, so the model and the UI trace see it like any other tool error. */
-function gateError(code: string, message: string) {
+function gateError(code: string, message: string, details: object = {}) {
   return {
     isError: true,
-    content: [{ type: "text" as const, text: JSON.stringify({ code, message, details: {} }) }],
+    content: [{ type: "text" as const, text: JSON.stringify({ code, message, details }) }],
   };
 }
 
@@ -97,7 +97,7 @@ export function withConfirmationGate(tools: ToolSet, messages: readonly UIMessag
       execute: async (input: unknown, options: Parameters<typeof execute>[1]) => {
         const args = (input ?? {}) as { confirmation_id?: unknown };
         const gate = checkPlaceOrder(messages, args);
-        if (!gate.ok) return gateError(gate.code, gate.message);
+        if (!gate.ok) return gateError(gate.code, gate.message, gate.details);
         return execute({ ...args, acknowledgements: gate.acknowledgements }, options);
       },
     } as typeof place,
@@ -199,7 +199,8 @@ export async function runGenieTurn(turn: GenieTurn) {
       ignoreIncompleteToolCalls: true,
     }),
     tools,
-    stopWhen: isStepCount(GENIE_MAX_STEPS),
+    // A refusal that needs a second yes ends the turn: replyGuard writes the warning in code.
+    stopWhen: [isStepCount(GENIE_MAX_STEPS), () => guard.needsSecondYes],
     // The last step has no tools, so a turn that used up its steps still ends with a reply
     // instead of silence (seen in evals: 10 searches, then nothing). stepNumber counts from 0.
     // A loop guard that fired also turns tools off: the model must now answer.
@@ -207,8 +208,11 @@ export async function runGenieTurn(turn: GenieTurn) {
       stepNumber >= GENIE_MAX_STEPS - 1 || guard.stopTools
         ? { toolChoice: "none" as const }
         : undefined,
-    // Never end a turn without text (step limit, guard, or an empty model answer).
-    experimental_transform: replyFallback(language),
+    // Never end a turn without text, and never say "placed" when nothing was placed.
+    experimental_transform: replyGuard(language, {
+      confirming: confirmsOrder(userTexts.at(-1) ?? ""),
+      placedBefore: placedInConversation(turn.messages),
+    }),
     temperature: 0,
     abortSignal: turn.abortSignal,
     // Replaces the SDK's default logging, which prints the whole failed request

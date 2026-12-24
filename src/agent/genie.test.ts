@@ -281,6 +281,10 @@ describe("confirmation gate (code, not prompt)", () => {
     const first = await chat.say("yes");
     expect(errorCode(first, "place_order")).toBe("SECOND_CONFIRMATION_REQUIRED");
     expect(await orderCount(id)).toBe(0);
+    // The warning comes from code, not the model, and the turn ends there.
+    expect(replyText(first)).toBe(
+      "Not placed yet. The total of ₹740.30 is over your budget. Reply yes once more to place it anyway.",
+    );
 
     const second = toolOutput(await chat.say("haan, order kar do"), "place_order");
     expect(second.isError).toBeFalsy();
