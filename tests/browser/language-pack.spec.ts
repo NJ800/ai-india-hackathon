@@ -58,8 +58,4 @@ test("dairy free under 200 → yes → chowmein: no ₹171, 'which one?', asks �
   await expect(page.getByTestId("payment-choice")).toHaveCount(0);
   await expect(page.getByTestId("order-card")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("171");
-  await page.screenshot({
-    path: "docs/screenshots/genie-language-pack-desktop.png",
-    fullPage: false,
-  });
 });
