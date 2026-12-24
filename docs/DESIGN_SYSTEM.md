@@ -116,7 +116,7 @@ No hard-coded colours outside the token file. The PWA manifest, app icon and Raz
 **Roles stay the same.** Brinjal = you act (buttons, the selected chip, the price-hold ring). Peacock = Genie working. Status and diet colours are unchanged. The new food accents are **decoration only**.
 
 - **Food accents:** `turmeric`, `saffron`, `chilli`, `mint` and their `*-soft` tints; hero `hero-a` → `hero-b` with `hero-ink` text; `--kolam` for the pattern. Contrast pairs are in `src/app/contrast.test.ts`.
-- **Accent guard:** `src/app/accents.test.ts` allows accent classes only in the decorative components it lists (kolam, cuisine icons, celebrate, home, rails, chips, menu header, route map, Genie layout). Never in `VegMark`, `StatusBadge`, `OpenBadge`, `QuantityStepper`, `Button`, `Badge`, nor on any `<button>`.
+- **Accent guard:** `src/app/accents.test.ts` allows accent classes only in the decorative components it lists (kolam, cuisine icons, celebrate, home, rails, chips, menu header, route map, Genie layout). Never in `VegMark`, `StatusBadge`, `OpenBadge`, `QuantityStepper`, any file in `src/components/ui/`, nor on any `<button>`.
 - **Type:** `text-display` (hero, Anek Latin 750, clamp 42 → 80 px) and `text-section` (section titles, clamp 28 → 40 px).
 
 **Photos.** 119 licensed Wikimedia Commons photos (`data/images/manifest.json`), served as 640/1200 px WebP:

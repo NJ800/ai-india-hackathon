@@ -586,6 +586,13 @@ Source of truth: `docs/design/v2/BRIEF_V2.md`, `preview.html`, `data/images/mani
 - **Scene photos:** 3 of the 9 photo pages the owner supplied, all Pexels License. Photographer and licence were read from each page on 24 Dec. Added with `pnpm images:scenes` and credited on `/credits`.
 - **No new dependencies.**
 
+## Reply guard (25 Dec)
+
+- **Problem:** the gate stops a wrong order, but a model can still tell the user that an order was placed. It happened live (docs/WALKTHROUGH.md).
+- **Choice:** check the finished text in code, only when a false claim is possible: the user just confirmed, or `place_order` failed in this turn. Every other reply streams as before.
+- **Second yes:** the warning is written in code, in the user's language, with the total from the preview. The turn ends at the refusal, which also saves one model call.
+- **Limits:** the claim patterns cover English, Hinglish and Hindi. A false match only costs an honest "nothing was ordered" line.
+
 ## Logo (24 Dec)
 
 - The logo pack is the owner's own design (docs/brand/BRAND.md). Its forest green is used only inside the logo; maroon stays the brand colour and green keeps its job (speed, tracking), so the v3 colour roles are unchanged.

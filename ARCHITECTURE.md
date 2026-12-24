@@ -73,6 +73,7 @@ The model chooses tool calls; code around the tools keeps it honest. Each layer 
 | Conversation        | `src/agent/conversation.ts`, `context.ts`             | Holds the cart while the user is asking or unclear; tone and reference handling.                                                                                                                                                |
 | Turn guard          | `src/agent/turn-guard.ts`                             | Stops loops (repeated searches) and turns tools off so the model must answer.                                                                                                                                                   |
 | Confirmation gate   | `src/agent/gate.ts`                                   | `place_order` only after a preview shown in an earlier turn and a clear yes; a second yes for acknowledgements.                                                                                                                 |
+| Reply guard         | `src/agent/turn-guard.ts`                             | The last check on what the user reads: a reply can't say "placed" unless `place_order` succeeded, and the second-yes warning is written in code.                                                                                |
 
 **Model fallback** (`src/agent/fallback.ts`, `model.ts`). The model is a chain: Gemini on key 1, the same model on keys 2 and 3 (other Google projects, each with its own quota), then Groq `openai/gpt-oss-120b`. A call moves to the next link only on HTTP 429, 5xx or no connection, before any output. Bad requests and bad keys fail as they are. A rate-limited link is skipped for 60 s. Logs name the link and status, never keys. Groq's free plan (8K tokens per minute) is too small for a Genie turn, so it is only a last try.
 
@@ -107,7 +108,7 @@ The Genie gate adds a second, conversational check on top for our own agent. It 
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `/mcp`                                                                            | Remote MCP server (Streamable HTTP, stateless, bearer token)   |
 | `POST /api/eval/token`                                                            | Frozen contract: profile in, `{ "token" }` out                 |
-| `/api/auth/{signup,login,logout}`, `/api/me`, `/api/tokens`                       | Accounts, profile, personal MCP tokens                         |
+| `/api/auth/{signup,login,logout,demo}`, `/api/me`, `/api/tokens`                  | Accounts, profile, personal MCP tokens                         |
 | `/api/restaurants`, `/api/restaurants/:id/menu`, `/api/suggestions`               | Catalog search, menus, time-of-day suggestions                 |
 | `/api/cart`                                                                       | View, add, change, clear                                       |
 | `/api/orders/preview`, `/api/orders`, `/api/orders/:id`, `/api/orders/:id/cancel` | Preview, place, latest, track, cancel                          |
@@ -117,6 +118,8 @@ The Genie gate adds a second, conversational check on top for our own agent. It 
 | `/api/payments/{config,start,verify,webhook}`                                     | Razorpay test mode                                             |
 | `/api/chat`                                                                       | Genie turn (session cookie)                                    |
 | `/api/cron/cleanup`                                                               | Daily: deletes eval users older than 7 days                    |
+
+**UI (design v3).** Client components call the REST routes; no rule lives in the browser. The Genie confirm card is drawn from the `preview_order` result, and its buttons only send words ("yes"), so the same gate decides. Tracking minutes and the live order bar come from the order's own times. Tokens and patterns: `docs/DESIGN_SYSTEM.md`.
 
 Pages: `/` restaurants, `/restaurants/:id` menu, `/cart`, `/orders`, `/orders/:id`, `/genie`, `/group/:token`, `/login`, `/evals`, `/credits`, `/offline`.
 
@@ -153,6 +156,22 @@ erDiagram
 - `src/server/order-events.ts`: the live tracking stream.
 - `src/evals/`, `scripts/eval.ts`: headless eval runs, judged from final MCP state.
 - `scripts/`: migrate, seed, demo account, MCP e2e, live smoke test, hidden-test simulation, contract check, evals.
+
+## Trade-offs
+
+| Choice                                                             | Why                                                                                  | What it costs                                                                |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| One Next.js app for API, MCP and UI                                | One service layer, one deploy, no duplicate rules                                    | The three can't scale separately                                             |
+| Stateless `/mcp` (a new server per request)                        | Fits serverless; any instance can answer                                             | No server-pushed MCP messages; one token lookup per request                  |
+| Order status computed when read                                    | No worker or queue; can't drift                                                      | Only a simulator can work this way; a real kitchen would push events         |
+| Genie calls our own `/mcp` over HTTP                               | Same powers and limits as any outside client; every chat exercises the MCP server    | One extra network hop per tool call                                          |
+| Rules in code around the model                                     | Works with any model, testable without one                                           | More code than a longer prompt; strict yes matching sometimes asks once more |
+| Replies are held back right after a "yes"                          | A false "order placed" can be replaced before it is shown                            | Those short replies appear at once instead of streaming                      |
+| Rate limits and model cooldown in memory                           | No extra service                                                                     | Limits are per instance, not global                                          |
+| Dataset `is_open` decides; hours are opt-in (`ENFORCE_OPEN_HOURS`) | Graders can order at any hour                                                        | Listed hours are shown but not enforced by default                           |
+| Delivery point is the city centre or coordinates                   | The dataset has no addresses, and there is nothing for an injected address to change | No street address                                                            |
+
+**Next:** a shared store for rate limits, street addresses, and shorter Genie replies.
 
 ## Secrets and configuration
 

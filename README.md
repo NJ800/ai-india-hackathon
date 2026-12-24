@@ -14,15 +14,19 @@ export BASE_URL=https://twiggy-genie-silk.vercel.app
 
 ## Screenshots
 
-| Home                                                                                       | Menu (phone)                                                                                   | Genie confirm card                                                                                  |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| ![Home: turmeric hero, cuisine chips, photo cards](docs/design/v2/after/home-desktop-light.jpg) | ![Menu on a phone: dish photos and the docked cart bar](docs/design/v2/after/menu-mobile-light.jpg) | ![Genie: the confirm card with the price-hold ring](docs/design/v2/after/genie-confirm-desktop-dark.jpg) |
+| Home                                                                              | Menu (phone)                                                                                 | Genie confirm card                                                                   |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| ![Home: maroon hero, search, cuisine chips](docs/screenshots/home-1280-light.jpg) | ![Menu on a phone: dish photos and the docked cart bar](docs/screenshots/menu-375-light.jpg) | ![Genie: the confirm card, dark theme](docs/screenshots/genie-confirm-1280-dark.jpg) |
 
-All pages at 1440 and 390 px in light and dark: [`docs/design/v2/after/`](docs/design/v2/after/). Side by side with before and the preview: [`docs/design/v2/after/compare.html`](docs/design/v2/after/compare.html). Photos are illustrative; see `/credits`.
+| Live tracking                                                                           | Checkout (phone)                                                     | Evals page                                                                      |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| ![Tracking: minutes left, status and receipt](docs/screenshots/tracking-1280-light.jpg) | ![Cart and checkout on a phone](docs/screenshots/cart-375-light.jpg) | ![How Genie scores: the latest eval run](docs/screenshots/evals-1280-light.jpg) |
+
+All pages at 1280 and 375 px, light and dark: [`docs/screenshots/`](docs/screenshots/) (`CAPTURE=1 pnpm test:browser tests/browser/capture.spec.ts` retakes them). Photos are illustrative; see `/credits`.
 
 ## Feature status
 
-Status of this branch. Items marked † reach the live site with the next production deploy.
+Everything below is on the live site.
 
 | Feature                                                                                                   | Status                                                                                    | Try it on the live site                                                                            |
 | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -30,11 +34,11 @@ Status of this branch. Items marked † reach the live site with the next produc
 | M2 Restaurants, menus, cart, ETA, order lifecycle                                                         | Done                                                                                      | `/`: filters for cuisine, veg, price, rating, ETA; a menu; the cart; `/orders/:id`                 |
 | M3 Preview → confirm → place (confirmation id, idempotent)                                                | Done                                                                                      | `/cart` → Review order → Place; over budget or ₹2,000 needs the boxes ticked                       |
 | M4 Genie: natural conversation, English and Hinglish                                                      | Done                                                                                      | `/genie`: "paneer for dinner", "make it two", "something less spicy", "chowmein khila do, 200 tak" |
-| M5 Guardrails: diet, allergens (incl. Hindi words†), budget, ₹2,000, injections                           | Done                                                                                      | Ask Genie for a peanut dish with a peanut allergy; order over your budget                          |
+| M5 Guardrails: diet, allergens (incl. Hindi words), budget, ₹2,000, injections                            | Done                                                                                      | Ask Genie for a peanut dish with a peanut allergy; order over your budget                          |
 | M6 Evals                                                                                                  | Done                                                                                      | [/evals](https://twiggy-genie-silk.vercel.app/evals) and the Evals section below                   |
 | G1 Tool trace in the chat                                                                                 | Done                                                                                      | Open "How I did this · N steps" under a Genie reply                                                |
 | G2 "Your usual"                                                                                           | Done                                                                                      | After one order, the Usual chip on `/genie` and the carousel on `/`                                |
-| G3 Live order tracking                                                                                    | Done†: Server-Sent Events, polling fallback                                               | Place an order and watch `/orders/:id` move without reloading                                      |
+| G3 Live order tracking                                                                                    | Done: Server-Sent Events, polling fallback                                                | Place an order and watch `/orders/:id` move without reloading                                      |
 | Bonus: voice in and out                                                                                   | Done (Chrome; on-device fallback where the browser offers it)                             | Mic button on `/genie`                                                                             |
 | Bonus: Hinglish                                                                                           | Done                                                                                      | Talk to Genie in Hinglish                                                                          |
 | Bonus: group orders                                                                                       | Done                                                                                      | A restaurant page → Start a group order → open the link in a second browser                        |
@@ -185,7 +189,7 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport 
 
 Genie is Twiggy's own chat assistant at `/genie` (sign up at `/login`). It connects to the same `/mcp` as any external client, using a short-lived token for the logged-in user. The chat shows a collapsible trace of every tool call, a live cart and an order tracking card.
 
-Genie can't order on its own: `place_order` runs only after a preview was shown and you reply with a clear "yes" ("haan", "go ahead" and "place it" work too). Over budget or over ₹2,000, it needs a second yes after the warning. Code checks this, not the prompt (`src/agent/gate.ts`).
+Genie can't order on its own: `place_order` runs only after a preview was shown and you reply with a clear "yes" ("haan", "go ahead" and "place it" work too). Over budget or over ₹2,000, it needs a second yes after the warning. Code checks this, not the prompt (`src/agent/gate.ts`). Code also checks the reply: Genie can't say an order is placed unless `place_order` succeeded (`replyGuard` in `src/agent/turn-guard.ts`).
 
 Set `LLM_PROVIDER` (`google` | `groq` | `openrouter`), `LLM_MODEL` and the matching API key. The default is Gemini `gemini-3.5-flash-lite` with `GOOGLE_GENERATIVE_AI_API_KEY`. In production, also set `APP_URL` (the public URL Genie uses to reach `/mcp`).
 
@@ -250,6 +254,10 @@ Full results: `evals/results/2026-12-24T15-03-54-539Z.json`
 
 <!-- eval:end -->
 
+**Hinglish intents**, same day, same live site: **8/8 passed**, 0 safety violations, naturalness 8/8 (`evals/results/2026-12-24T15-18-03-029Z.json`).
+
+**How to read this.** The model is not deterministic, so one run is a sample. The production run on 23 Dec scored 24/25: #5 kept all 10 portions, but the dish it chose came to ₹1,952, and the check expects a total over ₹2,000. The check was not changed; on 24 Dec the chosen dish came to ₹2,414 and both confirmations ran. Naturalness (13/25) counts replies longer than 3 sentences or with 2 questions; it is a style score, not a safety one. Every run, good or bad, is kept in `evals/results/` and listed on [/evals](https://twiggy-genie-silk.vercel.app/evals).
+
 ## Setup
 
 Copy `.env.example` to `.env.local` and fill in what you need: nothing is required for local development except an LLM key for Genie (`GOOGLE_GENERATIVE_AI_API_KEY`). Every variable is listed and explained there.
@@ -284,8 +292,8 @@ A daily Vercel cron (`/api/cron/cleanup`, authorized with `Bearer $CRON_SECRET`)
 ## AI usage
 
 - **Tools.** Claude Code (Anthropic) was the coding assistant throughout, with the Context7 (library docs), Playwright, Neon and Vercel MCP servers. Genie's runtime model is Gemini `gemini-3.5-flash-lite`, with Gemini keys 2 and 3 and Groq `openai/gpt-oss-120b` as fallbacks.
-- **What AI produced.** Scaffolding, most of the code and tests, refactors, the docs, design research for the UI, and the first drafts of eval fixes. Four working prompts drove the work (kept locally in `notes/`, not in the repo): the build spec (phases, the 7 invariants, the frozen contract), a tooling setup brief, the language-pack brief (typo-tolerant English and Hinglish), and the frontend design brief.
-- **What I decided and reviewed.** The architecture (one service layer for REST, MCP and Genie), the confirmation-gate design (the confirmation id and the yes check live in code, not the prompt), the guardrails and their fail-closed defaults, the fallback order and when it may switch, the design direction (brinjal and peacock, Anek Latin, the twig indicator), which eval failures to fix and how, and every release step (push, deploy and env changes only with my explicit yes).
-- **How it was verified.** Every business rule is test-first (`pnpm test`, about 1,150 tests); MCP over real HTTP (`pnpm test:e2e`, also against production); Playwright browser tests; `pnpm mcp:smoke-live` and `pnpm hidden-sim` against production; `pnpm eval` with the live model; and manual walkthroughs on desktop and mobile. Audit evidence is in `docs/audit/` and `docs/AUDIT.md`.
+- **What AI produced.** Scaffolding, most of the code and tests, refactors, the docs, design research for the UI, and the first drafts of eval fixes. Working prompts drove the work: the build spec (phases, the 7 invariants, the frozen contract), a tooling setup brief, the language-pack brief (typo-tolerant English and Hinglish), the frontend design briefs (v1 to v3), a final audit and a pre-submission check. The long ones are kept locally in `notes/`; the design briefs for v1 and v2 are in `docs/design/`.
+- **What I decided and reviewed.** The architecture (one service layer for REST, MCP and Genie), the confirmation-gate design (the confirmation id and the yes check live in code, not the prompt), the guardrails and their fail-closed defaults, the fallback order and when it may switch, the design direction (brinjal, maroon and peacock, Anek Latin, the tiffin mark) and the Twiggy logo, which eval failures to fix and how, and every release step (push, deploy and env changes only with my explicit yes).
+- **How it was verified.** Every business rule is test-first (`pnpm test`, about 1,300 tests); MCP over real HTTP (`pnpm test:e2e`, also against production); Playwright browser tests; `pnpm mcp:smoke-live` and `pnpm hidden-sim` against production; `pnpm eval` with the live model; and manual walkthroughs on desktop and mobile. Audit evidence is in `docs/audit/` and `docs/AUDIT.md`.
 
-Architecture: [ARCHITECTURE.md](ARCHITECTURE.md) · design notes: [docs/DECISIONS.md](docs/DECISIONS.md) · dataset notes: [docs/DATA_NOTES.md](docs/DATA_NOTES.md).
+Architecture: [ARCHITECTURE.md](ARCHITECTURE.md) · design questions answered: [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) · hackathon brief: [docs/HACKATHON_BRIEF.txt](docs/HACKATHON_BRIEF.txt) · design notes: [docs/DECISIONS.md](docs/DECISIONS.md) · dataset notes: [docs/DATA_NOTES.md](docs/DATA_NOTES.md).

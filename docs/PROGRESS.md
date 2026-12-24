@@ -164,7 +164,7 @@ Update at the end of every phase: what's done, what's verified (with the command
   - ₹ formatting in text.
 - Confirm card for every preview (8 states; buttons only send words; the gate decides). Mobile (< 860 px): cart bar + bottom sheet, chips hidden below 600 px of height.
 - Shared: egg mark with the word, "Not spicy" / "No allergens listed", budget bar (Genie + checkout), cart flash, new order timeline, `orderHeadline()` (fixes "arrives" on cancelled orders).
-- `docs/DESIGN_SYSTEM.md` rewritten (+ bonus feature patterns); DECISIONS section; screenshots `docs/screenshots/v3-*.png`.
+- `docs/DESIGN_SYSTEM.md` rewritten (+ bonus feature patterns); DECISIONS section; screenshots (replaced by the current set in `docs/screenshots/`).
 - Verified: `pnpm lint && pnpm typecheck && pnpm test` (1111) `&& pnpm build && pnpm test:e2e` (32 + 1 skip) `&& pnpm test:browser` (36 + 1 skip, incl. axe light/dark on 5 pages, reduced motion, 390x844 / 390x600); `/mcp-smoke` on localhost 41 pass / 0 fail / 5 n/a; `git diff b0e717e -- src/server src/agent` empty. Not pushed or deployed.
 
 ## Genie model fallback (Gemini key 2, then Groq)
@@ -205,7 +205,7 @@ Update at the end of every phase: what's done, what's verified (with the command
   7. tracking: drawn route and receipt;
   8. home → menu `<ViewTransition>` morph;
   9. perf: CLS 0 and lighter first load; after screenshots.
-- New tests: `photos.test.ts`, `pick-image.test.ts`, `accents.test.ts`, `route-map.test.ts`, more contrast pairs; `tests/browser/menu.spec.ts` (photos, cart-bar overlap at 390/768/1440, morph, reduced motion); additions in `shop`, `genie` and `a11y` specs; `capture-v2.spec.ts` (screenshots, `CAPTURE=1` only).
+- New tests: `photos.test.ts`, `pick-image.test.ts`, `accents.test.ts`, `route-map.test.ts`, more contrast pairs; `tests/browser/menu.spec.ts` (photos, cart-bar overlap at 390/768/1440, morph, reduced motion); additions in `shop`, `genie` and `a11y` specs; a capture spec (now `capture.spec.ts`; screenshots, `CAPTURE=1` only).
 - Verified:
 
   | Check                          | Result                                  |
@@ -246,7 +246,7 @@ Update at the end of every phase: what's done, what's verified (with the command
   | `pnpm test:e2e`               | 32 + 1 skip                                   |
   | JS chunks, all routes         | 1,389 KB → 1,500 KB raw; 390 KB → 416 KB gzip |
 
-- **Screenshots:** `docs/design/v3/{before,phase1-after,…,phase6-after,after}`.
+- **Screenshots:** per-phase sets are in git history (before 25 Dec); the current set is `docs/screenshots/`.
 - **Open:**
   - not pushed or deployed;
   - "Try the demo" in production needs the demo account there (it exists).
