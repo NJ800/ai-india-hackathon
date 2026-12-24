@@ -90,12 +90,13 @@ test("a live order: bar on other pages, large ticket in orders, minutes first on
 });
 
 test("tracking: once the kitchen starts, cancel is gone and says why", async ({ page }) => {
+  test.setTimeout(120_000);
   await signUp(page);
   const orderId = await placeOrder(page);
   await page.goto(`/orders/${orderId}`);
-  // SIM_SPEED=5 in the browser server: preparing within about 10 s.
+  // SIM_SPEED=5 in the browser server: preparing within about 12 s. A deployment runs in real time (60 s).
   await expect(page.getByTestId("order-status")).toHaveText(/Preparing|Out for delivery/, {
-    timeout: 40_000,
+    timeout: process.env.BASE_URL ? 90_000 : 40_000,
   });
   await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(0);
   await expect(page.getByTestId("cancel-closed")).toBeVisible();
