@@ -42,7 +42,8 @@
       "Bash(docker stats --no-stream *)",
       "Bash(tasklist *)",
       "mcp__playwright__browser_console_messages",
-      "mcp__plugin_neon_neon__list_projects"
+      "mcp__plugin_neon_neon__list_projects",
+      "Bash(npm audit)"
     ],
     "ask": [
       "Bash(git push:*)",
