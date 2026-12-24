@@ -15,6 +15,8 @@ export default defineConfig({
   workers: 3,
   reporter: process.env.CI ? "github" : "list",
   timeout: 60_000,
+  // CI runners can be several times slower on a cold `next dev`; the asserts are the same.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   use: { baseURL, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   // Start the app unless BASE_URL points at an already-running deployment.
