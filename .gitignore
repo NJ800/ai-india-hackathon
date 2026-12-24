@@ -1,43 +1,37 @@
+# Dependencies and builds
 node_modules/
 .next/
 out/
-.env
-.env.local
-.env.*.local
-.env.production*
 *.tsbuildinfo
 next-env.d.ts
-.pglite/
-eval-results/*.transcripts/
-.claude/settings.local.json
+
+# Secrets and local settings
+.env*
+!.env.example
 .vercel
+.claude/settings.local.json
 
-# Playwright
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
+# Local databases (embedded Postgres)
+.pglite/
+.pglite-*/
 
-# Build/test artifacts
-tsconfig.tsbuildinfo
+# Test and tool output
+coverage/
 test-results/
 playwright-report/
-coverage/
-.pglite-*/
+blob-report/
+/playwright/.cache/
 .playwright-mcp/
-
-.vercel
-.env*
+*.log
+.DS_Store
 
 # ui-ux-pro-max installer output (local design tool; install cmd in docs/DESIGN_SYSTEM.md)
 /.claude/skills/
 
-# Design research: private screenshots of other sites (never commit or publish)
-docs/design/genie-design-research/
-
 # Working prompts used while building (summarised in README "AI usage"); kept local
 notes/
 
-# Design v2 research screenshots of other sites, and downloaded photo originals
+# Private research screenshots of other sites (never commit or publish), and photo originals
+docs/design/genie-design-research/
 docs/design/v2/inspiration/
 data/images/originals/

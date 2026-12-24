@@ -109,7 +109,11 @@ for (const size of [375, 1280] as const) {
       await expect(page.getByRole("heading", { name: "Design kit" })).toBeVisible();
       await page.waitForLoadState("networkidle").catch(() => {});
       await page.waitForTimeout(600);
-      await page.screenshot({ path: `${OUT}/kit-${size}-${theme}.jpg`, quality: 80, fullPage: true });
+      await page.screenshot({
+        path: `${OUT}/kit-${size}-${theme}.jpg`,
+        quality: 80,
+        fullPage: true,
+      });
     });
   }
 }

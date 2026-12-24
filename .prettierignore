@@ -5,3 +5,8 @@ pnpm-lock.yaml
 src/lib/*.generated.ts
 docs/IMAGE_CREDITS.md
 data/images/manifest.json
+docs/design
+docs/audit
+evals/results
+drizzle/meta
+evals/replays

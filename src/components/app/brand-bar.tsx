@@ -12,10 +12,7 @@ export function BrandBar({ label }: { label?: string }) {
     <header className="relative isolate overflow-hidden bg-maroon text-maroon-ink">
       <SteelPlates onBand className="-z-10" />
       <div className="container-fluid flex h-14 items-center gap-3">
-        <Link
-          href="/"
-          className="flex min-h-11 items-center"
-        >
+        <Link href="/" className="flex min-h-11 items-center">
           <TwiggyLogo tone="mono" className="h-6" />
           <span className="sr-only">Twiggy</span>
         </Link>
