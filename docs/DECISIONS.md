@@ -569,3 +569,19 @@ Source of truth: `design/v2/BRIEF_V2.md`, `preview.html`, `data/images/manifest.
 - **Performance.** First load reserves the rails' space (home CLS 0.27 → 0). Phones don't download the desktop-only hero plate. Off-screen cards use `content-visibility`.
   - Lighthouse mobile on this machine, `next start`: home 73–81 (main 76–82), `/genie` 89 (main 90), LCP about 4 s from the hero heading's font swap on both branches.
   - The brief's ≥ 90 is **not met yet**. TBT on this machine swings from 280 to 1,570 ms between identical runs.
+
+## Redesign v3 (branch `redesign-v3`, UI only)
+
+- **Scope:** UI only.
+  - `git diff main -- src/server src/agent` is empty.
+  - The single new route, `POST /api/auth/demo`, lives in `src/app/api`. It signs in through the existing login service with the public demo account already shown on `/login`. It never creates or changes an account, and returns 404 `DEMO_UNAVAILABLE` where the account isn't set up.
+- **Two-step signup:** done in the client only. The signup API is unchanged.
+- **Dish type grouping:** the data has no course or type field. Instead of inventing one, the menu groups same-named dishes (739 pairs in the dataset) and labels each from the fields that differ.
+- **Tracking picture and progress:** derived from the real status. Minutes come from `expected_delivery_at`, not a timer.
+- **Live order bar:**
+  - It sits in the page flow, so it never covers actions.
+  - It refreshes every 20 s while the tab is visible.
+  - It stays off pages that already show the order.
+- **Mic-level tiffin:** not built. The Web Speech API exposes no input level, and a second `getUserMedia` stream would add another microphone prompt. The tiffin shows the listening state instead.
+- **Scene photos:** 3 of the 9 photo pages the owner supplied, all Pexels License. Photographer and licence were read from each page on 24 Dec. Added with `pnpm images:scenes` and credited on `/credits`.
+- **No new dependencies.**

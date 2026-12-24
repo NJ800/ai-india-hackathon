@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { dishPhotos } from "@/lib/photos";
 import { api, type OrderSummary } from "../api";
 import { useAddToCart } from "../app/add-to-cart";
 import { DishCard } from "../app/dish-card";
 import { istDateTime, rupees } from "../app/format";
-import { Photo } from "../app/photo";
+import { ScenePhoto } from "../app/scene-photo";
 import { useSuggestions } from "../app/suggestions";
 import { ReorderButton } from "./reorder";
 
@@ -31,7 +30,6 @@ export function EmptyCart() {
       live = false;
     };
   }, []);
-  const hero = dishPhotos("Masala Dosa")[0] ?? dishPhotos("Veg Thali")[0];
   const picks = ideas?.suggestions.slice(0, 3) ?? [];
 
   return (
@@ -40,15 +38,12 @@ export function EmptyCart() {
         data-testid="empty-state"
         className="grid overflow-hidden rounded-photo bg-surface-2 sm:grid-cols-[minmax(0,2fr)_3fr]"
       >
-        {hero && (
-          <Photo
-            photo={hero}
-            sizes="(min-width: 640px) 40vw, 100vw"
-            eager
-            alt=""
-            className="aspect-[16/10] size-full object-cover sm:aspect-auto"
-          />
-        )}
+        <ScenePhoto
+          id="sadya"
+          sizes="(min-width: 640px) 40vw, 100vw"
+          eager
+          className="size-full sm:aspect-auto"
+        />
         <div className="p-6 sm:p-8">
           <h2 className="font-heading text-2xl font-[700] text-balance">Your cart is empty</h2>
           <p className="mt-1 max-w-md text-sm text-muted-foreground">

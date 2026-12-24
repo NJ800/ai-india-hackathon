@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { ConfirmDialog, ErrorState, ListSkeleton } from "../app/bits";
 import { StageIcon } from "../app/food-icons";
 import { istDateTime, rupees } from "../app/format";
+import { RollingNumber } from "../app/rolling-number";
 import { Stamp } from "../app/stamp";
 import { Ticket } from "../app/ticket";
 import { isActiveOrder, minutesLeft, stageProgress } from "../app/ticket-model";
@@ -105,7 +106,9 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
             <div>
               {minutes !== null && (
                 <p className="font-heading num text-[clamp(2.6rem,7vw,3.6rem)] leading-none font-[750]">
-                  <span data-testid="minutes-left">{minutes}</span>
+                  <span data-testid="minutes-left">
+                    <RollingNumber text={String(minutes)} />
+                  </span>
                   <span className="ml-1.5 text-lg font-[650] text-muted-foreground">min</span>
                 </p>
               )}

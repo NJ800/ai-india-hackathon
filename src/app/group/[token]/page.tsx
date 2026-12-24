@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import Link from "next/link";
+import { BrandBar } from "@/components/app/brand-bar";
 import { GroupApp } from "@/components/group/group-app";
 import { JoinForm } from "@/components/group/join-form";
 import { SESSION_COOKIE } from "@/server/auth/session";
@@ -21,7 +21,7 @@ export default async function GroupPage({ params }: { params: Promise<{ token: s
   let body: React.ReactNode;
   if (!invite) {
     body = (
-      <div className="rounded-xl border bg-card p-6">
+      <div className="rounded-photo bg-surface-2 p-6">
         <h1 className="text-fluid-h2 font-medium">This link doesn&apos;t work</h1>
         <p className="mt-2 text-muted-foreground">
           Check that you copied the whole link, or ask the host to share it again.
@@ -54,14 +54,7 @@ export default async function GroupPage({ params }: { params: Promise<{ token: s
 
   return (
     <div className="min-h-screen">
-      <header className="border-b">
-        <div className="container-fluid flex h-14 items-center">
-          <Link href="/" className="font-heading text-xl font-medium">
-            Twiggy
-          </Link>
-          <span className="ml-3 text-sm text-muted-foreground">Group order</span>
-        </div>
-      </header>
+      <BrandBar label="Group order" />
       <main className="container-fluid max-w-5xl py-6 md:py-8">{body}</main>
     </div>
   );

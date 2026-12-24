@@ -224,6 +224,33 @@ Update at the end of every phase: what's done, what's verified (with the command
   - the brief's ≥ 90 is not met; LCP is about 4 s from the hero heading's font swap on both branches;
   - not pushed, merged or deployed.
 
+## Redesign v3 (branch `redesign-v3`, local only, 24 Dec)
+
+- **Brief:** "Twiggy: complete UI/UX redesign" (option D, all 7 phases). UI only: `git diff main -- src/server src/agent` is empty.
+- **Commits, one per phase:**
+  1. bug fixes and foundations (tokens, ticket, stamp, price summary, steel plates, tiffin mark, icons, `/kit`);
+  2. Genie (photo welcome, live steps, tickets, choices, offline, error, no-results);
+  3. orders, tracking and the live order bar;
+  4. cart and checkout (editable ticket, empty cart with Order again and quick picks);
+  5. home and restaurant (maroon hero, time band, same-name variants);
+  6. sign in (two steps, show password, Try the demo);
+  7. outer pages (brand bar, 404, error), scene photos, rolling numbers.
+- **Verified:**
+
+  | Check                         | Result                                        |
+  | ----------------------------- | --------------------------------------------- |
+  | `pnpm lint && pnpm typecheck` | clean                                         |
+  | `pnpm test`                   | 1287                                          |
+  | `pnpm build`                  | ok                                            |
+  | `pnpm test:browser`           | 67 + 13 skipped, plus `pages-v3` 2            |
+  | `pnpm test:e2e`               | 32 + 1 skip                                   |
+  | JS chunks, all routes         | 1,389 KB → 1,500 KB raw; 390 KB → 416 KB gzip |
+
+- **Screenshots:** `design/v3/{before,phase1-after,…,phase6-after,after}`.
+- **Open:**
+  - not pushed or deployed;
+  - "Try the demo" in production needs the demo account there (it exists).
+
 ## Open issues
 
 - (Phase 5) Live check done with gemini-3.5-flash-lite (2.5-flash is retired for new users; 3.5-flash returned 503 at the time). Phase 6 evals measure real ask-vs-act behaviour.

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { RollingNumber } from "./rolling-number";
 import { rupees } from "../api";
 import { budgetStatus, priceRows, type PriceInput } from "./ticket-model";
 
@@ -66,7 +67,7 @@ export function PriceSummary({
             data-testid={totalTestId}
             className="num font-heading text-2xl font-[700] text-foreground"
           >
-            {rupees(total)}
+            <RollingNumber text={rupees(total)} />
           </dd>
         </div>
       </dl>

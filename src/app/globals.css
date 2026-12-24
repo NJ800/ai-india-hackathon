@@ -636,3 +636,37 @@ html.has-cart-bar [data-sonner-toaster][data-y-position="bottom"] {
     animation: none;
   }
 }
+
+/* ---------- Redesign v3: rolling digits ---------- */
+.roll-num {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+.roll-visual {
+  display: inline-flex;
+  line-height: 1.15em;
+  height: 1.15em;
+  overflow: hidden;
+}
+.roll-ch::before {
+  content: attr(data-ch);
+  white-space: pre;
+}
+.roll-d {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+}
+.roll-d::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  display: block;
+  white-space: pre;
+  line-height: 1.15em;
+  transform: translateY(calc(var(--d) * -1.15em));
+  transition: transform 380ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .roll-d::before {
+    transition: none;
+  }
+}

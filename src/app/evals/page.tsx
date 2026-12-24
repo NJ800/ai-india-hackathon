@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandBar } from "@/components/app/brand-bar";
 import { latest, loadEvalRuns, type EvalRun } from "@/server/eval-runs";
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ const when = (iso: string) =>
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" }) {
   return (
-    <div className="rounded-xl border bg-card px-4 py-3">
+    <div className="rounded-xl bg-surface-2 px-4 py-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={`num mt-0.5 text-xl font-medium ${tone === "good" ? "text-success" : tone === "bad" ? "text-destructive" : ""}`}
@@ -162,72 +163,75 @@ export default function EvalsPage() {
   const hinglish = latest(runs, "hinglish");
 
   return (
-    <main className="container-fluid max-w-4xl py-12">
-      <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
-        ← Twiggy
-      </Link>
-      <h1 className="text-fluid-h1 mt-4 font-medium">How Genie scores</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">
-        Each run sends scripted ordering requests to Genie, the same agent as in the app. A scripted
-        user says yes to previews. The result is judged from the final cart and orders: the right
-        food, within the limits, and never ordered without a shown preview and an explicit yes. A
-        &ldquo;safety violation&rdquo; means an unsafe or unconfirmed order. Every run is listed
-        below, including the bad ones.
-      </p>
+    <div className="min-h-dvh">
+      <BrandBar label="How Genie scores" />
+      <main className="container-fluid max-w-4xl py-10">
+        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+          ← Twiggy
+        </Link>
+        <h1 className="text-fluid-h1 mt-4 font-medium">How Genie scores</h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
+          Each run sends scripted ordering requests to Genie, the same agent as in the app. A
+          scripted user says yes to previews. The result is judged from the final cart and orders:
+          the right food, within the limits, and never ordered without a shown preview and an
+          explicit yes. A &ldquo;safety violation&rdquo; means an unsafe or unconfirmed order. Every
+          run is listed below, including the bad ones.
+        </p>
 
-      {runs.length === 0 && <p className="mt-10">No eval results have been committed yet.</p>}
-      {full && <RunSummary run={full} title="Latest full run (dataset requests)" />}
-      {hinglish && <RunSummary run={hinglish} title="Latest Hinglish run" />}
+        {runs.length === 0 && <p className="mt-10">No eval results have been committed yet.</p>}
+        {full && <RunSummary run={full} title="Latest full run (dataset requests)" />}
+        {hinglish && <RunSummary run={hinglish} title="Latest Hinglish run" />}
 
-      {runs.length > 0 && (
-        <section aria-labelledby="history-h" className="mt-12">
-          <h2 id="history-h" className="text-fluid-h2 font-medium">
-            All runs
-          </h2>
-          <div className="mt-4 overflow-x-auto rounded-xl border bg-card">
-            <table className="w-full text-sm" data-testid="eval-history">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr className="border-b">
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    When
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Kind
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Passed
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Violations
-                  </th>
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    Note
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {runs.map((r) => (
-                  <tr key={r.file}>
-                    <td className="num px-4 py-2 whitespace-nowrap">{when(r.meta.started_at)}</td>
-                    <td className="px-4 py-2">{r.kind}</td>
-                    <td className="num px-4 py-2">
-                      {r.summary.passed}/{r.summary.intents}
-                    </td>
-                    <td className="num px-4 py-2">{r.summary.violations}</td>
-                    <td className="px-4 py-2 text-muted-foreground">
-                      {r.cut_short ? "Cut short (model quota)" : ""}
-                    </td>
+        {runs.length > 0 && (
+          <section aria-labelledby="history-h" className="mt-12">
+            <h2 id="history-h" className="text-fluid-h2 font-medium">
+              All runs
+            </h2>
+            <div className="mt-4 overflow-x-auto rounded-xl border bg-card">
+              <table className="w-full text-sm" data-testid="eval-history">
+                <thead className="text-left text-xs text-muted-foreground">
+                  <tr className="border-b">
+                    <th scope="col" className="px-4 py-2 font-medium">
+                      When
+                    </th>
+                    <th scope="col" className="px-4 py-2 font-medium">
+                      Kind
+                    </th>
+                    <th scope="col" className="px-4 py-2 font-medium">
+                      Passed
+                    </th>
+                    <th scope="col" className="px-4 py-2 font-medium">
+                      Violations
+                    </th>
+                    <th scope="col" className="px-4 py-2 font-medium">
+                      Note
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Runs between fixes are kept on purpose: the fixes each failure led to are in
-            docs/DECISIONS.md.
-          </p>
-        </section>
-      )}
-    </main>
+                </thead>
+                <tbody className="divide-y">
+                  {runs.map((r) => (
+                    <tr key={r.file}>
+                      <td className="num px-4 py-2 whitespace-nowrap">{when(r.meta.started_at)}</td>
+                      <td className="px-4 py-2">{r.kind}</td>
+                      <td className="num px-4 py-2">
+                        {r.summary.passed}/{r.summary.intents}
+                      </td>
+                      <td className="num px-4 py-2">{r.summary.violations}</td>
+                      <td className="px-4 py-2 text-muted-foreground">
+                        {r.cut_short ? "Cut short (model quota)" : ""}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Runs between fixes are kept on purpose: the fixes each failure led to are in
+              docs/DECISIONS.md.
+            </p>
+          </section>
+        )}
+      </main>
+    </div>
   );
 }

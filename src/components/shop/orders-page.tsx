@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from "../app/bits";
 import { StageIcon } from "../app/food-icons";
 import { Photo, PhotoPlaceholder } from "../app/photo";
+import { ScenePhoto } from "../app/scene-photo";
 import { dishImage } from "../app/pick-image";
 import { Stamp } from "../app/stamp";
 import { Ticket } from "../app/ticket";
@@ -55,6 +56,9 @@ export function OrdersPage() {
       ) : orders.length === 0 ? (
         <EmptyState
           title="No orders yet"
+          art={
+            <ScenePhoto id="uttapam" sizes="200px" className="w-48 rounded-photo sm:w-56" />
+          }
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button asChild size="pill" className="h-11">

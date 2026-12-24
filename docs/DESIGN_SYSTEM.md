@@ -161,3 +161,56 @@ No hard-coded colours outside the token file. The PWA manifest, app icon and Raz
 ## Avoid
 
 Glow, emoji in the UI, accent colours on anything that acts or informs (buttons, status, diet, warnings), motion on money or warnings, looping decoration, custom selects, spinners on lists, fake buttons (nothing that does nothing), and fake or placeholder data. Gradients and frosted surfaces only in the places v2 names: the hero and the card chips.
+
+## Redesign v3 (branch `redesign-v3`)
+
+v3 keeps the rules above and adds a stronger identity. Every screen should still read as Twiggy with the logo hidden.
+
+**Colour jobs**
+
+| Colour  | Token                                 | Job                                               |
+| ------- | ------------------------------------- | ------------------------------------------------- |
+| Maroon  | `maroon`, `maroon-ink`                | Home hero, Genie header, sign-in panel, brand bar |
+| Green   | `green-band`, `green-ink`             | Speed and tracking: live order bar, stage picture |
+| Mustard | `mustard`, `mustard-ink`              | Restaurants: menu banner, time-of-day band        |
+| Pink    | `action`, `action-ink`                | The one main action on a screen, nothing else     |
+| Surface | `surface-1`, `surface-2`, `surface-3` | Three levels separated by tone, not borders       |
+
+**Shapes and marks**
+
+- **One photo shape:** `rounded-photo` (14 px).
+  - Fallback: `PhotoPlaceholder`, a steel plate with the cuisine icon.
+  - Scene photos for empty and error pages: `ScenePhoto`.
+- **Steel plates** (`SteelPlates`) are the brand texture. Kolam is retired.
+- **Tiffin mark** (`TiffinMark`) is Genie's mark.
+  - States: idle, listening, working, done.
+  - It pauses off screen and stops under reduced motion.
+  - No sparkle icons.
+
+**The kitchen ticket** (`Ticket`, `TicketLine`, `PriceSummary`, `Stamp`) is one object that follows the order:
+
+- Genie prints it.
+- The cart edits it (`CartLines`).
+- Confirming stamps it.
+- Tracking moves it.
+- Orders stacks it.
+
+**Numbers**
+
+- Totals and minutes roll digit by digit (`RollingNumber`), using transform only.
+- The real value is in a visually hidden span, so screen readers, copy and tests read it.
+- Display type (Anek Latin) for titles, prices and times.
+
+**Motion**
+
+- About 150 ms exits, 200–250 ms fades, up to 400 ms movement; transform and opacity only.
+- Reduced motion removes movement and keeps fades.
+- Loops pause off screen.
+
+**Honesty rules**
+
+- Progress comes from the real status only (`stageProgress`).
+- Minutes come from `expected_delivery_at`.
+- The stage picture follows the status: cooking, riding, delivered, cancelled.
+- The route keeps its "not a live map" note.
+- Same-named dishes are told apart by the real fields that differ (`menu-groups.ts`).

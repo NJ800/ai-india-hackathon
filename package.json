@@ -29,7 +29,8 @@
     "hidden-sim": "tsx scripts/hidden-sim.ts",
     "contract:check": "tsx scripts/contract-check.ts",
     "images:fetch": "tsx scripts/images/fetch.ts",
-    "images:check": "tsx scripts/images/check.ts"
+    "images:check": "tsx scripts/images/check.ts",
+    "images:scenes": "tsx scripts/images/scenes.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.147",

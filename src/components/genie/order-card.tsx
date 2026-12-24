@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { RollingNumber } from "../app/rolling-number";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { rupees } from "../api";
@@ -81,7 +82,9 @@ export function OrderCard({
           <li className="list-none">
             <div className="flex items-end justify-between gap-3">
               <p aria-live="polite">
-                <span className="num font-heading text-5xl leading-none font-[750]">{mins}</span>
+                <span className="num font-heading text-5xl leading-none font-[750]">
+                  <RollingNumber text={String(mins)} />
+                </span>
                 <span className="ml-1 font-heading text-lg font-[700]">min</span>
                 <span className="sr-only"> left</span>
               </p>
