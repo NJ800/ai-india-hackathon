@@ -37,6 +37,7 @@ const TEXT: [string, string][] = [
   ["foreground", "background"],
   ["muted-foreground", "card"],
   ["muted-foreground", "background"],
+  ["muted-foreground", "muted"],
   ["primary-foreground", "primary"],
   ["primary", "primary-soft"],
   ["live", "card"],
