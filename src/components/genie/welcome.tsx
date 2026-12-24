@@ -49,6 +49,7 @@ export function GenieWelcome({
       </p>
       {data === null ? (
         <div
+          role="status"
           aria-busy="true"
           aria-label="Loading ideas"
           className="grid gap-3 md:grid-cols-[1.25fr_1fr]"

@@ -90,6 +90,7 @@ export function RestaurantCard({
 export function CardSkeletons({ count = 8 }: { count?: number }) {
   return (
     <div
+      role="status"
       aria-busy="true"
       aria-label="Loading restaurants"
       className="grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"

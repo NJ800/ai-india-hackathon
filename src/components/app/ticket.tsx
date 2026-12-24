@@ -156,6 +156,7 @@ export function TicketLine({
 export function TicketSkeleton({ lines = 2, className }: { lines?: number; className?: string }) {
   return (
     <div
+      role="status"
       aria-busy="true"
       aria-label="Loading"
       data-testid="ticket-skeleton"

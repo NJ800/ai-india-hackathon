@@ -178,7 +178,12 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 /** Rows of placeholder lines shaped like the list that is loading. */
 export function ListSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div aria-busy="true" aria-label="Loading" className="divide-y rounded-lg border bg-card">
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading"
+      className="divide-y rounded-lg border bg-card"
+    >
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-4 px-4 py-4">
           <div className="flex-1 space-y-2">
