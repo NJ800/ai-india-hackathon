@@ -65,6 +65,17 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+for (const theme of ["light", "dark"] as const) {
+  test(`no serious axe violations on the public pages (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    for (const path of ["/login", "/evals", "/credits"]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      expect(await seriousViolations(page), path).toEqual([]);
+    }
+  });
+}
+
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
   test("nothing loops while Genie works", async ({ page }) => {
