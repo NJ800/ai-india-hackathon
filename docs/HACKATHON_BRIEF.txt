@@ -1,0 +1,42 @@
+Hackathon brief, as shown on the submission page (AI Engineer · Build).
+The page links to a longer "Read full brief", which is not copied here.
+
+HOW ROUND 2 WORKS
+- Solo, 5 days: 21 Dec, 12 AM to 27 Dec, 11:59 PM IST. No teams.
+- Any stack, any AI tool: Cursor, Claude Code, Copilot, v0 and more. You must
+  understand every line you ship.
+- Step-wise marking: every requirement scores on its own. Mandatory items count
+  only if they work on your live link.
+- 50% project + 50% walkthrough: we test your live link, then a 20-minute AI
+  walkthrough of your code. Ranked within your level.
+
+PROBLEM STATEMENT
+Twiggy Genie: order food from any AI assistant, over MCP
+
+Overview
+In 2026 India's food apps opened their platforms to AI assistants: users order
+from Claude, ChatGPT or Gemini, and the app exposes its catalogue, cart and
+orders as MCP tools. Twiggy, a food delivery app in 6 cities, wants the same. A
+user should be able to say "order something spicy under ₹300 that arrives in 30
+minutes, no peanuts, I'm vegetarian" in any MCP-capable assistant or in Twiggy's
+own chat, and the agent should get it right, safely, every time.
+
+You build three pieces: a small Twiggy commerce backend, the Twiggy MCP server,
+and Genie, Twiggy's own web agent that uses the same MCP tools.
+
+Architecture expected
+- Twiggy Commerce API: restaurants, menus, carts, orders, and an order-status
+  simulator. Seed it from our dataset.
+- Twiggy MCP server: remote (Streamable HTTP), authenticated per user, exposing
+  the tools below.
+- Genie web app: streaming chat, visible tool calls, a live cart panel.
+
+SUBMISSION
+Closes Sun 27 Dec, 11:59 PM IST. Links lock once you submit.
+- GitHub repository link: public repo, created after 21 Dec, 12 AM.
+- Live link to the working solution: must work without you and stay up until
+  31 Jan.
+- What you built, in 3 lines (max 600 characters): what it does, how it's built,
+  and what you'd do next. The AI interview starts from this.
+- Declaration: the repo is public and has a README.md and ARCHITECTURE.md; I
+  built this myself and understand every line.
