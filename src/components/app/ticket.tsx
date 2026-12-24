@@ -96,6 +96,7 @@ export function TicketLine({
   reason,
   action,
   index = 0,
+  reasonTone = "muted",
   ...rest
 }: {
   photo?: ReactNode;
@@ -110,6 +111,8 @@ export function TicketLine({
   /** Quantity stepper or remove button (editable tickets). */
   action?: ReactNode;
   index?: number;
+  /** "alert" for a reason the line can't be ordered (profile conflict, closed). */
+  reasonTone?: "muted" | "alert";
   "data-testid"?: string;
 }) {
   return (
@@ -131,7 +134,16 @@ export function TicketLine({
               <span className="num text-muted-foreground">{quantity}×</span> {name}
             </span>
           </p>
-          {reason && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{reason}</p>}
+          {reason && (
+            <p
+              className={cn(
+                "mt-0.5 line-clamp-2 text-xs",
+                reasonTone === "alert" ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {reason}
+            </p>
+          )}
         </div>
         <span className="num shrink-0 self-start text-sm font-medium">{rupees(price)}</span>
       </div>

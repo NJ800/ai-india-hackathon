@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Ban, Banknote, CreditCard, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Banknote, CreditCard, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,15 +10,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { api, type ApiError, type CartView, type OrderView, type PreviewView } from "../api";
-import {
-  ConfirmDialog,
-  EmptyState,
-  ErrorState,
-  ListSkeleton,
-  PageHeader,
-  QuantityStepper,
-  VegMark,
-} from "../app/bits";
+import { ConfirmDialog, ErrorState, ListSkeleton, PageHeader } from "../app/bits";
+import { CartLines } from "../app/cart-lines";
+import { Ticket } from "../app/ticket";
+import { EmptyCart } from "./empty-cart";
 import { ACK_LABEL, istTime, rupees } from "../app/format";
 import { openCheckout, usePaymentsConfig, type PaymentStart } from "../app/payments";
 import { useSession } from "../app/session";
@@ -70,20 +65,6 @@ export function CartPage() {
   function resetPreview() {
     setPreview(null);
     setAcks(new Set());
-  }
-
-  async function setQty(dishId: string, quantity: number) {
-    setBusy(dishId);
-    const r = await api<CartView>("/api/cart", {
-      method: "PATCH",
-      body: { dish_id: dishId, quantity },
-    });
-    setBusy(null);
-    if (r.ok) {
-      setCart(r.data);
-      resetPreview(); // a changed cart needs a fresh preview
-      setProblem(null);
-    } else toast.error(r.error.message);
   }
 
   async function clear() {
@@ -176,21 +157,7 @@ export function CartPage() {
     return (
       <div>
         <PageHeader title="Cart" />
-        <EmptyState
-          title="Your cart is empty"
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button asChild size="pill">
-                <Link href="/">Browse restaurants</Link>
-              </Button>
-              <Button asChild size="pill" variant="outline">
-                <Link href="/genie">Ask Genie</Link>
-              </Button>
-            </div>
-          }
-        >
-          Add dishes from a restaurant&apos;s menu, or let Genie find something for you.
-        </EmptyState>
+        <EmptyCart />
       </div>
     );
   }
@@ -220,7 +187,6 @@ export function CartPage() {
               >
                 {cart.restaurant.name}
               </Link>
-              {cart.eta_min !== null && <span className="num"> · about {cart.eta_min} min</span>}
             </>
           )
         }
@@ -242,36 +208,25 @@ export function CartPage() {
           <h2 id="items-h" className="sr-only">
             Items
           </h2>
-          <ul className="divide-y rounded-xl border bg-card" data-testid="cart-items">
-            {cart.items.map((i) => (
-              <li key={i.dish_id} className="flex items-center gap-3 px-4 py-3.5">
-                <VegMark type={i.veg_type} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{i.name}</p>
-                  <p className="num text-sm text-muted-foreground">
-                    {rupees(i.unit_price_rupees)} each
-                  </p>
-                  {i.blocked_reasons.map((b, k) => (
-                    <p
-                      key={k}
-                      className="mt-1 inline-flex items-center gap-1 text-xs text-destructive"
-                    >
-                      <Ban className="size-3" aria-hidden /> {b.message}
-                    </p>
-                  ))}
-                </div>
-                <QuantityStepper
-                  name={i.name}
-                  quantity={i.quantity}
-                  disabled={busy !== null}
-                  onChange={(n) => void setQty(i.dish_id, n)}
-                />
-                <span className="num w-20 text-right text-sm font-medium">
-                  {rupees(i.line_total_rupees)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Ticket
+            variant="editable"
+            data-testid="cart-items"
+            title={cart.restaurant?.name ?? "Your order"}
+            meta={
+              <>
+                {plural(cart.item_count, "item")}
+                {cart.eta_min !== null && <> · about {cart.eta_min} min</>}
+              </>
+            }
+          >
+            <CartLines
+              cart={cart}
+              onChanged={() => {
+                resetPreview(); // a changed cart needs a fresh preview
+                setProblem(null);
+              }}
+            />
+          </Ticket>
           {cart.warnings.map((w) => (
             <p
               key={w.code}
@@ -289,9 +244,9 @@ export function CartPage() {
 
         <aside
           aria-labelledby="checkout-h"
-          className="h-fit rounded-xl border bg-card p-5 lg:sticky lg:top-24"
+          className="ticket h-fit bg-surface-2 px-5 pt-5 pb-7 lg:sticky lg:top-24"
         >
-          <h2 id="checkout-h" className="text-xl font-medium">
+          <h2 id="checkout-h" className="font-heading text-xl font-[700]">
             {preview ? "Confirm your order" : "Checkout"}
           </h2>
 
@@ -312,7 +267,7 @@ export function CartPage() {
               )}
               <Button
                 size="pill-lg"
-                className="mt-4 w-full"
+                className="mt-4 w-full bg-action text-action-ink hover:bg-action/90"
                 onClick={() => void review()}
                 disabled={busy !== null || blockedItems.length > 0}
               >
@@ -335,8 +290,9 @@ export function CartPage() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 border-t pt-3">
+              <div className="mt-3 border-t border-dashed pt-3">
                 <Totals t={preview} />
+                <BudgetMeter total={preview.total_rupees} budget={preview.budget_rupees} />
               </div>
               <p className="num mt-3 text-xs text-muted-foreground">
                 Arrives in about {preview.eta_min} min ·{" "}
@@ -429,7 +385,7 @@ export function CartPage() {
               )}
               <Button
                 size="pill-lg"
-                className="mt-4 w-full"
+                className="mt-4 w-full bg-action text-action-ink hover:bg-action/90"
                 onClick={() => void place()}
                 disabled={busy !== null || placeDisabledReason !== null}
                 aria-describedby={placeDisabledReason ? "place-reason" : undefined}

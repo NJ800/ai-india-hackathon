@@ -19,8 +19,21 @@ type Line = CartView["items"][number];
  * all straight through the cart API (no Genie message). The server re-checks
  * diet, allergens, hours and limits on every change.
  */
-export function CartLines({ cart, arrived }: { cart: CartView; arrived?: ReadonlySet<string> }) {
-  const { setCart } = useSession();
+export function CartLines({
+  cart,
+  arrived,
+  onChanged,
+}: {
+  cart: CartView;
+  arrived?: ReadonlySet<string>;
+  /** Called after every successful change (checkout drops its preview then). */
+  onChanged?: () => void;
+}) {
+  const { setCart: setSessionCart } = useSession();
+  const setCart = (next: CartView) => {
+    setSessionCart(next);
+    onChanged?.();
+  };
   const [busy, setBusy] = useState<string | null>(null);
   const [swapFor, setSwapFor] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuView | null>(null);
@@ -92,6 +105,8 @@ export function CartLines({ cart, arrived }: { cart: CartView; arrived?: Readonl
             name={i.name}
             price={i.line_total_rupees}
             mark={<VegMark type={i.veg_type} />}
+            reason={i.allowed ? undefined : i.blocked_reasons[0]?.message}
+            reasonTone="alert"
             photo={
               photo ? (
                 <Photo
