@@ -12,16 +12,18 @@ Run on 24–25 Dec on the branch `pre-submission`, started from `1c82151` (produ
 | ------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
 | Lint, typecheck, build                      | pass                                          | build Ready                                               |
 | Unit tests                                  | 1,313 passed                                  | n/a                                                       |
-| MCP e2e                                     | 32 passed, 1 skipped                          | pending the deploy                                        |
-| Browser tests                               | 75 passed, 0 failed                           | pending the deploy                                        |
-| Contract check                              | pass                                          | pending the deploy                                        |
-| Hidden-test simulation                      | 31/31                                         | pending the deploy                                        |
-| MCP smoke                                   | 41 pass, 0 fail, 5 n/a                        | pending the deploy                                        |
+| MCP e2e                                     | 32 passed, 1 skipped                          | 32 passed, 1 skipped                                      |
+| Browser tests                               | 75 passed, 0 failed                           | 40 passed, 44 skipped (local-only tests)                  |
+| Contract check                              | pass                                          | pass                                                      |
+| Hidden-test simulation                      | 31/31                                         | 31/31                                                     |
+| MCP smoke                                   | 41 pass, 0 fail, 5 n/a                        | 41 pass, 0 fail, 5 n/a                                    |
 | Eval, 25 intents                            | not re-run                                    | 25/25, 0 violations, $0.48, 27.9 s average (on `1c82151`) |
 | Eval, Hinglish                              | not re-run                                    | 8/8, 0 violations (on `1c82151`)                          |
 | Images, dataset                             | OK; 120 restaurants, 3,000 dishes, 40 intents | n/a                                                       |
 | `pnpm audit --prod`                         | no known vulnerabilities                      | n/a                                                       |
 | Secret scan (regex, files and full history) | no real secrets                               | n/a                                                       |
+
+Production results are for `6ef8ea2`. CI on that commit is green (1,313 unit, 75 browser tests). Vercel logs for the hour after the deploy: no 5xx responses and no error lines.
 
 The evals ran before the reply guard (fix 1) was added. They were not repeated on the new version; the live over-₹2,000 flow was.
 

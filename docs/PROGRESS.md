@@ -264,6 +264,8 @@ Update at the end of every phase: what's done, what's verified (with the command
 
 - Results, bugs, decisions and what is unverified: `docs/AUDIT.md`, section "Final pre-submission check".
 - Main fix: Genie could say "order placed" when the gate had refused. The reply is now checked in code (`src/agent/turn-guard.ts`).
+- Second fix: "Right now" ideas were empty for some cities and diets at some hours (`src/server/services/suggest.ts`).
+- Released to production 25 Dec; every production check and CI passed.
 - Old screenshot sets removed; one current set in `docs/screenshots/`. `design/` moved to `docs/design/`.
 
 ## Open issues
