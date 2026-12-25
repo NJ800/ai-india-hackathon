@@ -20,7 +20,7 @@ export interface Idea {
   /** Matched against dish names only (same as search_restaurants dish_query). */
   dish_query?: string;
   cuisine?: string;
-  why: "time" | "weather";
+  why: "time" | "weather" | "any";
 }
 
 export function mealPeriod(now: Date): MealPeriod {
@@ -95,6 +95,20 @@ const BY_WEATHER: Record<Weather["kind"], Idea[]> = {
   pleasant: [],
 };
 
+/**
+ * Fills the list when the timely ideas have too few dishes this user can order (their city or
+ * diet has none). Together these cover every city and diet in the dataset, Jain included.
+ */
+const ANY_TIME: Idea[] = [
+  { id: "paneer", label: "Paneer butter masala", dish_query: "paneer butter masala", why: "any" },
+  { id: "idli", label: "Idli & sambar", dish_query: "idli", why: "any" },
+  { id: "khichdi", label: "Millet khichdi", dish_query: "khichdi", why: "any" },
+  { id: "lemon-rice", label: "Lemon rice", dish_query: "lemon rice", why: "any" },
+  { id: "jeera-rice", label: "Jeera rice", dish_query: "jeera rice", why: "any" },
+  { id: "salad", label: "A fresh salad", dish_query: "salad", why: "any" },
+  { id: "dosa", label: "Crispy dosa", dish_query: "dosa", why: "any" },
+];
+
 /** Weather ideas first (they're the timely ones), then time-of-day ideas; no duplicates. */
 export function ideasFor(period: MealPeriod, weather: Weather | null): Idea[] {
   const all = [...(weather ? BY_WEATHER[weather.kind] : []), ...BY_PERIOD[period]];
@@ -146,45 +160,53 @@ export async function getSuggestions(
   const weather = loc ? await weatherSource.get(loc) : null;
   const ideas = ideasFor(period, weather);
 
-  const results = await Promise.all(
-    ideas.map(async (idea) => {
-      const r = await searchRestaurants(
-        db,
-        userId,
-        { dish_query: idea.dish_query, cuisine: idea.cuisine, open_now: true, limit: 50 },
-        ctx,
-      );
-      const first = r.restaurants[0];
-      const dish = first?.matching_dishes[0];
-      if (!first || !dish) return null;
-      const s: Suggestion = {
-        id: idea.id,
-        label: idea.label,
-        reason:
-          idea.why === "weather" && weather
+  const resolve = async (idea: Idea): Promise<Suggestion | null> => {
+    const r = await searchRestaurants(
+      db,
+      userId,
+      { dish_query: idea.dish_query, cuisine: idea.cuisine, open_now: true, limit: 50 },
+      ctx,
+    );
+    const first = r.restaurants[0];
+    const dish = first?.matching_dishes[0];
+    if (!first || !dish) return null;
+    return {
+      id: idea.id,
+      label: idea.label,
+      reason:
+        idea.why === "any"
+          ? "Good at any time of day"
+          : idea.why === "weather" && weather
             ? `${weather.summary} right now`
             : `It's ${PERIOD_LABEL[period]}`,
-        ...(idea.dish_query ? { dish_query: idea.dish_query } : {}),
-        ...(idea.cuisine ? { cuisine: idea.cuisine } : {}),
-        restaurant_count: r.total_matches,
-        top: {
-          restaurant_id: first.restaurant_id,
-          restaurant_name: first.name,
-          dish_id: dish.dish_id,
-          dish_name: dish.name,
-          price_rupees: dish.price_rupees,
-          eta_min: dish.eta_min,
-        },
-      };
-      return s;
-    }),
-  );
+      ...(idea.dish_query ? { dish_query: idea.dish_query } : {}),
+      ...(idea.cuisine ? { cuisine: idea.cuisine } : {}),
+      restaurant_count: r.total_matches,
+      top: {
+        restaurant_id: first.restaurant_id,
+        restaurant_name: first.name,
+        dish_id: dish.dish_id,
+        dish_name: dish.name,
+        price_rupees: dish.price_rupees,
+        eta_min: dish.eta_min,
+      },
+    };
+  };
+  const resolveAll = async (list: Idea[]) =>
+    (await Promise.all(list.map(resolve))).filter((s): s is Suggestion => s !== null);
+
+  const suggestions = await resolveAll(ideas);
+  // Only as many extra searches as there are gaps: this runs on every home page load.
+  const spare = ANY_TIME.filter((a) => !ideas.some((i) => i.id === a.id));
+  while (suggestions.length < max && spare.length > 0) {
+    suggestions.push(...(await resolveAll(spare.splice(0, max - suggestions.length))));
+  }
 
   return {
     city: user.city,
     meal_period: period,
     weather,
     headline: headline(period, weather, user.city),
-    suggestions: results.filter((s): s is Suggestion => s !== null).slice(0, max),
+    suggestions: suggestions.slice(0, max),
   };
 }

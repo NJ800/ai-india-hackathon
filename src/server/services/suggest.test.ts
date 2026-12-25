@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { CITIES } from "@/lib/vocab";
 import { loadDataset } from "../data/dataset";
 import type { Db } from "../db/client";
 import { seedCatalog } from "../db/seed";
@@ -96,6 +97,30 @@ describe("getSuggestions", () => {
         expect(d?.allergens).not.toContain("peanut");
       }
     }
+  });
+
+  // Regression (25 Dec): a vegetarian in Bengaluru got no ideas from 11:00 to 16:00, and
+  // Jain users got none for most of the day. Jain is the strictest diet: whatever a Jain
+  // user can order, every other diet can too, so Jain in every city covers them all.
+  it.each(CITIES)(
+    "%s: three ideas at any time of day, even for a Jain user",
+    async (city) => {
+      const u = await insertUser(db, { diet: "jain", city, budgetPaise: 100_000 });
+      for (const at of ["08:00", "13:00", "17:00", "20:00", "01:00"]) {
+        const s = await getSuggestions(db, u.id, ctx(ist(at)), fixed(null));
+        expect(s.suggestions.length, at).toBe(3);
+        expect(new Set(s.suggestions.map((x) => x.id)).size, at).toBe(3);
+      }
+    },
+    30_000,
+  );
+
+  it("fills in with any-time ideas when the timely ones can't be ordered, and says so", async () => {
+    const u = await insertUser(db, { diet: "veg", city: "Bengaluru", budgetPaise: 100_000 });
+    const s = await getSuggestions(db, u.id, ctx(ist("15:45")), fixed(null));
+    expect(s.meal_period).toBe("lunch");
+    expect(s.suggestions).toHaveLength(3);
+    expect(s.suggestions.every((x) => x.reason === "Good at any time of day")).toBe(true);
   });
 
   it("only suggests open restaurants (hours enforced)", async () => {
